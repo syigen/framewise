@@ -12,10 +12,17 @@ no timeline of `play` calls. You describe the picture at time `t`.
 
 Needs macOS 15+ on Apple Silicon, Xcode Command Line Tools, and `ffmpeg`.
 
+Everything below runs inside the Framewise project folder, and all paths are relative to it. If the
+current folder has no `./anim`, use `~/framewise`. If that does not exist, tell the user you are
+about to download it, then:
+
 ```sh
-git clone <this repository> framewise && cd framewise
+git clone https://github.com/syigen/framewise.git ~/framewise
+cd ~/framewise
 ./anim setup        # fetches the engine; the first build takes a few minutes
 ```
+
+When you finish a lesson, give the user the full path of the video.
 
 ## Workflow
 

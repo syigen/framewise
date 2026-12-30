@@ -97,6 +97,21 @@ You don't have to write the code yourself.
 - **Tools that read `AGENTS.md`** are pointed to it.
 - **Any other assistant:** give it that file.
 
+You don't need to clone this repository yourself. Install the skill, and the AI downloads and sets
+up Framewise in `~/framewise` the first time you ask for a lesson.
+
+```sh
+# Claude Code
+mkdir -p ~/.claude/skills/framewise
+curl -fsSL https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md \
+  -o ~/.claude/skills/framewise/SKILL.md
+
+# Codex
+mkdir -p ~/.agents/skills/framewise
+curl -fsSL https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md \
+  -o ~/.agents/skills/framewise/SKILL.md
+```
+
 Then ask in plain words:
 
 > Make a 20 second lesson that shows why the area of a circle is πr².

@@ -15,6 +15,9 @@
   h1 { font-size:clamp(36px, 7vw, 60px); line-height:1.1; }
   h2 { font-size:24px; margin:56px 0 16px; border-bottom:1px solid var(--line); padding-bottom:8px; }
   h3 { font-size:16px; }
+  .code { position:relative; }
+  .code pre { padding-right:80px; }
+  .copy { position:absolute; top:8px; right:8px; background:var(--line); color:var(--ink); border:0; border-radius:6px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; }
   .built { margin-bottom:20px; }
   #ai h3 { margin:24px 0 6px; }
   #ai pre { margin-bottom:16px; }
@@ -74,7 +77,28 @@ ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu
 </section>
 <section id="ai">
   <h2>Make lessons with AI</h2>
-  <p>You don't have to write the code yourself. The <a href="{{REPO}}/blob/main/skills/framewise/SKILL.md">Framewise skill</a> teaches an AI tool how to plan, write, check and render a lesson. Do the quick start above first, then pick your tool.</p>
+  <p>You don't have to write the code yourself. The <a href="{{REPO}}/blob/main/skills/framewise/SKILL.md">Framewise skill</a> teaches an AI tool how to plan, write, check and render a lesson. Copy a block below to get started.</p>
+
+  <h3>Install the skill</h3>
+  <p>You only need the skill file. The first time you ask for a lesson, the AI downloads and sets up Framewise in <code>~/framewise</code> for you.</p>
+  <p>Claude Code:</p>
+  <pre><code>mkdir -p ~/.claude/skills/framewise
+curl -fsSL https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md \
+  -o ~/.claude/skills/framewise/SKILL.md</code></pre>
+  <p>Codex:</p>
+  <pre><code>mkdir -p ~/.agents/skills/framewise
+curl -fsSL https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md \
+  -o ~/.agents/skills/framewise/SKILL.md</code></pre>
+  <p>Then start <code>claude</code> or <code>codex</code> in any folder and ask:</p>
+  <pre><code>Use the framewise skill to make a lesson about how a sine wave comes from a circle.</code></pre>
+
+  <h3>Or install nothing</h3>
+  <p>Paste this into an AI tool that can run commands:</p>
+  <pre><code>Read https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md
+and follow it to make me a lesson. Ask me what the lesson should explain.</code></pre>
+
+  <h3>Already have the project folder?</h3>
+  <p>Start your tool inside it. Nothing to install.</p>
 
   <h3>Claude Code</h3>
   <p>Start it in the project folder. It loads the skill by itself.</p>
@@ -91,7 +115,7 @@ codex</code></pre>
   <pre><code>Read skills/framewise/SKILL.md and follow it.</code></pre>
 
   <h3>Chat assistants</h3>
-  <p>If it can only chat, attach <code>SKILL.md</code> and ask for a complete <code>main.blood</code>. Run <code>./anim new my_lesson</code>, paste the code into <code>lessons/my_lesson/main.blood</code>, then run <code>./anim check my_lesson</code>. Send any errors back until it prints <code>CLEAN</code>.</p>
+  <p>If it can only chat, give it the <a href="https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md">skill file</a> and ask for a complete <code>main.blood</code>. Run <code>./anim new my_lesson</code>, paste the code into <code>lessons/my_lesson/main.blood</code>, then run <code>./anim check my_lesson</code>. Send any errors back until it prints <code>CLEAN</code>.</p>
 
   <h3>What to ask</h3>
   <p>Ask one question per lesson, and say how long it should be and who it is for.</p>
@@ -109,6 +133,20 @@ Animate a ball thrown at 45 degrees and show its horizontal and vertical velocit
   <p>Built with <a href="https://blood-lang.org">Blood</a> and <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>. Apache License 2.0. The Manim ports are based on <a href="https://github.com/ManimCommunity/manim">Manim Community</a> (MIT); see <a href="{{REPO}}/blob/main/THIRD_PARTY_NOTICES.md">third party notices</a>.</p>
 </footer>
 <script>
+  for (const pre of document.querySelectorAll('pre')) {
+    const box = document.createElement('div');
+    box.className = 'code';
+    pre.replaceWith(box);
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'copy';
+    copy.textContent = 'Copy';
+    copy.addEventListener('click', () => navigator.clipboard.writeText(pre.textContent).then(() => {
+      copy.textContent = 'Copied';
+      setTimeout(() => copy.textContent = 'Copy', 1500);
+    }, () => copy.textContent = 'Select and copy'));
+    box.append(pre, copy);
+  }
   const buttons = document.querySelectorAll('nav button');
   for (const button of buttons) button.addEventListener('click', () => {
     const group = button.dataset.group;
