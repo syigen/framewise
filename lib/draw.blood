@@ -1,0 +1,32 @@
+/// Stage-level marks: background, sketch flush, dots and labels.
+namespace bloodshot.edu
+
+/// Fill the frame with the theme background. Call first.
+pub fn background(mut v: ui.View<bloodshot.PreviewMsg>) {
+    let rect = ui.Rect.new(0.0, 0.0, 960.0, 540.0)
+    let _ = bloodshot.draw_panel(mut v, "edu.bg", rect, bloodshot.PanelSpec { fill: BG })
+}
+
+/// Paint every stroke recorded in `sk` over the 960x540 stage.
+pub fn strokes(mut v: ui.View<bloodshot.PreviewMsg>, key: str, sk: bloodshot.Sketch) {
+    v.canvas(key, ui.Size { w: 960.0, h: 540.0 }, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })
+}
+
+/// A filled circle of radius `r` points, painted over the strokes recorded before it.
+pub fn dot(mut sk: bloodshot.Sketch, at: ui.canvas.Pt, r: f32, ink: ui.Color) {
+    if r <= 0.0 { return }
+    // A ring as wide as its own diameter leaves no hole.
+    sk.arc(bloodshot.ArcSpec { center: at, radius: r * 0.5 }, ui.canvas.StrokeStyle { width: r, ink })
+}
+
+/// Text with its top-left at `(x, y)`, rising into place as `p` goes 0 -> 1. It stays at full
+/// contrast while it moves, so the verifier can read it on every frame.
+pub fn label(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    spec: bloodshot.TextSpec, p: f32 = 1.0,
+) {
+    if p <= 0.0 { return }
+    bloodshot.draw_masked_rise(mut v, mut stage, key, text, bloodshot.MaskedRiseSpec {
+        x: spec.x, y: spec.y, size_pt: spec.size_pt, face: spec.face, ink: spec.ink, progress: p, lift_pt: spec.size_pt * 1.3, loose: 1.0
+    })
+}

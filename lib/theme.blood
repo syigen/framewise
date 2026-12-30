@@ -1,0 +1,11 @@
+/// Shared colours for every lesson. Change them here to restyle the whole course.
+namespace bloodshot.edu
+
+pub const BG: ui.Color = ui.Color.srgb(14u8, 17u8, 22u8, 1.0)
+pub const GRID: ui.Color = ui.Color.srgb(38u8, 45u8, 56u8, 1.0)
+pub const AXIS: ui.Color = ui.Color.srgb(139u8, 148u8, 163u8, 1.0)
+pub const INK: ui.Color = ui.Color.srgb(240u8, 242u8, 245u8, 1.0)
+pub const BLUE: ui.Color = ui.Color.srgb(88u8, 196u8, 221u8, 1.0)
+pub const YELLOW: ui.Color = ui.Color.srgb(255u8, 214u8, 90u8, 1.0)
+pub const GREEN: ui.Color = ui.Color.srgb(131u8, 193u8, 103u8, 1.0)
+pub const RED: ui.Color = ui.Color.srgb(252u8, 98u8, 85u8, 1.0)

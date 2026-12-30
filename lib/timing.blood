@@ -1,0 +1,19 @@
+/// Timing in seconds. Each helper returns progress from 0 to 1, so a frame depends only on `t`.
+namespace bloodshot.edu
+
+/// Eased 0 -> 1 over `[start, start + dur]`. The manim "run_time" of one animation.
+pub fn anim(t: f32, start: f32, dur: f32) -> f32 {
+    if t <= start { return 0.0 }
+    if t >= start + dur { return 1.0 }
+    let u = (t - start) / dur
+    u * u * (3.0 - 2.0 * u)
+}
+
+/// Constant-speed 0 -> 1, for physical time and steady sweeps.
+pub fn linear(t: f32, start: f32, dur: f32) -> f32 {
+    if t <= start { return 0.0 }
+    if t >= start + dur { return 1.0 }
+    (t - start) / dur
+}
+
+pub fn lerp(a: f32, b: f32, u: f32) -> f32 { a + (b - a) * u }

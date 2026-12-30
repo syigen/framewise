@@ -1,0 +1,68 @@
+/// Sine Wave. A point moving round the unit circle traces y = sin x.
+namespace bloodshot.sine_wave
+
+priv const TAU: f32 = 6.2831855
+
+priv fn circle_axes() -> bloodshot.edu.Axes {
+    bloodshot.edu.Axes { x: 70.0, y: 170.0, w: 220.0, h: 220.0, x_min: -1.25, x_max: 1.25, y_min: -1.25, y_max: 1.25 }
+}
+
+priv fn wave_axes() -> bloodshot.edu.Axes {
+    bloodshot.edu.Axes { x: 360.0, y: 170.0, w: 540.0, h: 220.0, x_min: 0.0, x_max: TAU, y_min: -1.25, y_max: 1.25 }
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let build = bloodshot.edu.anim(t, 0.3, 1.2)
+        let angle = TAU * bloodshot.edu.linear(t, 2.0, 5.0)
+        let c = circle_axes()
+        let w = wave_axes()
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let sk = bloodshot.Sketch.new()
+            c.grid(mut sk, 1.25, 1.25, build)
+            w.grid(mut sk, TAU / 4.0, 1.25, build)
+            let centre = c.at(0.0, 0.0)
+            sk.arc(bloodshot.ArcSpec { center: centre, radius: c.w / 2.5 }, ui.canvas.StrokeStyle { width: 2.0, ink: bloodshot.edu.BLUE, s1: build })
+
+            let on_circle = c.at(std.f32.cos(angle), std.f32.sin(angle))
+            let on_wave = w.at(angle, std.f32.sin(angle))
+            if t >= 2.0 {
+                sk.line(centre, on_circle, ui.canvas.StrokeStyle { width: 2.0, ink: bloodshot.edu.INK })
+                sk.line(on_circle, on_wave, ui.canvas.StrokeStyle { width: 1.0, ink: bloodshot.edu.AXIS })
+                // The traced part of the wave is the first `angle / TAU` of the full curve.
+                w.plot(mut sk, { x => std.f32.sin(x) }, angle / TAU, bloodshot.edu.YELLOW)
+            }
+            if t >= 2.0 {
+                bloodshot.edu.dot(mut sk, on_circle, 6.0, bloodshot.edu.YELLOW)
+                bloodshot.edu.dot(mut sk, on_wave, 6.0, bloodshot.edu.YELLOW)
+            }
+            bloodshot.edu.strokes(mut v, "strokes", sk)
+
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "Where does a sine wave come from?", title, bloodshot.edu.anim(t, 0.0, 0.8))
+            let eq = bloodshot.TextSpec { x: 360.0, y: 430.0, size_pt: 28.0, ink: bloodshot.edu.YELLOW }
+            bloodshot.edu.label(mut v, mut stage, "eq", "y = sin θ   (the height of the point on the circle)", eq, bloodshot.edu.anim(t, 7.0, 0.8))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Sine Wave", 9, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

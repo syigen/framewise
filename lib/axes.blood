@@ -1,0 +1,69 @@
+/// Coordinate axes: maps maths units to stage points and draws the grid, curves and vectors.
+namespace bloodshot.edu
+
+priv const SAMPLES: u64 = 120
+
+/// A plot area. `x`, `y`, `w`, `h` are stage points; the ranges are maths units.
+@derive(Copy)
+pub struct Axes {
+    pub x: f32
+    pub y: f32
+    pub w: f32
+    pub h: f32
+    pub x_min: f32
+    pub x_max: f32
+    pub y_min: f32
+    pub y_max: f32
+}
+
+/// The stage point for the maths point `(x, y)`. Maths y grows upward.
+pub fn Axes.at(a: Axes, x: f32, y: f32) -> ui.canvas.Pt {
+    let u = (x - a.x_min) / (a.x_max - a.x_min)
+    let v = (y - a.y_min) / (a.y_max - a.y_min)
+    ui.canvas.Pt.new(a.x + u * a.w, a.y + a.h - v * a.h)
+}
+
+/// Grid lines every `step_x` / `step_y`, then the two axes through zero, drawn on by `p`.
+pub fn Axes.grid(a: Axes, mut sk: bloodshot.Sketch, step_x: f32, step_y: f32, p: f32) {
+    if p <= 0.0 { return }
+    let faint = ui.canvas.StrokeStyle { width: 1.0, ink: GRID, s1: p }
+    let nx = std.f32.floor((a.x_max - a.x_min) / step_x + 0.5).to_u64()
+    for i in 0..nx + 1 {
+        let x = a.x_min + i.to_f32() * step_x
+        sk.line(a.at(x, a.y_min), a.at(x, a.y_max), faint)
+    }
+    let ny = std.f32.floor((a.y_max - a.y_min) / step_y + 0.5).to_u64()
+    for i in 0..ny + 1 {
+        let y = a.y_min + i.to_f32() * step_y
+        sk.line(a.at(a.x_min, y), a.at(a.x_max, y), faint)
+    }
+    let bold = ui.canvas.StrokeStyle { width: 2.0, ink: AXIS, s1: p }
+    sk.line(a.at(a.x_min, 0.0), a.at(a.x_max, 0.0), bold)
+    sk.line(a.at(0.0, a.y_min), a.at(0.0, a.y_max), bold)
+}
+
+/// The graph of `f`, drawn on from left to right: `p` is the fraction of the x range shown, so the
+/// tip sits at `x_min + p * (x_max - x_min)` however steep the curve is.
+pub fn Axes.plot(a: Axes, mut sk: bloodshot.Sketch, f: f32 -> f32, p: f32, ink: ui.Color) {
+    if p <= 0.0 { return }
+    let span = (a.x_max - a.x_min) * std.num.min<f32>(p, 1.0)
+    let pts: Vec<ui.canvas.Pt> = []
+    for i in 0..SAMPLES + 1 {
+        let x = a.x_min + span * i.to_f32() / SAMPLES.to_f32()
+        pts.push(a.at(x, f(x)))
+    }
+    sk.path(pts.view_of(), bloodshot.PathTrimOptions {}, ui.canvas.StrokeStyle { width: 3.0, ink })
+}
+
+/// An arrow from one maths point toward another, grown by `p`.
+pub fn Axes.vector(a: Axes, mut sk: bloodshot.Sketch, from: (f32, f32), to: (f32, f32), p: f32, ink: ui.Color) {
+    if p <= 0.0 { return }
+    let start = a.at(from.0, from.1)
+    let end = a.at(to.0, to.1)
+    let tip = ui.canvas.Pt.new(lerp(start.x, end.x, p), lerp(start.y, end.y, p))
+    sk.line(start, tip, ui.canvas.StrokeStyle { width: 3.0, ink })
+    if ui.canvas.Pt.dist(start, tip) < 8.0 { return }
+    sk.arrow_head(tip, bloodshot.ArrowHeadSpec {
+        direction_rad: std.f32.atan2(end.y - start.y, end.x - start.x), size: 10.0, width: 3.0, color: ink
+    })
+}

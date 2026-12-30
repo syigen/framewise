@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Build and render lessons with the vendored Bloodshot.
+#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+ENGINE="$ROOT/vendor/bloodshot"
+STUDIES="$ENGINE/src/examples/studies"
+OUT="$ROOT/out"
+
+die() { echo "anim: $*" >&2; exit 1; }
+
+# Copy lib/ and lessons/ into the engine. rsync keeps unchanged files' times,
+# so an unchanged lesson is not rebuilt.
+sync_sources() {
+  [[ -f "$ENGINE/scripts/bloodshot" ]] || die "engine missing; run: git submodule update --init"
+  local exclude
+  exclude="$(git -C "$ENGINE" rev-parse --absolute-git-dir)/info/exclude"
+  grep -qx 'src/examples/studies/' "$exclude" 2>/dev/null || echo 'src/examples/studies/' >> "$exclude"
+  mkdir -p "$STUDIES/edu"
+  local changed
+  changed="$(rsync -rc --delete --itemize-changes "$ROOT/lib/" "$STUDIES/edu/")"
+  local dir name
+  for dir in "$ROOT"/lessons/*/; do
+    name="$(basename "$dir")"
+    mkdir -p "$STUDIES/$name"
+    rsync -rc --delete "$dir" "$STUDIES/$name/"
+    # The engine watches only a film's own folder, so a library edit must touch each lesson.
+    [[ -z "$changed" ]] || touch "$STUDIES/$name/main.blood"
+  done
+}
+
+need() {
+  [[ -n "${1:-}" ]] || die "which lesson? (./anim list)"
+  [[ -f "$ROOT/lessons/$1/main.blood" ]] || die "no lesson '$1' (./anim list)"
+}
+
+engine() { "$ENGINE/scripts/bloodshot" "$@"; }
+
+cmd="${1:-help}"
+shift || true
+case "$cmd" in
+  setup)
+    git -C "$ROOT" submodule update --init
+    engine setup --no-oidn
+    ;;
+  list)
+    for dir in "$ROOT"/lessons/*/; do basename "$dir"; done
+    ;;
+  new)
+    name="${1:-}"
+    [[ "$name" =~ ^[a-z][a-z0-9_]*$ ]] || die "lesson names are lower_snake_case"
+    [[ ! -e "$ROOT/lessons/$name" ]] || die "lessons/$name already exists"
+    mkdir -p "$ROOT/lessons/$name"
+    sed "s/bloodshot\.sine_wave/bloodshot.$name/" "$ROOT/lessons/sine_wave/main.blood" > "$ROOT/lessons/$name/main.blood"
+    echo "created lessons/$name/main.blood (a copy of sine_wave)"
+    ;;
+  check)
+    need "${1:-}"; sync_sources
+    engine verify "$1"
+    ;;
+  still)
+    need "${1:-}"; sync_sources; mkdir -p "$OUT"
+    frame="${2:-0}"
+    engine build "$1"
+    (cd "$ENGINE" && "./target/$1" --still "$OUT/$1-f$frame.png" --at "f$frame")
+    ;;
+  strip)
+    need "${1:-}"; sync_sources; mkdir -p "$OUT"
+    engine strip "$1" "$OUT/$1-strip.png"
+    ;;
+  render)
+    need "${1:-}"; sync_sources; mkdir -p "$OUT"
+    name="$1"; shift
+    engine render "$name" "$OUT/$name.mp4" "$@"
+    ;;
+  *)
+    sed -n '2,3s/^# //p' "$0"
+    ;;
+esac
