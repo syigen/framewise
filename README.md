@@ -71,6 +71,7 @@ Then, inside the project folder:
 ./anim setup                  # once: fetches and prepares the engine
 ./anim list                   # see the available lessons
 ./anim render sine_wave       # make out/sine_wave.mp4
+./anim render sine_wave --gif # also make out/sine_wave.gif
 ```
 
 The first build takes a few minutes.
@@ -168,6 +169,12 @@ ported and what is still to do.
 A lesson can load its own files from its folder: an [SVG drawing](examples/assets_svg.mp4), a
 [picture](examples/assets_images.mp4) and [WAV sounds, in named sections](examples/assets_sound.mp4).
 `./anim render assets_sound --beat bounces` renders one section.
+
+## GIFs
+
+Add `--gif` to get a looping GIF next to the MP4, without sound. It is 960 pixels wide at 20 frames a
+second; change that with `GIF_WIDTH` and `GIF_FPS`, for example
+`GIF_WIDTH=640 ./anim render sine_wave --gif`.
 
 ## 3D lessons
 

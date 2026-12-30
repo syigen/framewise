@@ -32,7 +32,7 @@ When you finish a lesson, give the user the full path of the video.
 4. `./anim check <name>` and fix every finding until it prints `CLEAN`.
 5. `./anim still <name> <frame>` (frame = seconds × 60) and **look at the PNG** in `out/`. Check several
    beats: `CLEAN` does not prove the picture is right. `./anim strip <name>` gives an overview.
-6. `./anim render <name>` writes `out/<name>.mp4`.
+6. `./anim render <name>` writes `out/<name>.mp4`. Add `--gif` for `out/<name>.gif` as well (no sound).
 
 `./anim list` shows all lessons. `./anim ui` opens a visual editor.
 

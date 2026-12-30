@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
-#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME [--beat SECTION] | ui
+#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -38,6 +38,15 @@ need() {
 }
 
 engine() { "$ENGINE/scripts/bloodshot" "$@"; }
+
+# A full-size 60 fps GIF is huge, so shrink it. GIF_WIDTH and GIF_FPS change the defaults.
+# GIFs time frames in hundredths of a second: 50, 25, 20 and 10 fps play evenly.
+to_gif() {
+  local filter="fps=${GIF_FPS:-20},scale=${GIF_WIDTH:-960}:-2:flags=lanczos"
+  filter+=",split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a"
+  ffmpeg -v error -y -i "$1" -vf "$filter" -loop 0 "$2"
+  echo "wrote $2 ($(du -h "$2" | cut -f1 | tr -d ' '))"
+}
 
 cmd="${1:-help}"
 shift || true
@@ -82,11 +91,16 @@ case "$cmd" in
     # A single section (--beat NAME) gets its own file, so it does not replace the whole film.
     out="$name"
     prev=""
+    gif=""
+    args=()
     for arg in "$@"; do
+      if [[ "$arg" == --gif ]]; then gif=1; continue; fi
       [[ "$prev" != --beat ]] || out="$name-$arg"
       prev="$arg"
+      args+=("$arg")
     done
-    engine render "$name" "$OUT/$out.mp4" "$@"
+    engine render "$name" "$OUT/$out.mp4" ${args[@]+"${args[@]}"}
+    [[ -z "$gif" ]] || to_gif "$OUT/$out.mp4" "$OUT/$out.gif"
     ;;
   *)
     sed -n '2,3s/^# //p' "$0"
