@@ -1,0 +1,100 @@
+/// One number drives the picture: a tracker, what follows it, and the path it leaves.
+namespace bloodshot.compose_tracker
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+priv const PI: f32 = 3.1415927
+
+priv fn angle() -> bloodshot.edu.Tracker {
+    bloodshot.edu.Tracker.new(0.0).to(2.0 * PI, 1.5, 3.5, .Linear).to(2.6 * PI, 5.6, 1.0).to(4.0 * PI, 7.0, 1.6)
+}
+
+/// A line holding a changing number, from a fixed left edge so that nothing before it moves.
+priv fn number(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, size: f32, alpha: f32,
+) {
+    if alpha <= 0.01 { return }
+    bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec {
+        x, y, size_pt: size, loose: 1.0, ink: bloodshot.with_alpha(bloodshot.edu.INK, alpha)
+    })
+}
+
+/// The height of that angle's point, drawn out against time.
+priv fn height(s: f32) -> ui.canvas.Pt {
+    bloodshot.edu.pt(360.0 + 60.0 * (s - 1.5), 300.0 - 100.0 * std.f32.sin(angle().at(s)))
+}
+
+/// How far the wheel has turned by `s`: an updater spinning it, faster and then slower.
+priv fn rolled(s: f32) -> f32 {
+    bloodshot.edu.integrate({ u => 0.9 + 0.8 * bloodshot.edu.anim(u, 11.5, 1.5) - 0.8 * bloodshot.edu.anim(u, 14.5, 1.5) }, 10.0, s)
+}
+
+/// The rim point of a circle of radius 70 rolling right along y = 390, at time `s`.
+priv fn rim(s: f32) -> ui.canvas.Pt {
+    let turn = rolled(s)
+    bloodshot.edu.pt(140.0 + 70.0 * turn - 70.0 * std.f32.sin(turn), 320.0 + 70.0 * std.f32.cos(turn))
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            if t < 9.4 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 9.0, 0.4))
+                bloodshot.edu.title(mut v, mut stage, "title", "One angle, everything follows", bloodshot.edu.linear(t, 0.2, 1.0))
+                let theta = angle()
+                let a = theta.at(t)
+                let c = bloodshot.edu.pt(200.0, 300.0)
+                let tip = bloodshot.edu.polar(c, 100.0, a)
+                let shown = bloodshot.edu.anim(t, 0.6, 0.8)
+                bloodshot.edu.Mobject.circle(c, 100.0).stroked(bloodshot.edu.BLUE, 3.0).create(shown).draw(mut v, "circle")
+                bloodshot.edu.Mobject.line(c, tip).stroked(bloodshot.edu.INK, 3.0).faded(shown).draw(mut v, "radius")
+                bloodshot.edu.Mobject.line(bloodshot.edu.pt(360.0, 300.0), bloodshot.edu.pt(840.0, 300.0))
+                    .stroked(bloodshot.edu.AXIS, 2.0).create(shown).draw(mut v, "axis")
+                if t > 1.5 {
+                    let end = std.f32.min(t, 9.0)
+                    bloodshot.edu.Mobject.traced({ s => height(s) }, 1.5, end).stroked(bloodshot.edu.YELLOW, 3.5).draw(mut v, "wave")
+                    bloodshot.edu.Mobject.dashed_line(tip, height(end), 7.0).stroked(bloodshot.edu.AXIS, 2.0).draw(mut v, "link")
+                    bloodshot.edu.Mobject.point(height(end), 7.0).colored(bloodshot.edu.YELLOW).draw(mut v, "pen")
+                }
+                bloodshot.edu.Mobject.point(tip, 8.0).colored(bloodshot.edu.YELLOW).faded(shown).draw(mut v, "tip")
+                let turns = bloodshot.edu.decimal(a / PI, 2)
+                number(mut v, mut stage, "value", "θ = ${turns}π", 140.0, 436.0, 30.0, shown)
+                bloodshot.edu.fade_end(v, mut stage)
+            } else {
+                bloodshot.edu.title(mut v, mut stage, "title2", "A rolling wheel draws a cycloid", bloodshot.edu.linear(t, 9.4, 1.0))
+                let shown = bloodshot.edu.anim(t, 9.6, 0.6)
+                let turn = rolled(t)
+                let hub = bloodshot.edu.pt(140.0 + 70.0 * turn, 320.0)
+                bloodshot.edu.Mobject.line(bloodshot.edu.pt(60.0, 390.0), bloodshot.edu.pt(900.0, 390.0))
+                    .stroked(bloodshot.edu.AXIS, 2.0).create(shown).draw(mut v, "road")
+                bloodshot.edu.Mobject.traced({ s => rim(s) }, 10.0, t).stroked(bloodshot.edu.YELLOW, 4.0).draw(mut v, "cycloid")
+                // A short bright tail that dies away behind the point.
+                bloodshot.edu.Mobject.traced({ s => rim(s) }, 10.0, t, 0.35).stroked(bloodshot.edu.RED, 7.0).draw(mut v, "tail")
+                bloodshot.edu.Mobject.circle(hub, 70.0).stroked(bloodshot.edu.BLUE, 3.0).faded(shown).draw(mut v, "wheel")
+                bloodshot.edu.Mobject.line(hub, rim(t)).stroked(bloodshot.edu.INK, 3.0).faded(shown).draw(mut v, "spoke")
+                bloodshot.edu.Mobject.point(rim(t), 9.0).colored(bloodshot.edu.RED).faded(shown).draw(mut v, "rim")
+                let gone = bloodshot.edu.decimal(0.7 * turn, 2)
+                number(mut v, mut stage, "roll", "distance = 0.70 m × angle = $gone m", 270.0, 436.0, 28.0, shown)
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Value trackers and traced paths", 18, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

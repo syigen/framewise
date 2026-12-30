@@ -1,0 +1,92 @@
+/// Groups: arrange them, then animate them together, staggered or in turn.
+namespace bloodshot.compose_groups
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+/// `n` squares, side `side`, all at `c` until arranged.
+priv fn tiles(n: u64, side: f32, c: ui.canvas.Pt) -> bloodshot.edu.VGroup {
+    let g = bloodshot.edu.VGroup.new()
+    for _ in 0..n {
+        g.push(bloodshot.edu.Mobject.square(c, side).stroked(bloodshot.edu.BLUE, 3.0).filled(bloodshot.edu.BLUE, 0.1))
+    }
+    g
+}
+
+priv fn shapes() -> bloodshot.edu.VGroup {
+    let c = bloodshot.edu.pt(480.0, 290.0)
+    let g = bloodshot.edu.VGroup.new()
+    g.push(bloodshot.edu.Mobject.circle(c, 55.0).stroked(bloodshot.edu.BLUE, 4.0))
+    g.push(bloodshot.edu.Mobject.square(c, 104.0).stroked(bloodshot.edu.GREEN, 4.0))
+    g.push(bloodshot.edu.Mobject.triangle(c, 66.0).stroked(bloodshot.edu.YELLOW, 4.0))
+    g.push(bloodshot.edu.Mobject.star(c, 64.0, 28.0).stroked(bloodshot.edu.RED, 4.0))
+    g.arrange(1.0, 0.0, 60.0)
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let centre = bloodshot.edu.pt(480.0, 290.0)
+            if t < 9.0 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 8.6, 0.4))
+                bloodshot.edu.title(mut v, mut stage, "title", "One group, many layouts", bloodshot.edu.linear(t, 0.2, 1.0))
+                // A row of twelve grows in one after another, becomes a grid, then turns.
+                let row = tiles(12, 46.0, centre).arrange(1.0, 0.0, 18.0).shaded(bloodshot.edu.BLUE, bloodshot.edu.GREEN)
+                let grid = tiles(12, 46.0, centre).arrange_in_grid(4, 18.0).shaded(bloodshot.edu.BLUE, bloodshot.edu.GREEN)
+                if t < 3.0 {
+                    row.grow(bloodshot.edu.linear(t, 0.8, 1.8), 0.15).draw(mut v, "g")
+                } else if t < 5.4 {
+                    row.morph(grid, bloodshot.edu.linear(t, 3.0, 1.6), 0.08).draw(mut v, "g")
+                } else {
+                    let turn = bloodshot.edu.anim(t, 5.6, 1.2)
+                    grid.rotate(1.5707964 * turn).indicate(bloodshot.edu.linear(t, 7.0, 1.5), bloodshot.edu.YELLOW, 0.1).draw(mut v, "g")
+                }
+                let names: str = if t < 3.0 { "arrange" } else if t < 5.4 { "arrange_in_grid" } else { "rotate and indicate" }
+                let shown = if t < 3.0 { bloodshot.edu.presence(t, 1.0, 3.0, 0.25) } else if t < 5.4 { bloodshot.edu.presence(t, 3.0, 5.4, 0.25) }
+                    else { bloodshot.edu.anim(t, 5.4, 0.25) }
+                bloodshot.edu.text_at(mut v, mut stage, "name", names, bloodshot.edu.pt(480.0, 484.0), 26.0, bloodshot.edu.INK, shown)
+                bloodshot.edu.fade_end(v, mut stage)
+            } else {
+                bloodshot.edu.title(mut v, mut stage, "title2", "Together, staggered, in turn", bloodshot.edu.linear(t, 9.0, 1.0))
+                // The same four animations under three rules.
+                let play = bloodshot.edu.Play.at(t, 10.0)
+                let together = play.play(1.6, .Linear)
+                play.wait(0.9)
+                let staggered = play.play(2.2, .Linear)
+                play.wait(0.9)
+                let in_turn = play.play(2.2, .Linear)
+                // The underline is drawn alongside the end of the last one.
+                let under = play.also(1.0, .Smooth, 1.2)
+                let lag: f32 = if t < 12.5 { 0.0 } else if t < 15.6 { 0.35 } else { 1.0 }
+                let p = if t < 12.5 { together } else if t < 15.6 { staggered } else { in_turn }
+                // Each round leaves before the next one starts.
+                let keep = if t < 12.5 { 1.0 - bloodshot.edu.anim(t, 12.1, 0.4) } else if t < 15.6 { 1.0 - bloodshot.edu.anim(t, 15.2, 0.4) } else { 1.0 }
+                shapes().create(p, lag).faded(keep).draw(mut v, "s")
+                let name: str = if t < 12.5 { "AnimationGroup: lag 0" } else if t < 15.6 { "LaggedStart: lag 0.35" } else { "Succession: lag 1" }
+                let shown = if t < 12.5 { bloodshot.edu.presence(t, 9.6, 12.5, 0.3) } else if t < 15.6 { bloodshot.edu.presence(t, 12.5, 15.6, 0.3) }
+                    else { bloodshot.edu.anim(t, 15.6, 0.3) }
+                bloodshot.edu.text_at(mut v, mut stage, "rule", name, bloodshot.edu.pt(480.0, 440.0), 28.0, bloodshot.edu.INK, shown)
+                let line = bloodshot.edu.Mobject.line(bloodshot.edu.pt(330.0, 470.0), bloodshot.edu.pt(630.0, 470.0))
+                line.stroked(bloodshot.edu.YELLOW, 3.0).create(under).draw(mut v, "under")
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Groups and composition", 18, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

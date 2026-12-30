@@ -1,0 +1,162 @@
+/// Manim's VGroup: mobjects that are placed, styled and animated together. Like `Mobject`, every
+/// method returns a new group.
+namespace bloodshot.edu
+
+pub struct VGroup {
+    pub items: Vec<Mobject>
+}
+
+/// An empty group; fill it with `push`.
+pub fn VGroup.new() -> VGroup {
+    let items: Vec<Mobject> = []
+    VGroup { items: move items }
+}
+
+pub fn VGroup.push(mut g: VGroup, move m: Mobject) { g.items.push(move m) }
+
+pub fn VGroup.len(g: VGroup) -> u64 { g.items.len() }
+
+/// A copy of item `i`, to draw or animate on its own.
+pub fn VGroup.get(g: VGroup, i: u64) -> Mobject { g.items[i].map({ q => q }) }
+
+/// Every item replaced by `f(item, index)`: the way to animate items each in their own way.
+pub fn VGroup.each(g: VGroup, f: (Mobject, u64) -> Mobject) -> VGroup {
+    let out = VGroup.new()
+    for i in 0..g.len() { out.push(f(g.get(i), i)) }
+    out
+}
+
+pub fn VGroup.bounds(g: VGroup) -> ui.Rect {
+    if g.items.is_empty() { return ui.Rect.new(0.0, 0.0, 0.0, 0.0) }
+    let x0 = std.f32.MAX
+    let y0 = std.f32.MAX
+    let x1 = -std.f32.MAX
+    let y1 = -std.f32.MAX
+    for i in 0..g.len() {
+        let b = g.items[i].bounds()
+        x0 = std.f32.min(x0, b.x)
+        y0 = std.f32.min(y0, b.y)
+        x1 = std.f32.max(x1, b.x + b.w)
+        y1 = std.f32.max(y1, b.y + b.h)
+    }
+    ui.Rect.new(x0, y0, x1 - x0, y1 - y0)
+}
+
+pub fn VGroup.center(g: VGroup) -> ui.canvas.Pt {
+    let b = g.bounds()
+    pt(b.x + b.w / 2.0, b.y + b.h / 2.0)
+}
+
+// ---- The whole group as one shape -------------------------------------------------------------
+
+pub fn VGroup.shift(g: VGroup, dx: f32, dy: f32) -> VGroup { g.each({ m, _ => m.shift(dx, dy) }) }
+
+pub fn VGroup.move_to(g: VGroup, to: ui.canvas.Pt) -> VGroup {
+    let c = g.center()
+    g.shift(to.x - c.x, to.y - c.y)
+}
+
+pub fn VGroup.scale(g: VGroup, k: f32) -> VGroup {
+    let c = g.center()
+    g.each({ m, _ => m.scale_about(c, k) })
+}
+
+pub fn VGroup.rotate(g: VGroup, angle: f32) -> VGroup {
+    let c = g.center()
+    g.each({ m, _ => m.rotate_about(c, angle) })
+}
+
+pub fn VGroup.colored(g: VGroup, ink: ui.Color) -> VGroup { g.each({ m, _ => m.map({ q => q }).colored(ink) }) }
+
+pub fn VGroup.faded(g: VGroup, opacity: f32) -> VGroup { g.each({ m, _ => m.map({ q => q }).faded(opacity) }) }
+
+/// Manim's set_color_by_gradient: colours running from the first item to the last.
+pub fn VGroup.shaded(g: VGroup, from: ui.Color, to: ui.Color) -> VGroup {
+    let last = std.num.max<u64>(g.len(), 2) - 1
+    g.each({ m, i => m.map({ q => q }).colored(bloodshot.mix_color(from, to, i.to_f32() / last.to_f32())) })
+}
+
+// ---- Layout -----------------------------------------------------------------------------------
+
+/// Manim's arrange: the items in a line along `(dx, dy)`, `buff` points apart, centred where the
+/// group was. `(1, 0)` is a row and `(0, 1)` a column.
+pub fn VGroup.arrange(g: VGroup, dx: f32 = 1.0, dy: f32 = 0.0, buff: f32 = 16.0) -> VGroup {
+    let home = g.center()
+    let out = VGroup.new()
+    let along: f32 = 0.0
+    let previous: f32 = 0.0
+    for i in 0..g.len() {
+        let b = g.items[i].bounds()
+        let extent = std.f32.abs(dx) * b.w + std.f32.abs(dy) * b.h
+        if i > 0 { along += (previous + extent) / 2.0 + buff }
+        previous = extent
+        out.push(g.items[i].move_to(pt(dx * along, dy * along)))
+    }
+    out.move_to(home)
+}
+
+/// Manim's arrange_in_grid: `cols` columns, filled row by row, in cells the size of the largest item.
+pub fn VGroup.arrange_in_grid(g: VGroup, cols: u64, buff: f32 = 16.0) -> VGroup {
+    let n = g.len()
+    if n == 0 || cols == 0 { return g.shift(0.0, 0.0) }
+    let w: f32 = 0.0
+    let h: f32 = 0.0
+    for i in 0..n {
+        let b = g.items[i].bounds()
+        w = std.f32.max(w, b.w)
+        h = std.f32.max(h, b.h)
+    }
+    let rows = (n + cols - 1) / cols
+    let home = g.center()
+    g.each({ m, i =>
+        let x = ((i % cols).to_f32() - (cols - 1).to_f32() / 2.0) * (w + buff)
+        let y = ((i / cols).to_f32() - (rows - 1).to_f32() / 2.0) * (h + buff)
+        m.move_to(pt(home.x + x, home.y + y))
+    })
+}
+
+// ---- Animations over the items: progress 0..1, `lag` as Manim's lag_ratio ---------------------
+
+pub fn VGroup.create(g: VGroup, p: f32, lag: f32 = 1.0) -> VGroup {
+    let n = g.len()
+    g.each({ m, i => m.create(lagged(p, i, n, lag)) })
+}
+
+pub fn VGroup.draw_then_fill(g: VGroup, p: f32, lag: f32 = 0.1) -> VGroup {
+    let n = g.len()
+    g.each({ m, i => m.draw_then_fill(lagged(p, i, n, lag)) })
+}
+
+pub fn VGroup.fade_in(g: VGroup, p: f32, dx: f32 = 0.0, dy: f32 = 0.0, lag: f32 = 0.05) -> VGroup {
+    let n = g.len()
+    g.each({ m, i => m.fade_in(lagged(p, i, n, lag), dx, dy) })
+}
+
+pub fn VGroup.grow(g: VGroup, p: f32, lag: f32 = 0.05) -> VGroup {
+    let n = g.len()
+    g.each({ m, i => m.grow(lagged(p, i, n, lag)) })
+}
+
+/// Indicate each item in turn. `p` runs linearly.
+pub fn VGroup.indicate(g: VGroup, p: f32, ink: ui.Color = YELLOW, lag: f32 = 0.2) -> VGroup {
+    let n = g.len()
+    g.each({ m, i => m.indicate(lagged(p, i, n, lag), ink) })
+}
+
+/// Item by item, this group turns into `to`; extra items on either side share the last one.
+pub fn VGroup.morph(g: VGroup, to: VGroup, p: f32, lag: f32 = 0.0) -> VGroup {
+    let out = VGroup.new()
+    if g.len() == 0 || to.len() == 0 { return out }
+    let n = std.num.max<u64>(g.len(), to.len())
+    for i in 0..n {
+        let a = g.get(std.num.min<u64>(i, g.len() - 1))
+        let b = to.get(std.num.min<u64>(i, to.len() - 1))
+        out.push(a.morph(b, lagged(p, i, n, lag)))
+    }
+    out
+}
+
+/// Draw the items in order, later ones on top.
+pub fn VGroup.draw(move g: VGroup, mut v: ui.View<bloodshot.PreviewMsg>, key: str) {
+    for i in 0..g.len() { g.get(i).draw(mut v, "$key.$i") }
+}

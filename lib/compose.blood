@@ -1,0 +1,108 @@
+/// Manim's animation composition without a timeline: how progress is shared out between
+/// animations, values that change over time, and what follows from them.
+namespace bloodshot.edu
+
+/// LaggedStart: the progress of animation `i` of `n` when the whole run is at `p`. Each one starts
+/// `lag` of an animation's length after the one before: 0 is all together (AnimationGroup) and 1
+/// is one after another (Succession).
+pub fn lagged(p: f32, i: u64, n: u64, lag: f32 = 0.05) -> f32 {
+    let total = 1.0 + lag * (std.num.max<u64>(n, 1) - 1).to_f32()
+    std.f32.min(std.f32.max(p * total - lag * i.to_f32(), 0.0), 1.0)
+}
+
+// ---- Succession -------------------------------------------------------------------------------
+
+/// Manim's `play` and `wait`, read at one instant. Make one each frame and ask it for each
+/// animation in order; each answer is that animation's progress at `t`.
+pub struct Play {
+    pub t: f32
+    /// Where the next animation starts, in seconds.
+    pub end: f32
+    priv begun: f32
+}
+
+pub fn Play.at(t: f32, start: f32 = 0.0) -> Play { Play { t, end: start, begun: start } }
+
+/// The next animation, `dur` seconds long.
+pub fn Play.play(mut s: Play, dur: f32 = 1.0, rate: Rate = Rate.Smooth) -> f32 {
+    s.begun = s.end
+    s.end = s.begun + dur
+    run(s.t, s.begun, dur, rate)
+}
+
+/// An animation alongside the previous one, starting `delay` after it did (AnimationGroup). The
+/// next `play` waits for whichever ends last.
+pub fn Play.also(mut s: Play, dur: f32 = 1.0, rate: Rate = Rate.Smooth, delay: f32 = 0.0) -> f32 {
+    s.end = std.f32.max(s.end, s.begun + delay + dur)
+    run(s.t, s.begun + delay, dur, rate)
+}
+
+pub fn Play.wait(mut s: Play, dur: f32 = 1.0) { s.end += dur }
+
+// ---- Values over time -------------------------------------------------------------------------
+
+@derive(Copy)
+priv struct Key {
+    start: f32
+    dur: f32
+    value: f32
+    rate: Rate
+}
+
+/// Manim's ValueTracker: a number and the changes planned for it. `at(t)` reads it at any time,
+/// so whatever depends on it (Manim's updaters) is just computed from that.
+pub struct Tracker {
+    priv from: f32
+    priv keys: Vec<Key>
+}
+
+pub fn Tracker.new(value: f32 = 0.0) -> Tracker {
+    let keys: Vec<Key> = []
+    Tracker { from: value, keys: move keys }
+}
+
+/// From `start`, move to `value` over `dur` seconds. Add changes in time order.
+pub fn Tracker.to(move k: Tracker, value: f32, start: f32, dur: f32 = 1.0, rate: Rate = Rate.Smooth) -> Tracker {
+    k.keys.push(Key { start, dur, value, rate })
+    k
+}
+
+pub fn Tracker.at(k: Tracker, t: f32) -> f32 {
+    let value = k.from
+    for i in 0..k.keys.len() {
+        let key = k.keys[i]
+        if t <= key.start { break }
+        value = lerp(value, key.value, run(t, key.start, key.dur, key.rate))
+    }
+    value
+}
+
+// ---- Updaters ---------------------------------------------------------------------------------
+
+/// What an updater that adds `rate * dt` every frame has added by time `to`, starting at `from`.
+pub fn integrate(rate: f32 -> f32, from: f32, to: f32, step: f32 = 0.008333) -> f32 {
+    if to <= from { return 0.0 }
+    let n = std.num.min<u64>(std.f32.ceil((to - from) / step).to_u64(), 4000)
+    let h = (to - from) / n.to_f32()
+    let sum: f32 = 0.0
+    for i in 0..n { sum += rate(from + (i.to_f32() + 0.5) * h) * h }
+    sum
+}
+
+/// Manim's TracedPath: the trail left by `point` from time `from` to `to`. A `window` above 0
+/// keeps only that many seconds of it, as `dissipating_time` does.
+pub fn Mobject.traced(
+    point: f32 -> ui.canvas.Pt, from: f32, to: f32, window: f32 = 0.0, step: f32 = 0.016667,
+) -> Mobject {
+    let path = bloodshot.ShapePath.new()
+    let start = if window > 0.0 { std.f32.max(from, to - window) } else { from }
+    if to > start {
+        path.move_to(point(start))
+        // Samples stay on one grid from `from`, so the trail already drawn never shifts.
+        let first = std.f32.floor((start - from) / step).to_u64() + 1
+        let last = std.num.min<u64>(std.f32.floor((to - from) / step).to_u64(), first + 2000)
+        for i in first..last + 1 { path.line_to(point(from + i.to_f32() * step)) }
+        path.line_to(point(to))
+    }
+    Mobject.of(move path)
+}
