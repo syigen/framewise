@@ -15,6 +15,8 @@
   h1 { font-size:clamp(36px, 7vw, 60px); line-height:1.1; }
   h2 { font-size:24px; margin:56px 0 16px; border-bottom:1px solid var(--line); padding-bottom:8px; }
   h3 { font-size:16px; }
+  #ai h3 { margin:24px 0 6px; }
+  #ai pre { margin-bottom:16px; }
   a { color:var(--blue); }
   .lead { color:var(--muted); font-size:19px; max-width:40em; margin:12px 0 20px; }
   .button { display:inline-block; background:var(--yellow); color:var(--bg); padding:8px 18px; border-radius:6px; text-decoration:none; font-weight:600; }
@@ -41,7 +43,7 @@
 <header>
   <h1>Framewise</h1>
   <p class="lead">Maths and science lessons, written as code and rendered as video. You write a small program that says what the screen shows, and Framewise turns it into an MP4.</p>
-  <a class="button" href="#examples">See the examples</a> &nbsp; <a href="{{REPO}}">View on GitHub</a>
+  <a class="button" href="#examples">See the examples</a> &nbsp; <a href="#ai">Use it with AI</a> &nbsp; <a href="{{REPO}}">View on GitHub</a>
   <video class="hero" autoplay muted loop playsinline controls poster="posters/{{HERO}}.jpg" src="videos/{{HERO}}.mp4" aria-label="A sine curve traced from the unit circle"></video>
 </header>
 <main>
@@ -62,6 +64,34 @@ ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu
 ./anim setup               # once: fetches and prepares the engine
 ./anim list                # see the available lessons
 ./anim render sine_wave    # make out/sine_wave.mp4</code></pre>
+</section>
+<section id="ai">
+  <h2>Make lessons with AI</h2>
+  <p>You don't have to write the code yourself. The <a href="{{REPO}}/blob/main/skills/framewise/SKILL.md">Framewise skill</a> teaches an AI tool how to plan, write, check and render a lesson. Do the quick start above first, then pick your tool.</p>
+
+  <h3>Claude Code</h3>
+  <p>Start it in the project folder. It loads the skill by itself.</p>
+  <pre><code>cd framewise
+claude</code></pre>
+
+  <h3>Codex</h3>
+  <p>Start it in the project folder. Codex reads <code>AGENTS.md</code>, which points it to the skill.</p>
+  <pre><code>cd framewise
+codex</code></pre>
+
+  <h3>Other coding tools</h3>
+  <p>If the tool can edit files and run commands, open the project folder and begin with:</p>
+  <pre><code>Read skills/framewise/SKILL.md and follow it.</code></pre>
+
+  <h3>Chat assistants</h3>
+  <p>If it can only chat, attach <code>SKILL.md</code> and ask for a complete <code>main.blood</code>. Run <code>./anim new my_lesson</code>, paste the code into <code>lessons/my_lesson/main.blood</code>, then run <code>./anim check my_lesson</code>. Send any errors back until it prints <code>CLEAN</code>.</p>
+
+  <h3>What to ask</h3>
+  <p>Ask one question per lesson, and say how long it should be and who it is for.</p>
+  <pre><code>Make a 20 second lesson for 14 year olds that shows why the area of a circle is πr².
+Make a 30 second animation of how a sine wave comes from a circle.
+Animate a ball thrown at 45 degrees and show its horizontal and vertical velocity.</code></pre>
+  <p>Ask for changes in the same way: "slow down the second step" or "make the labels bigger". Watch the result and check the maths before you teach with it.</p>
 </section>
 <nav id="examples" aria-label="Example categories">
 {{FILTERS}}
