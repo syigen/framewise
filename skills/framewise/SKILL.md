@@ -101,7 +101,9 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Changing values | `Tracker.new(v).to(v2, start, dur)`, `Mobject.traced(f, from, to)`, `integrate(rate, from, to)` | `compose` |
 | Manim coordinates | `mp(x, y)`, `UNIT`, `Camera` | `stage` |
 | 3D without an engine | `Scene3`, `Orbit`, `p3` | `three` |
-| Solids | `Polyhedron.cube()`, ..., `.hull(points)`, then `Scene3.polyhedron` | `polyhedron` |
+| Solids | `Scene3.sphere`, `.cube`, `.cylinder`, `.cone`, `.torus`, styled by a `Skin` | `solids` |
+| Polyhedra | `Polyhedron.cube()`, ..., `.hull(points)`, then `Scene3.polyhedron` | `polyhedron` |
+| 3D axes with numbers | `Space`, `.at`, `Scene3.space`, then `.numbers` after `Scene3.draw` | `space` |
 | Graphs of vertices and edges | `Graph.new(n, edges, directed)`, `.circular`, `.spring`, `.tree`, `.partite`, `.between`, `.draw` | `network` |
 | Magnifying part of the picture | `Zoom { at, w, h, to, zoom }`, then `.draw(mut v, key, group, p)` | `zoom` |
 | Vectors and matrices on a plane | `Plane`, `Linear`, `LinearScene` | `vectors` |
@@ -109,7 +111,7 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
 | Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `theme` |
 
-Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*` and `manim_*`.
+Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*`, `space_*` and `manim_*`.
 
 ## Rules and limits
 

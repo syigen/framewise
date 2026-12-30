@@ -20,15 +20,15 @@ pub fn Polyhedron.of(vertices: [P3], corners: [u64], sizes: [u64]) -> Polyhedron
     Polyhedron { vertices: move v, corners: move c, sizes: move n }
 }
 
-priv fn minus(a: P3, b: P3) -> P3 { p3(a.x - b.x, a.y - b.y, a.z - b.z) }
+fn minus(a: P3, b: P3) -> P3 { p3(a.x - b.x, a.y - b.y, a.z - b.z) }
 
-priv fn dot3(a: P3, b: P3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+fn dot3(a: P3, b: P3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
 
-priv fn cross3(a: P3, b: P3) -> P3 { p3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+fn cross3(a: P3, b: P3) -> P3 { p3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
 
-priv fn size3(a: P3) -> f32 { std.f32.sqrt(dot3(a, a)) }
+fn size3(a: P3) -> f32 { std.f32.sqrt(dot3(a, a)) }
 
-priv fn middle(points: [P3]) -> P3 {
+fn middle(points: [P3]) -> P3 {
     let x: f32 = 0.0
     let y: f32 = 0.0
     let z: f32 = 0.0

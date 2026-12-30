@@ -1,0 +1,187 @@
+/// The painting order of a `Scene3`. Sorting faces by their middles goes wrong where a small face
+/// meets a large one, so faces that overlap on screen are compared at a point they share.
+namespace bloodshot.edu
+
+/// Half of a face, or half of the band a line covers, ready to be compared.
+@derive(Copy)
+priv struct Sheet {
+    a: ui.canvas.Pt
+    b: ui.canvas.Pt
+    c: ui.canvas.Pt
+    /// The plane in view space: unit normal and `n · point`.
+    n: P3
+    k: f32
+    line: bool
+    /// A line's ends in view space.
+    from: P3
+    to: P3
+}
+
+priv fn face_sheet(f: Face3, i: u64) -> Sheet {
+    let t = half(f, i)
+    let q = plane_of(t[0], t[1], t[2])
+    Sheet {
+        a: screen(t[0]), b: screen(t[1]), c: screen(t[2]), n: q.n, k: if q.flat { dot3(q.n, q.at) } else { 0.0 }
+        line: false, from: t[0], to: t[0]
+    }
+}
+
+priv fn band_sheet(f: Face3, i: u64) -> Sheet {
+    let a = screen(f.a)
+    let b = screen(f.b)
+    let len = std.f32.max(ui.canvas.Pt.dist(a, b), 0.0001)
+    let nx = (a.y - b.y) / len * f.width / 2.0
+    let ny = (b.x - a.x) / len * f.width / 2.0
+    let p = pt(a.x + nx, a.y + ny)
+    let q = pt(b.x + nx, b.y + ny)
+    let r = pt(b.x - nx, b.y - ny)
+    let t = pt(a.x - nx, a.y - ny)
+    Sheet { a: p, b: if i == 0 { q } else { r }, c: if i == 0 { r } else { t }, n: f.a, k: 0.0, line: true, from: f.a, to: f.b }
+}
+
+/// How far down the ray through screen point `p` the sheet is: 0 at the camera, 1 at depth 0.
+priv fn reach(s: Sheet, p: ui.canvas.Pt) -> Option<f32> {
+    if s.line {
+        let a = screen(s.from)
+        let b = screen(s.to)
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let len = dx * dx + dy * dy
+        let u = if len > 0.0 { std.f32.min(std.f32.max(((p.x - a.x) * dx + (p.y - a.y) * dy) / len, 0.0), 1.0) } else { 0.0 }
+        // A line lying on a face shows.
+        return .Some((20.0 - lerp(s.from.z, s.to.z, u)) / 20.0 - 0.002)
+    }
+    let x = (p.x - 480.0) / UNIT
+    let y = (270.0 - p.y) / UNIT
+    let slope = s.n.x * x + s.n.y * y - 20.0 * s.n.z
+    // A face seen edge on covers nothing.
+    if std.f32.abs(slope) < 0.0001 { return .None }
+    .Some((s.k - 20.0 * s.n.z) / slope)
+}
+
+/// The middle of where two screen triangles overlap, if they do by more than a sliver.
+priv fn shared(one: Sheet, two: Sheet) -> Option<ui.canvas.Pt> {
+    let out: Vec<ui.canvas.Pt> = [one.a, one.b, one.c]
+    let corners: [ui.canvas.Pt; 3] = [two.a, two.b, two.c]
+    let way = turns(two.a, two.b, two.c)
+    if std.f32.abs(way) < 0.5 { return .None }
+    let side: f32 = if way > 0.0 { 1.0 } else { -1.0 }
+    for e in 0..3u64 {
+        let from = corners[e]
+        let to = corners[(e + 1) % 3]
+        let kept: Vec<ui.canvas.Pt> = []
+        for i in 0..out.len() {
+            let a = out[i]
+            let b = out[(i + 1) % out.len()]
+            let ha = side * turns(from, to, a)
+            let hb = side * turns(from, to, b)
+            if ha >= 0.0 { kept.push(a) }
+            if (ha > 0.0 && hb < 0.0) || (ha < 0.0 && hb > 0.0) {
+                let u = ha / (ha - hb)
+                kept.push(pt(lerp(a.x, b.x, u), lerp(a.y, b.y, u)))
+            }
+        }
+        out = move kept
+        if out.len() < 3 { return .None }
+    }
+    let area: f32 = 0.0
+    let x: f32 = 0.0
+    let y: f32 = 0.0
+    for i in 0..out.len() {
+        let a = out[i]
+        let b = out[(i + 1) % out.len()]
+        area += a.x * b.y - b.x * a.y
+        x += a.x / out.len().to_f32()
+        y += a.y / out.len().to_f32()
+    }
+    if std.f32.abs(area) < 1.0 { return .None }
+    .Some(pt(x, y))
+}
+
+/// -1 when face `i` must be painted before face `j`, 1 for the other way, 0 when it does not matter.
+priv fn order(sheets: Vec<Sheet>, i: u64, j: u64) -> i64 {
+    for m in 0..2u64 {
+        for n in 0..2u64 {
+            let one = sheets[i * 2 + m]
+            let two = sheets[j * 2 + n]
+            if shared(one, two) is .Some(p) {
+                if reach(one, p) is .Some(a) {
+                    if reach(two, p) is .Some(b) {
+                        if a > b + 0.00001 { return -1 }
+                        if b > a + 0.00001 { return 1 }
+                    }
+                }
+            }
+        }
+    }
+    0
+}
+
+/// The faces in painting order.
+priv fn painted_order(faces: Vec<Face3>) -> Vec<u64> {
+    let count = faces.len()
+    let sheets: Vec<Sheet> = []
+    // Screen bounds of each face.
+    let low: Vec<ui.canvas.Pt> = []
+    let high: Vec<ui.canvas.Pt> = []
+    for i in 0..count {
+        let f = faces[i]
+        for m in 0..2u64 { sheets.push(if f.line { band_sheet(f, m) } else { face_sheet(f, m) }) }
+        let one = sheets[i * 2]
+        let two = sheets[i * 2 + 1]
+        low.push(pt(
+            std.f32.min(one.a.x, std.f32.min(one.b.x, std.f32.min(one.c.x, two.c.x))),
+            std.f32.min(one.a.y, std.f32.min(one.b.y, std.f32.min(one.c.y, two.c.y)))))
+        high.push(pt(
+            std.f32.max(one.a.x, std.f32.max(one.b.x, std.f32.max(one.c.x, two.c.x))),
+            std.f32.max(one.a.y, std.f32.max(one.b.y, std.f32.max(one.c.y, two.c.y)))))
+    }
+    // `after[first[i]]`, `after[link[..]]`, ... are the faces that wait for face `i`.
+    let none = std.u64.MAX
+    let first: Vec<u64> = []
+    let waits: Vec<u64> = []
+    for _ in 0..count {
+        first.push(none)
+        waits.push(0)
+    }
+    let after: Vec<u64> = []
+    let link: Vec<u64> = []
+    for i in 0..count {
+        for j in i + 1..count {
+            if high[i].x <= low[j].x || high[j].x <= low[i].x || high[i].y <= low[j].y || high[j].y <= low[i].y { continue }
+            if faces[i].line && faces[j].line { continue }
+            let way = order(sheets, i, j)
+            if way == 0 { continue }
+            let back = if way < 0 { i } else { j }
+            let front = if way < 0 { j } else { i }
+            link.push(first[back])
+            first[back] = after.len()
+            after.push(front)
+            waits[front] += 1
+        }
+    }
+    // Farthest first among those nothing is waiting on.
+    let done: Vec<bool> = []
+    for _ in 0..count { done.push(false) }
+    let out: Vec<u64> = []
+    for _ in 0..count {
+        let best = none
+        let free = none
+        for i in 0..count {
+            if done[i] { continue }
+            if best == none || faces[i].near < faces[best].near { best = i }
+            if waits[i] == 0 && (free == none || faces[i].near < faces[free].near) { free = i }
+        }
+        // Faces that overlap in a ring have no right order; take the farthest and go on.
+        let next = if free == none { best } else { free }
+        done[next] = true
+        out.push(next)
+        let e = first[next]
+        while e != none {
+            let w = after[e]
+            if waits[w] > 0 { waits[w] -= 1 }
+            e = link[e]
+        }
+    }
+    out
+}

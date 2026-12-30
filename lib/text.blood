@@ -38,7 +38,7 @@ pub fn decimal(x: f32, places: u64 = 2, group: bool = false) -> str {
 }
 
 /// The fewest decimals that write multiples of `step` exactly.
-priv fn places_for(step: f32) -> u64 {
+fn places_for(step: f32) -> u64 {
     for p in 0..4u64 {
         let k = std.f32.abs(step) * tens(p).to_f32()
         if std.f32.abs(k - std.f32.floor(k + 0.5)) < 0.001 { return p }

@@ -1,0 +1,83 @@
+/// A saddle and its level curves, found by sliding a plane through it.
+namespace bloodshot.space_saddle
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+/// A left-aligned line of text that fades: `p` is its opacity.
+priv fn line_of(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, y: f32,
+    ink: ui.Color, p: f32, size: f32 = 22.0,
+) {
+    let w = bloodshot.text_w(text, size, ui.FACE_REGULAR)
+    bloodshot.edu.text_at(mut v, mut stage, key, text, bloodshot.edu.pt(40.0 + w / 2.0, y + size * 0.6), size, ink, p)
+}
+
+/// The curve where the saddle z = (x² − y²) / 3 is at height `c`.
+priv fn level_curve(mut s: bloodshot.edu.Scene3, o: bloodshot.edu.Orbit, c: f32) {
+    let n: u64 = 48
+    for half in 0..2u64 {
+        let side: f32 = if half == 0 { 1.0 } else { -1.0 }
+        for i in 0..n {
+            let a = -2.4 + 4.8 * i.to_f32() / n.to_f32()
+            let b = -2.4 + 4.8 * (i + 1).to_f32() / n.to_f32()
+            // Above 0 the curve opens along x, below 0 along y.
+            let wide = 3.0 * std.f32.abs(c)
+            let ha = side * std.f32.sqrt(a * a + wide)
+            let hb = side * std.f32.sqrt(b * b + wide)
+            if std.f32.abs(ha) > 2.4 || std.f32.abs(hb) > 2.4 { continue }
+            let p = if c >= 0.0 { bloodshot.edu.p3(ha, a, c) } else { bloodshot.edu.p3(a, ha, c) }
+            let q = if c >= 0.0 { bloodshot.edu.p3(hb, b, c) } else { bloodshot.edu.p3(b, hb, c) }
+            s.line(o, p, q, bloodshot.edu.WHITE, 5.0, 1)
+        }
+    }
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let o = bloodshot.edu.Orbit { phi: 1.05, theta: -1.15 + 0.06 * t }
+            let grow = bloodshot.edu.anim(t, 0.4, 1.6)
+            // Down to the bottom, up through the middle, and back to 0.
+            let c = -1.2 * bloodshot.edu.anim(t, 4.6, 1.4) + 2.4 * bloodshot.edu.anim(t, 7.0, 4.0) - 1.2 * bloodshot.edu.anim(t, 12.0, 1.6)
+            let shown = bloodshot.edu.anim(t, 3.0, 0.8)
+            let s = bloodshot.edu.Scene3.new()
+            if grow > 0.0 {
+                s.surface(o, { x, y => bloodshot.edu.p3(x, y, grow * (x * x - y * y) / 3.0) }, (-2.4, 2.4), (-2.4, 2.4), 12, 12,
+                    bloodshot.edu.BLUE_D, bloodshot.edu.BLUE_E, 1.0, bloodshot.edu.INK, 0.6)
+            }
+            if shown > 0.0 {
+                s.surface(o, { x, y => bloodshot.edu.p3(x, y, c) }, (-2.7, 2.7), (-2.7, 2.7), 6, 6,
+                    bloodshot.edu.GOLD, bloodshot.edu.GOLD_E, 0.45 * shown)
+                level_curve(mut s, o, c)
+            }
+            s.draw(mut v, "scene")
+
+            line_of(mut v, mut stage, "title", "The level curves of a saddle", 30.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 0.0, 0.8), 30.0)
+            line_of(mut v, mut stage, "saddle", "z = (x² − y²) / 3", 76.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 1.0, 0.6))
+            if t >= 3.0 {
+                line_of(mut v, mut stage, "c", "plane z = ${bloodshot.edu.decimal(c, 1)}", 112.0, bloodshot.edu.GOLD, bloodshot.edu.anim(t, 3.0, 0.6))
+                let what = if std.f32.abs(c) < 0.05 { "at 0: two straight lines" } else if c > 0.0 { "above 0: a hyperbola opening along x" } else { "below 0: a hyperbola opening along y" }
+                line_of(mut v, mut stage, "what", what, 488.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 3.2, 0.6))
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Saddle", 16, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

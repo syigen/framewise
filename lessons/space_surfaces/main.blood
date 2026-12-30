@@ -1,0 +1,63 @@
+/// Manim's ThreeDAxes with numbers, and two surfaces that cross cleanly.
+namespace bloodshot.space_surfaces
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let o = bloodshot.edu.Orbit { phi: 1.2, theta: -1.05 + 0.035 * t }
+            let ax = bloodshot.edu.Space {
+                x: (-3.0, 3.0), y: (-3.0, 3.0), z: (-2.0, 4.0), lengths: bloodshot.edu.p3(5.8, 5.8, 4.4)
+            }
+            let s = bloodshot.edu.Scene3.new()
+            s.space(o, ax, bloodshot.edu.anim(t, 0.3, 1.5))
+
+            // The bowl z = (x² + y²) / 3 opens up from the floor.
+            let grow = bloodshot.edu.anim(t, 2.2, 1.6)
+            if grow > 0.0 {
+                s.surface(o, { x, y => ax.at(x, y, grow * (x * x + y * y) / 3.0) }, (-2.6, 2.6), (-2.6, 2.6), 12, 12,
+                    bloodshot.edu.BLUE_D, bloodshot.edu.BLUE_E, 1.0, bloodshot.edu.INK, 0.6)
+            }
+            // A level plane slides up through it.
+            let level = bloodshot.edu.lerp(-1.5, 2.0, bloodshot.edu.anim(t, 6.0, 4.0))
+            let shown = bloodshot.edu.anim(t, 4.6, 0.8)
+            if shown > 0.0 {
+                s.surface(o, { x, y => ax.at(x, y, level) }, (-2.8, 2.8), (-2.8, 2.8), 8, 8,
+                    bloodshot.edu.GOLD, bloodshot.edu.GOLD_E, shown, bloodshot.edu.INK, 0.6)
+            }
+            s.draw(mut v, "scene")
+            ax.numbers(mut v, mut stage, "n", o, bloodshot.edu.anim(t, 1.4, 0.8))
+
+            let head = bloodshot.TextSpec { x: 40.0, y: 30.0, size_pt: 30.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "Where a plane meets a bowl", head, bloodshot.edu.anim(t, 0.0, 0.8))
+            let note = bloodshot.TextSpec { x: 40.0, y: 76.0, size_pt: 22.0, face: ui.FACE_REGULAR, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "bowl", "z = (x² + y²) / 3", note, bloodshot.edu.anim(t, 2.4, 0.8))
+            if t > 6.0 {
+                let height = bloodshot.TextSpec { x: 40.0, y: 112.0, size_pt: 22.0, face: ui.FACE_REGULAR, ink: bloodshot.edu.GOLD }
+                bloodshot.edu.label(mut v, mut stage, "level", "plane z = ${bloodshot.edu.decimal(level, 1)}", height, bloodshot.edu.anim(t, 6.0, 0.6))
+            }
+            let end = bloodshot.TextSpec { x: 40.0, y: 484.0, size_pt: 22.0, face: ui.FACE_REGULAR, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "end", "they cross in a circle of radius √6", end, bloodshot.edu.anim(t, 10.4, 0.8))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Surfaces in 3D", 14, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

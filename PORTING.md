@@ -37,6 +37,9 @@ lesson has exercised it yet.
 | `ZoomedScene` with its pop-out display | `Zoom` (`lib/zoom.blood`) | scenes_zoom |
 | `VectorScene`, `LinearTransformationScene`, `apply_matrix` | `Plane`, `Linear`, `LinearScene` (`lib/vectors.blood`) | scenes_vectors |
 | `SampleSpace` with braces and labels (bar charts are above) | `SampleSpace` (`lib/probability.blood`) | scenes_zoom |
+| `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus` | `Scene3.sphere`, `.cube`, `.cylinder`, `.cone`, `.torus` (`lib/solids.blood`) | space_solids |
+| `ThreeDAxes` with any ranges, and `add_coordinates` | `Space`, `Scene3.space`, `Space.numbers` (`lib/space.blood`) | space_surfaces |
+| Surfaces and solids that pass through each other | `Scene3.draw` cuts them (`lib/three.blood`, `lib/depth.blood`) | space_surfaces, space_solids |
 
 Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellipse`, `Line`, `Dot`,
 `Polygon`, `Arc`, `DoubleArrow`, `DashedLine`, `Wiggle`, and `shift`, `move_to`, `next_to`, `stretch`,
@@ -51,7 +54,6 @@ Unicode text.
 
 | Stage | Contents |
 |---|---|
-| 7. 3D | `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus`, numbered 3D axes, surfaces that cross cleanly |
 | 8. Assets and sound | `SVGMobject`, `ImageMobject`, `add_sound`, sections |
 
 Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by `./anim` and Bloodshot.
@@ -75,5 +77,10 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
 - `Graph` has no Kamada-Kawai, spectral, shell, planar or random layout, and does not draw an edge
   from a vertex to itself. `spring` starts from a circle, so it will not match Manim's positions.
 - `Zoom` magnifies mobjects, not text.
-- A polyhedron's faces are sorted whole, so two solids that cross will paint wrongly.
+- `Scene3.draw` compares every pair of faces that overlap on screen, so its cost grows with the square
+  of the face count. Keep meshes coarse: cut faces and outlines also count towards the 4096 triangles.
+- Faces of one surface or solid are not cut against each other, so a surface that passes through
+  itself paints wrongly.
+- Faces that overlap in a ring (each in front of the next) have no right order and are not cut.
+- 3D axis numbers are flat text on top of the picture; surfaces do not hide them.
 - Curve joints in thick outlines can show faint ticks.

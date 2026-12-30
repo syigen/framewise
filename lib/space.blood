@@ -1,0 +1,136 @@
+/// Manim's ThreeDAxes with any ranges, and the numbers along them.
+namespace bloodshot.edu
+
+const SPACE_X: (f32, f32) = (-6.0, 6.0)
+const SPACE_Y: (f32, f32) = (-5.0, 5.0)
+const SPACE_Z: (f32, f32) = (-4.0, 4.0)
+
+/// Value ranges and lengths in scene units. The defaults are Manim's ThreeDAxes.
+@derive(Copy)
+pub struct Space {
+    pub x: (f32, f32) = SPACE_X
+    pub y: (f32, f32) = SPACE_Y
+    pub z: (f32, f32) = SPACE_Z
+    pub lengths: P3 = P3 { x: 10.5, y: 10.5, z: 6.5 }
+    pub step: P3 = P3 { x: 1.0, y: 1.0, z: 1.0 }
+}
+
+priv fn spread(x: f32, range: (f32, f32), length: f32) -> f32 {
+    (x - (range.0 + range.1) / 2.0) * length / (range.1 - range.0)
+}
+
+/// Where the values `(x, y, z)` sit in the scene. The middle of each range is at the origin.
+pub fn Space.at(a: Space, x: f32, y: f32, z: f32) -> P3 {
+    p3(spread(x, a.x, a.lengths.x), spread(y, a.y, a.lengths.y), spread(z, a.z, a.lengths.z))
+}
+
+/// The point on axis `axis` (0 x, 1 y, 2 z) at `value`; the other two sit at 0, or at the end of
+/// their range nearest to it.
+priv fn Space.along(a: Space, axis: u64, value: f32) -> P3 {
+    let x0 = std.f32.min(std.f32.max(0.0, a.x.0), a.x.1)
+    let y0 = std.f32.min(std.f32.max(0.0, a.y.0), a.y.1)
+    let z0 = std.f32.min(std.f32.max(0.0, a.z.0), a.z.1)
+    if axis == 0 { a.at(value, y0, z0) }
+    else if axis == 1 { a.at(x0, value, z0) }
+    else { a.at(x0, y0, value) }
+}
+
+priv fn Space.range(a: Space, axis: u64) -> (f32, f32) { if axis == 0 { a.x } else if axis == 1 { a.y } else { a.z } }
+
+priv fn Space.gap(a: Space, axis: u64) -> f32 { if axis == 0 { a.step.x } else if axis == 1 { a.step.y } else { a.step.z } }
+
+priv fn ticks(range: (f32, f32), step: f32) -> u64 {
+    std.f32.floor((range.1 - range.0) / step + 0.001).to_u64() + 1
+}
+
+/// The three axes with a tick every step, drawn up to `p` of their length.
+pub fn Scene3.space(mut s: Scene3, o: Orbit, a: Space, p: f32 = 1.0, ink: ui.Color = INK) {
+    if p <= 0.0 { return }
+    for axis in 0..3u64 {
+        let range = a.range(axis)
+        let end = lerp(range.0, range.1, std.f32.min(p, 1.0))
+        s.line(o, a.along(axis, range.0), a.along(axis, end), ink, 2.0, 24)
+        for i in 0..ticks(range, a.gap(axis)) {
+            let value = range.0 + i.to_f32() * a.gap(axis)
+            if value > end + 0.001 { break }
+            let q = a.along(axis, value)
+            // x ticks run along y, the others along x.
+            let half = if axis == 0 { p3(0.0, 0.1, 0.0) } else { p3(0.1, 0.0, 0.0) }
+            s.line(o, p3(q.x - half.x, q.y - half.y, q.z), p3(q.x + half.x, q.y + half.y, q.z), ink, 2.0, 1)
+        }
+    }
+}
+
+/// Where the numbers of axis `axis` go: the centre and value of each. An axis seen end on has none.
+priv fn Space.seats(a: Space, o: Orbit, axis: u64, size: f32) -> Vec<(ui.canvas.Pt, f32)> {
+    let out: Vec<(ui.canvas.Pt, f32)> = []
+    let range = a.range(axis)
+    let from = o.project(a.along(axis, range.0)).0
+    let to = o.project(a.along(axis, range.1)).0
+    let len = ui.canvas.Pt.dist(from, to)
+    if len < 60.0 { return out }
+    // Square to the axis, on the side below it or to its left.
+    let nx = (from.y - to.y) / len
+    let ny = (to.x - from.x) / len
+    if ny < -0.3 || (ny <= 0.3 && nx > 0.0) {
+        nx = -nx
+        ny = -ny
+    }
+    for i in 0..ticks(range, a.gap(axis)) {
+        let value = range.0 + i.to_f32() * a.gap(axis)
+        if std.f32.abs(value) < a.gap(axis) * 0.5 { continue }
+        let q = o.project(a.along(axis, value)).0
+        out.push((pt(q.x + nx * (size + 2.0), q.y + ny * (size + 2.0)), value))
+    }
+    out
+}
+
+/// Where the name of axis `axis` goes: just past its far end.
+priv fn Space.name_seat(a: Space, o: Orbit, axis: u64) -> Option<ui.canvas.Pt> {
+    let range = a.range(axis)
+    let from = o.project(a.along(axis, range.0)).0
+    let to = o.project(a.along(axis, range.1)).0
+    let len = ui.canvas.Pt.dist(from, to)
+    if len < 60.0 { return .None }
+    .Some(pt(to.x + (to.x - from.x) / len * 22.0, to.y + (to.y - from.y) / len * 22.0))
+}
+
+/// Numbers beside the ticks and a name past the end of each axis, as flat text facing the viewer on
+/// a small dark backing. Call it after `Scene3.draw`: it sits on top, surfaces and all.
+pub fn Space.numbers(
+    a: Space, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, o: Orbit,
+    alpha: f32 = 1.0, size: f32 = 15.0,
+) {
+    if alpha <= 0.01 { return }
+    let backs: Vec<ui.Rect> = []
+    for axis in 0..3u64 {
+        let seats = a.seats(o, axis, size)
+        for i in 0..seats.len() {
+            let at = seats[i].0
+            let w = bloodshot.text_w(decimal(seats[i].1, places_for(a.gap(axis))), size, ui.FACE_REGULAR) + 6.0
+            backs.push(ui.Rect.new(at.x - w / 2.0, at.y - (size + 3.0) / 2.0, w, size + 3.0))
+        }
+        if a.name_seat(o, axis) is .Some(at) { backs.push(ui.Rect.new(at.x - 9.0, at.y - 12.0, 18.0, 24.0)) }
+    }
+    // Triangles rather than panels: `./anim check` reads contrast against them in drawing order.
+    let ink = bloodshot.with_alpha(BG, std.f32.min(alpha, 1.0))
+    v.canvas("$key.back", ui.Size { w: 960.0, h: 540.0 }, { mut c, _ =>
+        let sharp = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
+        for i in 0..backs.len() {
+            let r = backs[i]
+            c.tri_solid(pt(r.x, r.y), pt(r.x + r.w, r.y), pt(r.x + r.w, r.y + r.h), ink, sharp)
+            c.tri_solid(pt(r.x, r.y), pt(r.x + r.w, r.y + r.h), pt(r.x, r.y + r.h), ink, sharp)
+        }
+    })
+    let names: [str; 3] = ["x", "y", "z"]
+    for axis in 0..3u64 {
+        let seats = a.seats(o, axis, size)
+        for i in 0..seats.len() {
+            text_at(mut v, mut stage, "$key.$axis.$i", decimal(seats[i].1, places_for(a.gap(axis))), seats[i].0,
+                size, AXIS, alpha, ui.FACE_REGULAR, 1.0)
+        }
+        if a.name_seat(o, axis) is .Some(at) {
+            text_at(mut v, mut stage, "$key.$axis.name", names[axis], at, size + 5.0, INK, alpha, ui.FACE_REGULAR, 1.0)
+        }
+    }
+}

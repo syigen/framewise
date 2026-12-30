@@ -1,5 +1,5 @@
 /// Manim's ThreeDScene without a 3D engine: points are projected, faces and lines are painted far
-/// to near. A frame holds 4096 triangles; a face takes 2 and each of its edges 2 more.
+/// to near, after cutting those that pass through each other. A frame holds 4096 triangles; a face takes 2 and each of its edges 2 more.
 namespace bloodshot.edu
 
 priv const BATCH_TRIS: u64 = 128
@@ -22,30 +22,27 @@ pub struct Orbit {
 
 /// The screen point and the nearness (larger is closer to the camera) of `p`.
 pub fn Orbit.project(o: Orbit, p: P3) -> (ui.canvas.Pt, f32) {
-    let sp = std.f32.sin(o.phi)
-    let cp = std.f32.cos(o.phi)
-    let st = std.f32.sin(o.theta)
-    let ct = std.f32.cos(o.theta)
-    let right = p.y * ct - p.x * st
-    let up = p.z * sp - (p.x * ct + p.y * st) * cp
-    let near = (p.x * ct + p.y * st) * sp + p.z * cp
-    // Manim's default focal distance.
-    let k = 20.0 / (20.0 - near) * UNIT
-    (pt(480.0 + right * k, 270.0 - up * k), near)
+    let q = o.view(p)
+    (screen(q), q.z)
 }
 
+/// One face in view space: x to the right, y up, z towards the camera.
 @derive(Copy)
 priv struct Face3 {
-    a: ui.canvas.Pt
-    b: ui.canvas.Pt
-    c: ui.canvas.Pt
-    d: ui.canvas.Pt
+    a: P3
+    b: P3
+    c: P3
+    d: P3
     near: f32
     ink: ui.Color
     edge: ui.Color
     width: f32
     /// Which edges are outlined: 1 is ab, 2 bc, 4 cd and 8 da.
     sides: u8
+    /// A straight line from `a` to `b`, painted in `edge`.
+    line: bool
+    /// Faces of one body are never cut against each other.
+    body: u64
 }
 
 @derive(Copy)
@@ -58,19 +55,60 @@ priv struct Painted {
 
 pub struct Scene3 {
     priv faces: Vec<Face3>
+    priv bodies: u64
 }
 
-pub fn Scene3.new() -> Scene3 { Scene3 { faces: [] } }
+pub fn Scene3.new() -> Scene3 { Scene3 { faces: [], bodies: 0 } }
+
+priv fn Orbit.view(o: Orbit, p: P3) -> P3 {
+    let sp = std.f32.sin(o.phi)
+    let cp = std.f32.cos(o.phi)
+    let st = std.f32.sin(o.theta)
+    let ct = std.f32.cos(o.theta)
+    p3(p.y * ct - p.x * st, p.z * sp - (p.x * ct + p.y * st) * cp, (p.x * ct + p.y * st) * sp + p.z * cp)
+}
+
+priv fn screen(q: P3) -> ui.canvas.Pt {
+    // Manim's default focal distance.
+    let k = 20.0 / (20.0 - q.z) * UNIT
+    pt(480.0 + q.x * k, 270.0 - q.y * k)
+}
+
+/// Start a new solid or surface: what follows is cut where it crosses what came before.
+pub fn Scene3.body(mut s: Scene3) { s.bodies += 1 }
+
+/// One four-cornered face of the current body, its corners in order round the rim. Two equal
+/// neighbouring corners make a triangle.
+pub fn Scene3.quad(
+    mut s: Scene3, o: Orbit, a: P3, b: P3, c: P3, d: P3, ink: ui.Color, edge: ui.Color = INK, width: f32 = 0.0,
+) {
+    s.outlined(o, a, b, c, d, ink, edge, width, 15u8)
+}
+
+priv fn Scene3.outlined(
+    mut s: Scene3, o: Orbit, a: P3, b: P3, c: P3, d: P3, ink: ui.Color, edge: ui.Color, width: f32, sides: u8,
+) {
+    let va = o.view(a)
+    let vb = o.view(b)
+    let vc = o.view(c)
+    let vd = o.view(d)
+    s.faces.push(Face3 {
+        a: va, b: vb, c: vc, d: vd, near: (va.z + vb.z + vc.z + vd.z) / 4.0, ink: ink, edge: edge
+        width: width, sides: sides, line: false, body: s.bodies
+    })
+}
 
 /// A straight line, cut into `pieces` so it can pass behind and in front of surfaces.
 pub fn Scene3.line(mut s: Scene3, o: Orbit, a: P3, b: P3, ink: ui.Color, width: f32 = 2.0, pieces: u64 = 12) {
+    s.body()
     for i in 0..pieces {
         let u = i.to_f32() / pieces.to_f32()
         let w = (i + 1).to_f32() / pieces.to_f32()
-        let from = o.project(p3(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u)))
-        let to = o.project(p3(lerp(a.x, b.x, w), lerp(a.y, b.y, w), lerp(a.z, b.z, w)))
+        let from = o.view(p3(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u)))
+        let to = o.view(p3(lerp(a.x, b.x, w), lerp(a.y, b.y, w), lerp(a.z, b.z, w)))
         s.faces.push(Face3 {
-            a: from.0, b: to.0, c: to.0, d: from.0, near: (from.1 + to.1) / 2.0, ink: ink, edge: ink, width: width, sides: 1u8
+            a: from, b: to, c: to, d: from, near: (from.z + to.z) / 2.0, ink: ink, edge: ink, width: width
+            sides: 1u8, line: true, body: s.bodies
         })
     }
 }
@@ -104,6 +142,7 @@ pub fn Scene3.surface(
     one: ui.Color, two: ui.Color, opacity: f32 = 1.0, edge: ui.Color = INK, width: f32 = 0.0,
     light: Option<P3> = .None,
 ) {
+    s.body()
     let du = (u.1 - u.0) / nu.to_f32()
     let dv = (v.1 - v.0) / nv.to_f32()
     for i in 0..nu {
@@ -116,14 +155,8 @@ pub fn Scene3.surface(
             let t = f(u0, v0 + dv)
             let ink = if (i + j) % 2 == 0 { one } else { two }
             if light is .Some(from) { ink = shade(ink, p, q, r, t, from) }
-            let a = o.project(p)
-            let b = o.project(q)
-            let c = o.project(r)
-            let d = o.project(t)
-            s.faces.push(Face3 {
-                a: a.0, b: b.0, c: c.0, d: d.0, near: (a.1 + b.1 + c.1 + d.1) / 4.0
-                ink: bloodshot.with_alpha(ink, opacity), edge: edge, width: width, sides: 9u8
-            })
+            // Two edges a face: the neighbours draw the others.
+            s.outlined(o, p, q, r, t, bloodshot.with_alpha(ink, opacity), edge, width, 9u8)
         }
     }
 }
@@ -132,28 +165,272 @@ pub fn Scene3.surface(
 /// the middle of its corners, and must be convex.
 pub fn Scene3.polygon(mut s: Scene3, o: Orbit, corners: [P3], ink: ui.Color, edge: ui.Color = INK, width: f32 = 2.0) {
     if corners.len < 3 { return }
-    let flat: Vec<ui.canvas.Pt> = []
-    let near: f32 = 0.0
-    for i in 0..corners.len {
-        let q = o.project(corners[i])
-        flat.push(q.0)
-        near += q.1 / corners.len.to_f32()
+    s.body()
+    let rim: Vec<RimPoint> = []
+    for i in 0..corners.len { rim.push(RimPoint { p: o.view(corners[i]), edged: true }) }
+    let whole = Face3 {
+        a: rim[0].p, b: rim[0].p, c: rim[0].p, d: rim[0].p, near: 0.0, ink: ink, edge: edge, width: width
+        sides: 0u8, line: false, body: s.bodies
     }
-    let n = flat.len()
-    // A fan of quads from the first corner; the last one is a triangle when a corner is left over.
+    // Sorted as a whole: every part takes the nearness of the middle.
+    let near: f32 = 0.0
+    for i in 0..rim.len() { near += rim[i].p.z / rim.len().to_f32() }
+    let parts: Vec<Face3> = []
+    fan(rim, whole, mut parts)
+    for i in 0..parts.len() {
+        let f = parts[i]
+        f.near = near
+        s.faces.push(f)
+    }
+}
+
+// ---- Cutting faces where they cross -----------------------------------------------------------
+
+/// A corner of a convex piece; `edged` outlines the edge from it to the next corner.
+@derive(Copy)
+priv struct RimPoint {
+    p: P3
+    edged: bool
+}
+
+priv const EPS: f32 = 0.0005
+
+/// A flat triangle's plane: unit normal `n` and a point on it.
+@derive(Copy)
+priv struct Plane3 {
+    n: P3
+    at: P3
+    flat: bool
+}
+
+priv fn plane_of(a: P3, b: P3, c: P3) -> Plane3 {
+    let n = cross3(minus(b, a), minus(c, a))
+    let len = size3(n)
+    if len < 0.000001 { return Plane3 { n: n, at: a, flat: false } }
+    Plane3 { n: p3(n.x / len, n.y / len, n.z / len), at: a, flat: true }
+}
+
+priv fn Plane3.height(q: Plane3, p: P3) -> f32 { dot3(q.n, minus(p, q.at)) }
+
+priv fn straddles(a: f32, b: f32, c: f32) -> bool {
+    std.f32.max(a, std.f32.max(b, c)) > EPS && std.f32.min(a, std.f32.min(b, c)) < -EPS
+}
+
+/// The stretch of the line along `along` that the triangle covers where it meets the plane.
+priv fn stretch_on(tri: [P3; 3], h: [f32; 3], along: P3) -> (f32, f32) {
+    let lo = std.f32.MAX
+    let hi = -std.f32.MAX
+    for i in 0..3u64 {
+        let j = (i + 1) % 3
+        if std.f32.abs(h[i]) <= EPS {
+            let x = dot3(tri[i], along)
+            lo = std.f32.min(lo, x)
+            hi = std.f32.max(hi, x)
+        }
+        if (h[i] > EPS && h[j] < -EPS) || (h[i] < -EPS && h[j] > EPS) {
+            let x = dot3(between(tri[i], tri[j], h[i] / (h[i] - h[j])), along)
+            lo = std.f32.min(lo, x)
+            hi = std.f32.max(hi, x)
+        }
+    }
+    (lo, hi)
+}
+
+priv fn between(a: P3, b: P3, u: f32) -> P3 { p3(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u)) }
+
+/// Whether two triangles pass through each other; touching does not count.
+priv fn pierces(one: [P3; 3], two: [P3; 3]) -> bool {
+    let q = plane_of(two[0], two[1], two[2])
+    if !q.flat { return false }
+    let h: [f32; 3] = [q.height(one[0]), q.height(one[1]), q.height(one[2])]
+    if !straddles(h[0], h[1], h[2]) { return false }
+    let r = plane_of(one[0], one[1], one[2])
+    if !r.flat { return false }
+    let g: [f32; 3] = [r.height(two[0]), r.height(two[1]), r.height(two[2])]
+    if !straddles(g[0], g[1], g[2]) { return false }
+    let along = cross3(r.n, q.n)
+    let len = size3(along)
+    if len < 0.000001 { return false }
+    let unit = p3(along.x / len, along.y / len, along.z / len)
+    let a = stretch_on(one, h, unit)
+    let b = stretch_on(two, g, unit)
+    std.f32.min(a.1, b.1) - std.f32.max(a.0, b.0) > EPS
+}
+
+/// The part of a convex piece on the side of `q` where `side` times the height is positive.
+priv fn kept(rim: Vec<RimPoint>, q: Plane3, side: f32) -> Vec<RimPoint> {
+    let out: Vec<RimPoint> = []
+    let n = rim.len()
+    for i in 0..n {
+        let a = rim[i]
+        let b = rim[(i + 1) % n]
+        let ha = side * q.height(a.p)
+        let hb = side * q.height(b.p)
+        if ha >= -EPS {
+            // An edge from a corner on the cut to one beyond it is replaced by the cut itself.
+            out.push(RimPoint { p: a.p, edged: a.edged && !(ha <= EPS && hb < -EPS) })
+        }
+        if ha > EPS && hb < -EPS { out.push(RimPoint { p: between(a.p, b.p, ha / (ha - hb)), edged: false }) }
+        if ha < -EPS && hb > EPS { out.push(RimPoint { p: between(a.p, b.p, ha / (ha - hb)), edged: a.edged }) }
+    }
+    out
+}
+
+/// A convex piece as a fan of faces styled like `like`.
+priv fn fan(rim: Vec<RimPoint>, like: Face3, mut out: Vec<Face3>) {
+    let n = rim.len()
+    if n < 3 { return }
     let i: u64 = 1
     while i + 1 < n {
         let last = std.num.min<u64>(i + 2, n - 1)
-        let sides: u8 = 2u8
-        if i == 1 { sides = sides | 1u8 }
-        if last > i + 1 { sides = sides | 4u8 }
-        if last == n - 1 { sides = sides | 8u8 }
-        s.faces.push(Face3 {
-            a: flat[0], b: flat[i], c: flat[i + 1], d: flat[last], near: near, ink: ink, edge: edge
-            width: width, sides: sides
-        })
+        let sides: u8 = 0u8
+        if i == 1 && rim[0].edged { sides = sides | 1u8 }
+        if rim[i].edged { sides = sides | 2u8 }
+        if last > i + 1 && rim[i + 1].edged { sides = sides | 4u8 }
+        if last == n - 1 && rim[n - 1].edged { sides = sides | 8u8 }
+        let f = like
+        f.a = rim[0].p
+        f.b = rim[i].p
+        f.c = rim[i + 1].p
+        f.d = rim[last].p
+        f.sides = sides
+        f.near = if last > i + 1 { (f.a.z + f.b.z + f.c.z + f.d.z) / 4.0 } else { (f.a.z + f.b.z + f.c.z) / 3.0 }
+        out.push(f)
         i += 2
     }
+}
+
+/// The two triangles of a face.
+priv fn half(f: Face3, i: u64) -> [P3; 3] {
+    let one: [P3; 3] = [f.a, f.b, f.c]
+    let two: [P3; 3] = [f.a, f.c, f.d]
+    if i == 0 { one } else { two }
+}
+
+@derive(Copy)
+priv struct Box3 {
+    lo: P3
+    hi: P3
+}
+
+priv fn box_of(f: Face3) -> Box3 {
+    Box3 {
+        lo: p3(
+            std.f32.min(f.a.x, std.f32.min(f.b.x, std.f32.min(f.c.x, f.d.x))),
+            std.f32.min(f.a.y, std.f32.min(f.b.y, std.f32.min(f.c.y, f.d.y))),
+            std.f32.min(f.a.z, std.f32.min(f.b.z, std.f32.min(f.c.z, f.d.z))))
+        hi: p3(
+            std.f32.max(f.a.x, std.f32.max(f.b.x, std.f32.max(f.c.x, f.d.x))),
+            std.f32.max(f.a.y, std.f32.max(f.b.y, std.f32.max(f.c.y, f.d.y))),
+            std.f32.max(f.a.z, std.f32.max(f.b.z, std.f32.max(f.c.z, f.d.z))))
+    }
+}
+
+priv fn apart(a: Box3, b: Box3) -> bool {
+    a.hi.x < b.lo.x || b.hi.x < a.lo.x || a.hi.y < b.lo.y || b.hi.y < a.lo.y || a.hi.z < b.lo.z || b.hi.z < a.lo.z
+}
+
+/// Cut the triangle piece `rim` by every triangle of `cutters`, from `next` on, that it pierces.
+priv fn split_piece(
+    rim: Vec<RimPoint>, like: Face3, faces: Vec<Face3>, cutters: Vec<u64>, next: u64, mut out: Vec<Face3>,
+) {
+    for k in next..cutters.len() * 2 {
+        let other = half(faces[cutters[k / 2]], k % 2)
+        let crossed = false
+        for i in 1..rim.len() - 1 {
+            let mine: [P3; 3] = [rim[0].p, rim[i].p, rim[i + 1].p]
+            if pierces(mine, other) { crossed = true }
+        }
+        if !crossed { continue }
+        let q = plane_of(other[0], other[1], other[2])
+        let front = kept(rim, q, 1.0)
+        let back = kept(rim, q, -1.0)
+        if front.len() >= 3 { split_piece(front, like, faces, cutters, k + 1, mut out) }
+        if back.len() >= 3 { split_piece(back, like, faces, cutters, k + 1, mut out) }
+        return
+    }
+    fan(rim, like, mut out)
+}
+
+/// A line cut where it goes through a triangle of `cutters`.
+priv fn split_line(f: Face3, faces: Vec<Face3>, cutters: Vec<u64>, mut out: Vec<Face3>) {
+    let stops: Vec<f32> = [0.0, 1.0]
+    for k in 0..cutters.len() * 2 {
+        let t = half(faces[cutters[k / 2]], k % 2)
+        let q = plane_of(t[0], t[1], t[2])
+        if !q.flat { continue }
+        let ha = q.height(f.a)
+        let hb = q.height(f.b)
+        if !((ha > EPS && hb < -EPS) || (ha < -EPS && hb > EPS)) { continue }
+        let u = ha / (ha - hb)
+        let x = between(f.a, f.b, u)
+        // Inside the triangle when it is on the same side of all three edges.
+        let inside = true
+        for i in 0..3u64 {
+            let edge = minus(t[(i + 1) % 3], t[i])
+            if dot3(cross3(edge, minus(x, t[i])), q.n) < -EPS * size3(edge) { inside = false }
+        }
+        if inside { stops.push(u) }
+    }
+    stops.sort_by({ a, b => if a < b { Ordering.Less } else if a > b { Ordering.Greater } else { Ordering.Equal } })
+    for i in 1..stops.len() {
+        if stops[i] - stops[i - 1] < 0.001 { continue }
+        let part = f
+        part.a = between(f.a, f.b, stops[i - 1])
+        part.b = between(f.a, f.b, stops[i])
+        part.c = part.b
+        part.d = part.a
+        part.near = (part.a.z + part.b.z) / 2.0
+        out.push(part)
+    }
+}
+
+/// Every face, with those that cross another body cut along the crossing so that sorting works.
+priv fn cut(faces: Vec<Face3>) -> Vec<Face3> {
+    let boxes: Vec<Box3> = []
+    for i in 0..faces.len() { boxes.push(box_of(faces[i])) }
+    let out: Vec<Face3> = []
+    for i in 0..faces.len() {
+        let f = faces[i]
+        let cutters: Vec<u64> = []
+        for j in 0..faces.len() {
+            if faces[j].line || faces[j].body == f.body || apart(boxes[i], boxes[j]) { continue }
+            cutters.push(j)
+        }
+        if cutters.is_empty() {
+            out.push(f)
+            continue
+        }
+        if f.line {
+            split_line(f, faces, cutters, mut out)
+            continue
+        }
+        let crossed = false
+        for k in 0..cutters.len() * 2 {
+            let other = half(faces[cutters[k / 2]], k % 2)
+            if pierces(half(f, 0), other) || pierces(half(f, 1), other) {
+                crossed = true
+                break
+            }
+        }
+        // A face nothing goes through stays whole.
+        if !crossed {
+            out.push(f)
+            continue
+        }
+        for n in 0..2u64 {
+            let t = half(f, n)
+            if !plane_of(t[0], t[1], t[2]).flat { continue }
+            let first = if n == 0 { f.sides & 1u8 != 0u8 } else { false }
+            let second = if n == 0 { f.sides & 2u8 != 0u8 } else { f.sides & 4u8 != 0u8 }
+            let third = if n == 0 { false } else { f.sides & 8u8 != 0u8 }
+            let rim: Vec<RimPoint> = [
+                RimPoint { p: t[0], edged: first }, RimPoint { p: t[1], edged: second }, RimPoint { p: t[2], edged: third }
+            ]
+            split_piece(rim, f, faces, cutters, 0, mut out)
+        }
+    }
+    out
 }
 
 priv fn shade(ink: ui.Color, p: P3, q: P3, r: P3, t: P3, from: P3) -> ui.Color {
@@ -191,24 +468,32 @@ priv fn add_edge(mut out: Vec<Painted>, a: ui.canvas.Pt, b: ui.canvas.Pt, ink: u
     out.push(Painted { a: p, b: r, c: t, ink: ink })
 }
 
-/// Sort far to near and add to the stage.
+priv fn turns(a: ui.canvas.Pt, b: ui.canvas.Pt, p: ui.canvas.Pt) -> f32 {
+    (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+}
+
+/// Cut what crosses, order far to near and add to the stage.
 pub fn Scene3.draw(move s: Scene3, mut v: ui.View<bloodshot.PreviewMsg>, key: str) {
-    s.faces.sort_by({ a, b => if a.near < b.near { Ordering.Less } else if a.near > b.near { Ordering.Greater } else { Ordering.Equal } })
+    let faces = cut(s.faces)
+    let order = painted_order(faces)
     let out: Vec<Painted> = []
-    for i in 0..s.faces.len() {
-        let f = s.faces[i]
-        // A face with two equal corners is a line.
-        if f.b.x == f.c.x && f.b.y == f.c.y {
-            add_edge(mut out, f.a, f.b, f.edge, f.width)
+    for i in 0..order.len() {
+        let f = faces[order[i]]
+        let a = screen(f.a)
+        let b = screen(f.b)
+        if f.line {
+            add_edge(mut out, a, b, f.edge, f.width)
             continue
         }
-        out.push(Painted { a: f.a, b: f.b, c: f.c, ink: f.ink })
-        out.push(Painted { a: f.a, b: f.c, c: f.d, ink: f.ink })
+        let c = screen(f.c)
+        let d = screen(f.d)
+        out.push(Painted { a: a, b: b, c: c, ink: f.ink })
+        out.push(Painted { a: a, b: c, c: d, ink: f.ink })
         if f.width > 0.0 {
-            if f.sides & 1u8 != 0u8 { add_edge(mut out, f.a, f.b, f.edge, f.width) }
-            if f.sides & 2u8 != 0u8 { add_edge(mut out, f.b, f.c, f.edge, f.width) }
-            if f.sides & 4u8 != 0u8 { add_edge(mut out, f.c, f.d, f.edge, f.width) }
-            if f.sides & 8u8 != 0u8 { add_edge(mut out, f.a, f.d, f.edge, f.width) }
+            if f.sides & 1u8 != 0u8 { add_edge(mut out, a, b, f.edge, f.width) }
+            if f.sides & 2u8 != 0u8 { add_edge(mut out, b, c, f.edge, f.width) }
+            if f.sides & 4u8 != 0u8 { add_edge(mut out, c, d, f.edge, f.width) }
+            if f.sides & 8u8 != 0u8 { add_edge(mut out, a, d, f.edge, f.width) }
         }
     }
     let size = ui.Size { w: 960.0, h: 540.0 }

@@ -147,6 +147,14 @@ ported and what is still to do.
 
 ## 3D lessons
 
+For graphs and solids, use `bloodshot.edu.Scene3`: it draws spheres, cubes, cylinders, cones, tori,
+surfaces and numbered axes at 60 fps, including ones that pass through each other. See
+[solids](examples/space_solids.mp4), [a plane cutting a bowl](examples/space_surfaces.mp4),
+[conic sections](examples/space_conics.mp4), [a helix and its shadows](examples/space_helix.mp4) and
+[the level curves of a saddle](examples/space_saddle.mp4).
+
+For lit, photographic 3D:
+
 `lessons/qubit` shows a Bloch sphere with a state vector, gate matrices and measurement odds, rendered
 with path tracing (a method that simulates light). To make your own, use `bloodshot.edu.film_3d`
 (1080p, 30 fps) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place 2D labels on 3D
