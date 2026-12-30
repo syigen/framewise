@@ -1,0 +1,829 @@
+/// Lesson Studio: design a lesson step by step in a native window. `./anim ui`.
+namespace bloodshot.studio
+
+priv const K: f32 = 0.75
+priv const STAGE_W: f32 = 720.0
+priv const STAGE_H: f32 = 405.0
+priv const TICK_MS: u64 = 33
+
+// Field numbers: which property of the selected step (or the film) a text box edits.
+priv const F_TEXT: u64 = 0
+priv const F_START: u64 = 15
+priv const F_DUR: u64 = 16
+priv const F_UNTIL: u64 = 17
+priv const F_TITLE: u64 = 100
+priv const F_SECONDS: u64 = 101
+
+pub enum Msg {
+    Open { at: u64 },
+    NewName { text: str },
+    New { graph: bool },
+    Add { kind: u64 },
+    Select { id: u64 },
+    Move { down: bool },
+    Duplicate,
+    Delete,
+    Edit { field: u64, text: str },
+    Color { at: u64 },
+    Bold,
+    Over { id: u64 },
+    Play,
+    PlayStep,
+    Tick { run: u64 },
+    Scrub { t: f32 },
+    Pointer { phase: u8, x: f32, y: f32 },
+    Job { verb: u64 },
+    Poll,
+    Cancel,
+}
+
+priv struct App {
+    root: str
+    lessons: Vec<str> = []
+    name: str = ""
+    editable: bool = false
+    design: bloodshot.edu.Design = bloodshot.edu.Design {}
+    selected: u64 = 0
+    t: f32 = 0.0
+    playing: bool = false
+    until: f32 = 0.0
+    run: u64 = 0
+    last_ns: u64 = 0
+    // What is typed in the box being edited, so half-typed numbers like "-" survive.
+    typing: u64 = 999
+    typed: str = ""
+    new_name: str = ""
+    status: str = ""
+    log: str = ""
+    group: str = ""
+    verb: str = ""
+    // Drag: which handle, and the pointer's offset from it in stage points.
+    handle: u64 = 0
+    dx: f32 = 0.0
+    dy: f32 = 0.0
+}
+
+priv fn kind_name(i: u64) -> str {
+    match i {
+        0 => "text"
+        1 => "axes"
+        2 => "plot"
+        3 => "tracer"
+        4 => "dot"
+        5 => "arrow"
+        6 => "line"
+        _ => "circle"
+    }
+}
+
+priv fn kind_label(kind: str) -> str {
+    match kind {
+        "text" => "Text"
+        "axes" => "Axes"
+        "plot" => "Curve"
+        "tracer" => "Moving dot"
+        "dot" => "Dot"
+        "arrow" => "Arrow"
+        "line" => "Line"
+        _ => "Circle"
+    }
+}
+
+priv fn color_name(i: u64) -> str {
+    match i {
+        0 => "ink"
+        1 => "blue"
+        2 => "yellow"
+        3 => "green"
+        4 => "red"
+        _ => "grey"
+    }
+}
+
+/// The boxes each kind shows, as (field number, label).
+priv fn fields(kind: str) -> Vec<(u64, str)> {
+    match kind {
+        "text" => [(0, "Text"), (1, "X"), (2, "Y"), (7, "Size")]
+        "axes" => [(1, "Left"), (2, "Top"), (5, "Width"), (6, "Height"), (9, "x from"), (10, "x to"), (11, "y from"), (12, "y to"), (13, "Grid x"), (14, "Grid y")]
+        "plot" => [(0, "y =")]
+        "tracer" => [(8, "Radius")]
+        "dot" => [(1, "X"), (2, "Y"), (8, "Radius")]
+        "arrow" | "line" => [(1, "From x"), (2, "From y"), (3, "To x"), (4, "To y")]
+        _ => [(1, "Centre x"), (2, "Centre y"), (8, "Radius")]
+    }
+}
+
+priv fn number(s: bloodshot.edu.Step, field: u64) -> f32 {
+    match field {
+        1 => s.x
+        2 => s.y
+        3 => s.x2
+        4 => s.y2
+        5 => s.w
+        6 => s.h
+        7 => s.size
+        8 => s.r
+        9 => s.x_min
+        10 => s.x_max
+        11 => s.y_min
+        12 => s.y_max
+        13 => s.step_x
+        14 => s.step_y
+        15 => s.start
+        16 => s.dur
+        _ => s.until
+    }
+}
+
+priv fn set_number(mut s: bloodshot.edu.Step, field: u64, v: f32) {
+    match field {
+        1 => s.x = v
+        2 => s.y = v
+        3 => s.x2 = v
+        4 => s.y2 = v
+        5 => s.w = v
+        6 => s.h = v
+        7 => s.size = v
+        8 => s.r = v
+        9 => s.x_min = v
+        10 => s.x_max = v
+        11 => s.y_min = v
+        12 => s.y_max = v
+        13 => s.step_x = v
+        14 => s.step_y = v
+        15 => s.start = v
+        16 => s.dur = v
+        _ => s.until = v
+    }
+}
+
+priv fn round2(v: f32) -> f32 { std.f32.floor(v * 100.0 + 0.5) / 100.0 }
+
+priv fn show_num(v: f32) -> str {
+    let r = round2(v)
+    if r == std.f32.floor(r) && std.f32.abs(r) < 1000000.0 {
+        let whole = std.f32.abs(r).to_u64()
+        return if r < 0.0 { "-$whole" } else { "$whole" }
+    }
+    "$r"
+}
+
+/// The position of the selected step, or the step count.
+priv fn App.at(a: App) -> u64 { a.design.find(a.selected) }
+
+priv fn App.next_id(a: App) -> u64 {
+    let top = 0u64
+    for i in 0..a.design.steps.len() { if a.design.steps[i].id > top { top = a.design.steps[i].id } }
+    top + 1
+}
+
+/// The id of the newest step of a kind, or 0.
+priv fn App.latest(a: App, kind: str) -> u64 {
+    let found = 0u64
+    for i in 0..a.design.steps.len() { if a.design.steps[i].kind == kind { found = a.design.steps[i].id } }
+    found
+}
+
+/// A new step of a kind, placed to start when the last one has appeared.
+priv fn App.make(a: App, kind: str) -> bloodshot.edu.Step {
+    let s = bloodshot.edu.Step { id: a.next_id(), kind: kind.clone() }
+    match kind {
+        "text" => { s.text = "New text"; s.x = 70.0; s.y = 60.0; s.size = 34.0; s.dur = 0.8 }
+        "axes" => { s.x = 80.0; s.y = 140.0; s.w = 800.0; s.h = 320.0; s.dur = 1.2 }
+        "plot" => { s.text = "sin(x)"; s.color = "blue"; s.dur = 3.0; s.over = a.latest("axes") }
+        "tracer" => { s.color = "yellow"; s.dur = 4.0; s.over = a.latest("plot") }
+        "dot" => { s.x = 480.0; s.y = 270.0; s.color = "yellow"; s.dur = 0.5 }
+        "arrow" => { s.x = 300.0; s.y = 300.0; s.x2 = 480.0; s.y2 = 220.0; s.color = "green"; s.dur = 0.8 }
+        "line" => { s.x = 300.0; s.y = 270.0; s.x2 = 660.0; s.y2 = 270.0; s.color = "grey"; s.dur = 0.8 }
+        _ => { s.x = 480.0; s.y = 270.0; s.r = 100.0; s.color = "blue"; s.dur = 1.2 }
+    }
+    let axes = a.latest("axes")
+    if axes != 0 && (kind == "dot" || kind == "arrow" || kind == "line" || kind == "circle") {
+        let g = a.design.find(axes)
+        let cx = (a.design.steps[g].x_min + a.design.steps[g].x_max) * 0.5
+        let cy = (a.design.steps[g].y_min + a.design.steps[g].y_max) * 0.5
+        s.over = axes
+        s.x = cx
+        s.y = cy
+        s.x2 = cx + (a.design.steps[g].x_max - a.design.steps[g].x_min) * 0.25
+        s.y2 = cy + (a.design.steps[g].y_max - a.design.steps[g].y_min) * 0.25
+    }
+    let n = a.design.steps.len()
+    if n > 0 {
+        let end = a.design.steps[n - 1].start + a.design.steps[n - 1].dur
+        s.start = std.f32.max(std.f32.min(end, a.design.seconds.to_f32() - s.dur), 0.0)
+    }
+    s
+}
+
+priv fn App.open(mut a: App, name: str) needs { std.sys.Fs } {
+    a.name = name.clone()
+    match load(a.root, name) {
+        .Some(d) => { a.design = d; a.editable = true }
+        .None => { a.design = bloodshot.edu.Design {}; a.editable = false }
+    }
+    a.selected = 0
+    a.playing = false
+    a.typing = 999
+    a.t = a.design.seconds.to_f32()
+    a.status = ""
+}
+
+/// Save the open lesson, unless it cannot be drawn.
+priv fn App.keep(mut a: App) needs { std.sys.Fs } {
+    if !a.editable { return }
+    let problems = a.design.problems()
+    a.status = if !problems.is_empty() { "Not saved. ${problems[0]}" }
+        else if save(a.root, a.name, a.design) { "Saved" }
+        else { "Could not write the lesson" }
+}
+
+priv fn App.create(mut a: App, graph: bool) needs { std.sys.Fs } {
+    let name = a.new_name.trim()
+    if !good_name(name) { a.status = "Use lower_snake_case starting with a letter (not a reserved word)."; return }
+    if taken(a.root, name) { a.status = "\"$name\" is already taken."; return }
+    a.name = name.clone()
+    a.editable = true
+    a.design = bloodshot.edu.Design { title: name.clone() }
+    a.playing = false
+    a.typing = 999
+    if graph {
+        let title = a.make("text")
+        title.text = name.replace("_", " ")
+        title.x = 80.0
+        title.y = 50.0
+        title.bold = true
+        a.design.steps.push(title)
+        let axes = a.make("axes")
+        axes.x_min = 0.0
+        axes.x_max = 6.28
+        axes.y_min = -1.5
+        axes.y_max = 1.5
+        axes.step_x = 1.57
+        axes.step_y = 0.5
+        a.design.steps.push(axes)
+        let plot = a.make("plot")
+        plot.dur = 4.0
+        a.design.steps.push(plot)
+        let tracer = a.make("tracer")
+        tracer.start = 2.0
+        a.design.steps.push(tracer)
+        let caption = a.make("text")
+        caption.text = "y = sin x"
+        caption.color = "blue"
+        caption.size = 24.0
+        caption.x = 80.0
+        caption.y = 480.0
+        a.design.steps.push(caption)
+    }
+    a.selected = 0
+    a.t = a.design.seconds.to_f32()
+    a.keep()
+    a.lessons = lesson_names(a.root)
+    a.new_name = ""
+}
+
+priv fn App.edit(mut a: App, field: u64, text: str) needs { std.sys.Fs } {
+    a.typing = field
+    a.typed = text.clone()
+    if field == F_TITLE { a.design.title = text.clone(); a.keep(); return }
+    let parsed: Option<f32> = try { .Some(std.num.parse_f64(text.trim())?.to_f32()) } catch { std.Malformed { .. } => .None }
+    if field == F_SECONDS {
+        if parsed is .Some(v) && v >= 1.0 && v <= 600.0 {
+            a.design.seconds = v.to_u64()
+            a.t = std.f32.min(a.t, a.design.seconds.to_f32())
+            a.keep()
+        }
+        return
+    }
+    let i = a.at()
+    if i >= a.design.steps.len() { return }
+    if field == F_TEXT {
+        a.design.steps[i].text = text.clone()
+    } else if field == F_UNTIL && text.trim().is_empty() {
+        a.design.steps[i].until = 0.0
+    } else if parsed is .Some(v) && std.f32.abs(v) < 1000000.0 {
+        set_number(mut a.design.steps[i], field, v)
+    } else {
+        return
+    }
+    a.keep()
+}
+
+// ---- pointer on the stage ----
+
+/// The draggable points of step `i`, in full-size stage coordinates.
+priv fn handles(d: bloodshot.edu.Design, i: u64) -> Vec<(f32, f32)> {
+    if i >= d.steps.len() { return [] }
+    match d.steps[i].kind {
+        "text" => [(d.steps[i].x, d.steps[i].y)]
+        "axes" => [(d.steps[i].x, d.steps[i].y), (d.steps[i].x + d.steps[i].w, d.steps[i].y + d.steps[i].h)]
+        "plot" | "tracer" => []
+        _ => {
+            let a = d.axes_for(d.steps[i])
+            let first = a.at(d.steps[i].x, d.steps[i].y)
+            let out: Vec<(f32, f32)> = [(first.x, first.y)]
+            if d.steps[i].kind == "arrow" || d.steps[i].kind == "line" {
+                let second = a.at(d.steps[i].x2, d.steps[i].y2)
+                out.push((second.x, second.y))
+            }
+            out
+        }
+    }
+}
+
+priv fn near(p: (f32, f32), x: f32, y: f32) -> bool {
+    (p.0 - x) * (p.0 - x) + (p.1 - y) * (p.1 - y) < 18.0 * 18.0
+}
+
+/// The handle number (from 1) of step `i` under the pointer, or 0.
+priv fn handle_at(d: bloodshot.edu.Design, i: u64, x: f32, y: f32) -> u64 {
+    let hs = handles(d, i)
+    for h in 0..hs.len() { if near(hs[h], x, y) { return h + 1 } }
+    if i < d.steps.len() && d.steps[i].kind == "text" {
+        // Anywhere over the words.
+        let width = d.steps[i].text.len().to_f32() * d.steps[i].size * 0.5
+        if x >= d.steps[i].x && x <= d.steps[i].x + width && y >= d.steps[i].y && y <= d.steps[i].y + d.steps[i].size * 1.3 { return 1 }
+    }
+    0
+}
+
+priv fn App.press(mut a: App, x: f32, y: f32) {
+    let i = a.at()
+    a.handle = handle_at(a.design, i, x, y)
+    if a.handle == 0 {
+        for n in 0..a.design.steps.len() {
+            let j = a.design.steps.len() - 1 - n
+            if bloodshot.edu.shown(a.design.steps[j], a.t) <= 0.0 { continue }
+            let h = handle_at(a.design, j, x, y)
+            if h != 0 {
+                a.selected = a.design.steps[j].id
+                a.handle = h
+                a.typing = 999
+                break
+            }
+        }
+    }
+    if a.handle == 0 { return }
+    let hs = handles(a.design, a.at())
+    if a.handle > hs.len() { a.handle = 0; return }
+    a.dx = hs[a.handle - 1].0 - x
+    a.dy = hs[a.handle - 1].1 - y
+}
+
+priv fn App.drag(mut a: App, px: f32, py: f32) {
+    let i = a.at()
+    if a.handle == 0 || i >= a.design.steps.len() { return }
+    let x = px + a.dx
+    let y = py + a.dy
+    a.typing = 999
+    match a.design.steps[i].kind {
+        "text" => { a.design.steps[i].x = std.f32.floor(x); a.design.steps[i].y = std.f32.floor(y) }
+        "axes" => {
+            if a.handle == 1 {
+                a.design.steps[i].x = std.f32.floor(x)
+                a.design.steps[i].y = std.f32.floor(y)
+            } else {
+                a.design.steps[i].w = std.f32.max(std.f32.floor(x - a.design.steps[i].x), 40.0)
+                a.design.steps[i].h = std.f32.max(std.f32.floor(y - a.design.steps[i].y), 40.0)
+            }
+        }
+        _ => {
+            let g = a.design.axes_for(a.design.steps[i])
+            let mx = round2(g.x_min + (x - g.x) / g.w * (g.x_max - g.x_min))
+            let my = round2(g.y_min + (g.y + g.h - y) / g.h * (g.y_max - g.y_min))
+            if a.handle == 1 { a.design.steps[i].x = mx; a.design.steps[i].y = my }
+            else { a.design.steps[i].x2 = mx; a.design.steps[i].y2 = my }
+        }
+    }
+}
+
+// ---- update ----
+
+priv fn App.start_playing(mut a: App, from: f32, until: f32, mut cmds: ui.Cmds<Msg>) needs { std.sys.Clock } {
+    a.t = from
+    a.until = until
+    a.playing = true
+    a.run += 1
+    a.last_ns = std.sys.Clock.now()
+    cmds.after(std.time.millis(TICK_MS.to_i64()), Msg.Tick { run: a.run })
+}
+
+priv fn update(mut a: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg>
+needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
+    match move msg {
+        .Open { at } => if at < a.lessons.len() { let name = a.lessons[at].clone(); a.open(name) }
+        .NewName { text } => a.new_name = text
+        .New { graph } => a.create(graph)
+        .Add { kind } => if a.editable {
+            let s = a.make(kind_name(kind))
+            a.selected = s.id
+            a.t = std.f32.min(s.start + s.dur, a.design.seconds.to_f32())
+            a.design.steps.push(s)
+            a.playing = false
+            a.typing = 999
+            a.keep()
+        }
+        .Select { id } => {
+            a.selected = id
+            a.playing = false
+            a.typing = 999
+            let i = a.at()
+            if i < a.design.steps.len() { a.t = std.f32.min(a.design.steps[i].start + a.design.steps[i].dur, a.design.seconds.to_f32()) }
+        }
+        .Move { down } => {
+            let i = a.at()
+            let n = a.design.steps.len()
+            if i < n && ((down && i + 1 < n) || (!down && i > 0)) {
+                let j = if down { i + 1 } else { i - 1 }
+                let order: Vec<bloodshot.edu.Step> = []
+                for k in 0..n {
+                    let from = if k == i { j } else if k == j { i } else { k }
+                    order.push(a.design.steps[from].clone())
+                }
+                a.design.steps = order
+                a.keep()
+            }
+        }
+        .Duplicate => {
+            let i = a.at()
+            if i < a.design.steps.len() {
+                let copy = a.design.steps[i].clone()
+                copy.id = a.next_id()
+                a.selected = copy.id
+                a.design.steps.push(copy)
+                a.keep()
+            }
+        }
+        .Delete => {
+            let i = a.at()
+            if i < a.design.steps.len() {
+                let rest: Vec<bloodshot.edu.Step> = []
+                for k in 0..a.design.steps.len() { if k != i { rest.push(a.design.steps[k].clone()) } }
+                a.design.steps = rest
+                a.selected = 0
+                a.keep()
+            }
+        }
+        .Edit { field, text } => a.edit(field, text)
+        .Color { at } => {
+            let i = a.at()
+            if i < a.design.steps.len() { a.design.steps[i].color = color_name(at); a.keep() }
+        }
+        .Bold => {
+            let i = a.at()
+            if i < a.design.steps.len() { a.design.steps[i].bold = !a.design.steps[i].bold; a.keep() }
+        }
+        .Over { id } => {
+            let i = a.at()
+            if i < a.design.steps.len() {
+                // Keep the step where it is on screen when its coordinates change.
+                let old = a.design.axes_for(a.design.steps[i])
+                let p = old.at(a.design.steps[i].x, a.design.steps[i].y)
+                let q = old.at(a.design.steps[i].x2, a.design.steps[i].y2)
+                a.design.steps[i].over = id
+                let kind = a.design.steps[i].kind.clone()
+                if kind != "plot" && kind != "tracer" {
+                    let g = a.design.axes_for(a.design.steps[i])
+                    a.design.steps[i].x = round2(g.x_min + (p.x - g.x) / g.w * (g.x_max - g.x_min))
+                    a.design.steps[i].y = round2(g.y_min + (g.y + g.h - p.y) / g.h * (g.y_max - g.y_min))
+                    a.design.steps[i].x2 = round2(g.x_min + (q.x - g.x) / g.w * (g.x_max - g.x_min))
+                    a.design.steps[i].y2 = round2(g.y_min + (g.y + g.h - q.y) / g.h * (g.y_max - g.y_min))
+                }
+                a.typing = 999
+                a.keep()
+            }
+        }
+        .Play => {
+            if a.playing { a.playing = false }
+            else {
+                let end = a.design.seconds.to_f32()
+                a.start_playing(if a.t >= end { 0.0 } else { a.t }, end, mut cmds)
+            }
+        }
+        .PlayStep => {
+            let i = a.at()
+            if i < a.design.steps.len() {
+                let s0 = a.design.steps[i].start
+                let s1 = s0 + a.design.steps[i].dur
+                a.start_playing(std.f32.max(s0 - 0.5, 0.0), std.f32.min(s1 + 0.5, a.design.seconds.to_f32()), mut cmds)
+            }
+        }
+        .Tick { run } => if a.playing && run == a.run {
+            let now = std.sys.Clock.now()
+            a.t += (now - a.last_ns).to_f32() / 1000000000.0
+            a.last_ns = now
+            if a.t >= a.until { a.t = a.until; a.playing = false }
+            else { cmds.after(std.time.millis(TICK_MS.to_i64()), Msg.Tick { run }) }
+        }
+        .Scrub { t } => { a.t = t; a.playing = false }
+        .Pointer { phase, x, y } => if a.editable {
+            if phase == 0 { a.playing = false; a.press(x, y) }
+            else if phase == 1 { a.drag(x, y) }
+            else if a.handle != 0 { a.handle = 0; a.keep() }
+        }
+        .Job { verb } => if a.group.is_empty() && !a.name.is_empty() {
+            let ready = !a.editable || a.design.problems().is_empty()
+            if a.editable { a.keep() }
+            if ready {
+                a.verb = if verb == 0 { "check" } else if verb == 1 { "still" } else { "render" }
+                let last = a.design.seconds * 60 - 1
+                let frame = std.num.min<u64>((a.t * 60.0 + 0.5).to_u64(), if a.editable { last } else { 0u64 })
+                let arg = if verb == 1 { "$frame" } else { "" }
+                a.group = start_job(a.root, a.verb, a.name, arg)
+                a.log = ""
+                if a.group.is_empty() { a.status = "Could not start ./anim" }
+                else {
+                    a.status = "Running ${a.verb}… (a first build takes minutes)"
+                    a.verb = if verb == 1 { "still-$frame" } else { a.verb.clone() }
+                    cmds.after(std.time.millis(500), Msg.Poll)
+                }
+            }
+        }
+        .Poll => if !a.group.is_empty() {
+            let log = read_or_empty("${a.root}/out/.studio/log")
+            let lines = log.lines()
+            let tail = ""
+            let from = if lines.len() > 14 { lines.len() - 14 } else { 0u64 }
+            for n in from..lines.len() {
+                let line = lines[n].clone()
+                let cut = line.floor_char_boundary(std.num.min<u64>(line.len(), 46))
+                tail.push(line[0..cut].clone())
+                tail.push("\n")
+            }
+            a.log = tail
+            let code = read_or_empty("${a.root}/out/.studio/status").trim()
+            if code.is_empty() {
+                cmds.after(std.time.millis(500), Msg.Poll)
+            } else {
+                let ok = code == "0"
+                a.status = if ok { "${a.verb} finished" } else { "${a.verb} failed, see the log" }
+                if ok && a.verb == "render" { open_file("${a.root}/out/${a.name}.mp4") }
+                if ok && a.verb.starts_with("still-") {
+                    let frame = a.verb[6..a.verb.len()].clone()
+                    open_file("${a.root}/out/${a.name}-f$frame.png")
+                }
+                a.group = ""
+            }
+        }
+        .Cancel => if !a.group.is_empty() {
+            stop_job(a.group)
+            a.group = ""
+            a.status = "Cancelled"
+        }
+    }
+    move cmds
+}
+
+// ---- drawing the window ----
+
+priv fn heading(mut v: ui.View<Msg>, key: str, text: str) {
+    v.text(key, text, v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(bloodshot.edu.AXIS) }))
+}
+
+priv fn button(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
+    ui.kit.button(mut v, key, label, ui.kit.ButtonStyle { kind: if on { .Primary } else { .Secondary } }, .Dark, move msg)
+}
+
+priv fn box_style(mut v: ui.View<Msg>) -> ui.StyleId {
+    let t = ui.Theme.dark()
+    v.style(ui.Style { border: .Some(t.border), border_w: 1.0, bg: .Some(t.surface), color: .Some(t.text), radius: 6.0, pad: ui.Insets.xy(8.0, 6.0) })
+}
+
+priv fn input(a: App, mut v: ui.View<Msg>, key: str, label: str, field: u64, current: str) {
+    let shown = if a.typing == field { a.typed.clone() } else { current.clone() }
+    v.row(key, ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        v.col("l", ui.Box { w: ui.Sizing.Fixed { pt: 64.0 } }) { mut v => v.label(label) }
+        let hint = if field == F_UNTIL { "never" } else { label.clone() }
+        v.field("f", hint, shown, ui.FieldSpec { style: box_style(mut v) }, { move text => Msg.Edit { field, text } })
+    }
+}
+
+priv fn sidebar(a: App, mut v: ui.View<Msg>) {
+    v.col("side", ui.Box { w: ui.Sizing.Fixed { pt: 250.0 }, h: ui.Sizing.Fill, gap: 8.0 }) { mut v =>
+        heading(mut v, "h-lessons", "LESSONS")
+        v.scroll("lessons", ui.Box { h: ui.Sizing.Fixed { pt: 130.0 }, gap: 3.0 }) { mut v =>
+            for i in 0..a.lessons.len() {
+                v.row_ix(i, ui.Box {}) { mut v => button(mut v, "open", a.lessons[i], a.lessons[i] == a.name, Msg.Open { at: i }) }
+            }
+        }
+        v.field("new-name", "New lesson name", a.new_name, ui.FieldSpec { style: box_style(mut v) }, { move text => Msg.NewName { text } })
+        v.row("new", ui.Box { gap: 6.0 }) { mut v =>
+            button(mut v, "graph", "New graph", false, Msg.New { graph: true })
+            button(mut v, "blank", "New blank", false, Msg.New { graph: false })
+        }
+        if a.editable {
+            heading(mut v, "h-add", "1 · ADD A STEP")
+            for row in 0..4u64 {
+                v.row_ix(row, ui.Box { gap: 6.0 }) { mut v =>
+                    for c in 0..2u64 {
+                        let kind = row * 2 + c
+                        v.row_ix(c, ui.Box {}) { mut v => button(mut v, "add", "+ ${kind_label(kind_name(kind))}", false, Msg.Add { kind }) }
+                    }
+                }
+            }
+            heading(mut v, "h-steps", "2 · STORYBOARD")
+            v.scroll("steps", ui.Box { h: ui.Sizing.Fill, gap: 3.0 }) { mut v =>
+                for i in 0..a.design.steps.len() {
+                    let id = a.design.steps[i].id
+                    let note = if a.design.steps[i].kind == "text" || a.design.steps[i].kind == "plot" { a.design.steps[i].text.clone() } else { "" }
+                    let short = note[0..note.floor_char_boundary(std.num.min<u64>(note.len(), 14))].clone()
+                    v.row_ix(i, ui.Box {}) { mut v =>
+                        button(mut v, "pick", "${i + 1}. ${kind_label(a.design.steps[i].kind)}  $short", id == a.selected, Msg.Select { id })
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn stage(a: App, mut v: ui.View<Msg>) {
+    let back = v.style(ui.Style { bg: .Some(bloodshot.edu.BG), clip_children: true })
+    let size = ui.Size { w: STAGE_W, h: STAGE_H }
+    v.stack("stage", ui.Box { w: ui.Sizing.Fixed { pt: STAGE_W }, h: ui.Sizing.Fixed { pt: STAGE_H }, style: back }) { mut v =>
+        for i in 0..a.design.steps.len() {
+            if a.design.steps[i].kind == "text" { continue }
+            let sk = bloodshot.Sketch.new()
+            a.design.paint(i, a.t, K, mut sk)
+            v.row_at("shape", i, ui.Box { h: ui.Sizing.Fill }) { mut v =>
+                v.canvas("c", size, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })
+            }
+        }
+        for i in 0..a.design.steps.len() {
+            if a.design.steps[i].kind != "text" { continue }
+            let p = bloodshot.edu.shown(a.design.steps[i], a.t)
+            if p <= 0.0 || a.design.steps[i].text.is_empty() { continue }
+            let size_pt = a.design.steps[i].size * K
+            // The film's text rises into place; here it rises and fades.
+            let left = std.f32.max(a.design.steps[i].x * K, 0.0)
+            let top = std.f32.max((a.design.steps[i].y + (1.0 - p) * a.design.steps[i].size * 1.3) * K, 0.0)
+            let face = if a.design.steps[i].bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
+            let st = v.style(ui.Style { font: ui.Font.sized(size_pt, face), color: .Some(bloodshot.edu.color(a.design.steps[i].color)), opacity: p })
+            v.col_at("words", i, ui.Box { h: ui.Sizing.Fill, pad: ui.Insets { left, top, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.text("t", a.design.steps[i].text, st)
+            }
+        }
+        if !a.playing {
+            let sk = bloodshot.Sketch.new()
+            let hs = handles(a.design, a.at())
+            for h in 0..hs.len() {
+                bloodshot.edu.dot(mut sk, ui.canvas.Pt.new(hs[h].0 * K, hs[h].1 * K), 6.0, bloodshot.edu.INK)
+                bloodshot.edu.dot(mut sk, ui.canvas.Pt.new(hs[h].0 * K, hs[h].1 * K), 3.0, bloodshot.edu.BG)
+            }
+            v.canvas("handles", size, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })
+        }
+    }
+    v.on_drag({ ev =>
+        let phase: u8 = match ev.kind {
+            .Start => 0u8
+            .Move => 1u8
+            _ => 2u8
+        }
+        .Some(Msg.Pointer { phase, x: (ev.x - ev.rect.x) / K, y: (ev.y - ev.rect.y) / K })
+    })
+}
+
+priv fn along(sec: f32, total: f32) -> f32 { std.f32.min(std.f32.max(sec / total, 0.0), 1.0) * STAGE_W }
+
+/// One bar per step along the film's length: when it appears (bright) and how long it stays.
+priv fn timeline(a: App, mut v: ui.View<Msg>) {
+    let n = a.design.steps.len()
+    let total = a.design.seconds.to_f32()
+    let row = std.f32.min(9.0, 108.0 / std.num.max<u64>(n, 1).to_f32())
+    let sk = bloodshot.Sketch.new()
+    for i in 0..n {
+        let y = (i.to_f32() + 0.5) * row
+        let start = a.design.steps[i].start
+        let end = if a.design.steps[i].until > 0.0 { a.design.steps[i].until } else { total }
+        let picked = a.design.steps[i].id == a.selected
+        let wide = row * 0.7
+        sk.line(ui.canvas.Pt.new(along(start, total), y), ui.canvas.Pt.new(along(end, total), y), ui.canvas.StrokeStyle { width: wide, ink: bloodshot.edu.GRID })
+        sk.line(ui.canvas.Pt.new(along(start, total), y), ui.canvas.Pt.new(along(start + a.design.steps[i].dur, total), y),
+            ui.canvas.StrokeStyle { width: wide, ink: if picked { bloodshot.edu.INK } else { bloodshot.edu.BLUE } })
+    }
+    let at = std.f32.min(a.t / total, 1.0) * STAGE_W
+    sk.line(ui.canvas.Pt.new(at, 0.0), ui.canvas.Pt.new(at, 110.0), ui.canvas.StrokeStyle { width: 1.0, ink: bloodshot.edu.YELLOW })
+    v.canvas("timeline", ui.Size { w: STAGE_W, h: 112.0 }, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })
+}
+
+priv fn centre(a: App, mut v: ui.View<Msg>) {
+    v.col("centre", ui.Box { w: ui.Sizing.Fixed { pt: STAGE_W }, h: ui.Sizing.Fill, gap: 10.0 }) { mut v =>
+        if a.editable {
+            v.row("film", ui.Box { gap: 12.0, align: .Center }) { mut v =>
+                v.row("title", ui.Box { w: ui.Sizing.Fixed { pt: 440.0 } }) { mut v => input(a, mut v, "title", "Title", F_TITLE, a.design.title) }
+                v.row("secs", ui.Box { w: ui.Sizing.Fixed { pt: 170.0 } }) { mut v => input(a, mut v, "secs", "Seconds", F_SECONDS, "${a.design.seconds}") }
+            }
+            stage(a, mut v)
+            v.row("transport", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+                button(mut v, "play", if a.playing { "Pause" } else { "Play" }, false, Msg.Play)
+                ui.kit.slider(mut v, "scrub", "Time", a.t,
+                    ui.kit.SliderSpec { min: 0.0, max: a.design.seconds.to_f32(), step: 0.05, width: 560.0 }, .Dark, { t => Msg.Scrub { t } })
+                v.label("${show_num(a.t)} s")
+            }
+            timeline(a, mut v)
+        } else if !a.name.is_empty() {
+            v.label("${a.name} was written by hand in Blood, so the studio does not edit it.")
+            v.label("You can still check it, take its first frame and render it.")
+        } else {
+            v.label("Pick a lesson, or type a name and make a new one.")
+        }
+        v.label(a.status)
+    }
+}
+
+priv fn inspector(a: App, mut v: ui.View<Msg>) {
+    v.col("right", ui.Box { w: ui.Sizing.Fixed { pt: 300.0 }, h: ui.Sizing.Fill, gap: 8.0 }) { mut v =>
+        let i = a.at()
+        heading(mut v, "h-edit", "3 · EDIT THE STEP")
+        v.scroll("props", ui.Box { h: ui.Sizing.Fill, gap: 6.0 }) { mut v =>
+            if i < a.design.steps.len() {
+                let kind = a.design.steps[i].kind.clone()
+                let rows = fields(kind)
+                for n in 0..rows.len() {
+                    let field = rows[n].0
+                    let current = if field == F_TEXT { a.design.steps[i].text.clone() } else { show_num(number(a.design.steps[i], field)) }
+                    input(a, mut v, "f$field", rows[n].1, field, current)
+                }
+                input(a, mut v, "f-start", "Starts at", F_START, show_num(a.design.steps[i].start))
+                input(a, mut v, "f-dur", "Takes", F_DUR, show_num(a.design.steps[i].dur))
+                let until = if a.design.steps[i].until > 0.0 { show_num(a.design.steps[i].until) } else { "" }
+                input(a, mut v, "f-until", "Hide at", F_UNTIL, until)
+
+                // What the step is drawn on: a curve for a moving dot, otherwise axes.
+                if kind != "text" && kind != "axes" {
+                    let want = if kind == "tracer" { "plot" } else { "axes" }
+                    heading(mut v, "h-over", if kind == "tracer" { "FOLLOWS" } else { "DRAWN ON" })
+                    if kind != "plot" && kind != "tracer" {
+                        button(mut v, "over-stage", "Stage points", a.design.steps[i].over == 0, Msg.Over { id: 0 })
+                    }
+                    for n in 0..a.design.steps.len() {
+                        if a.design.steps[n].kind != want { continue }
+                        let id = a.design.steps[n].id
+                        v.row_at("over", n, ui.Box {}) { mut v =>
+                            button(mut v, "o", "Step ${n + 1}: ${kind_label(want)}", a.design.steps[i].over == id, Msg.Over { id })
+                        }
+                    }
+                }
+                if kind != "axes" {
+                    heading(mut v, "h-color", "COLOUR")
+                    for row in 0..2u64 {
+                        v.row_at("colors", row, ui.Box { gap: 6.0 }) { mut v =>
+                            for c in 0..3u64 {
+                                let at = row * 3 + c
+                                v.row_ix(c, ui.Box {}) { mut v => button(mut v, "c", color_name(at), a.design.steps[i].color == color_name(at), Msg.Color { at }) }
+                            }
+                        }
+                    }
+                }
+                if kind == "text" { button(mut v, "bold", "Semibold", a.design.steps[i].bold, Msg.Bold) }
+                v.row("acts", ui.Box { gap: 6.0 }) { mut v =>
+                    button(mut v, "one", "Play step", false, Msg.PlayStep)
+                    button(mut v, "up", "Up", false, Msg.Move { down: false })
+                    button(mut v, "down", "Down", false, Msg.Move { down: true })
+                }
+                v.row("acts2", ui.Box { gap: 6.0 }) { mut v =>
+                    button(mut v, "dup", "Duplicate", false, Msg.Duplicate)
+                    button(mut v, "del", "Delete", false, Msg.Delete)
+                }
+            } else {
+                v.label(if a.editable { "Add a step, or pick one." } else { "Nothing to edit." })
+            }
+        }
+        heading(mut v, "h-render", "4 · CHECK AND RENDER")
+        v.row("jobs", ui.Box { gap: 6.0 }) { mut v =>
+            if a.group.is_empty() {
+                button(mut v, "check", "Check", false, Msg.Job { verb: 0 })
+                button(mut v, "still", "Exact frame", false, Msg.Job { verb: 1 })
+                button(mut v, "render", "Render", true, Msg.Job { verb: 2 })
+            } else {
+                button(mut v, "cancel", "Cancel", false, Msg.Cancel)
+            }
+        }
+        v.scroll("log", ui.Box { h: ui.Sizing.Fixed { pt: 170.0 } }) { mut v =>
+            v.text("text", a.log, v.style(ui.Style { font: ui.Font.sized(10.0, ui.FACE_REGULAR), color: .Some(bloodshot.edu.AXIS) }))
+        }
+    }
+}
+
+priv fn draw(a: App, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let page = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(14.0) })
+    v.row("root", ui.Box { h: ui.Sizing.Fill, gap: 16.0, style: page }) { mut v =>
+        sidebar(a, mut v)
+        centre(a, mut v)
+        inspector(a, mut v)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, std.sys.Host } {
+        let app = App { root: root() }
+        app.lessons = lesson_names(app.root)
+        for i in 0..app.lessons.len() {
+            let name = app.lessons[i].clone()
+            app.open(name)
+            if app.editable { break }
+        }
+        ui.run("Lesson Studio", 1330.0, 800.0, move app, draw, { mut a, move m, move c => update(mut a, move m, move c) })
+    }
+}

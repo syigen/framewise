@@ -1,0 +1,124 @@
+/// Lessons on disk and the `./anim` jobs the studio runs.
+namespace bloodshot.studio
+
+pub fn root() -> str needs { std.sys.Env } {
+    std.sys.Env.var("ANIM_ROOT") ?? "."
+}
+
+priv fn is_file(path: str) -> bool needs { std.sys.Fs } {
+    std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false }
+}
+
+pub fn read_or_empty(path: str) -> str needs { std.sys.Fs } {
+    std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => ""
+        std.Malformed { .. } => ""
+    }
+}
+
+pub fn lesson_names(root: str) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    let entries = std.sys.Fs.list("$root/lessons") catch { std.sys.IoError { .. } => return out }
+    for i in 0..entries.len() {
+        let name = entries[i].name.clone()
+        if is_file("$root/lessons/$name/main.blood") { out.push(move name) }
+    }
+    out.sort()
+    out
+}
+
+/// Lower_snake_case, so a name is safe as a folder, a namespace and a shell word.
+pub fn good_name(name: str) -> bool {
+    if name.is_empty() || name.len() > 40 { return false }
+    if !(name.byte(0) >= 'a' && name.byte(0) <= 'z') { return false }
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_') { return false }
+    }
+    // The engine's namespaces, Blood keywords and the studio itself.
+    match name {
+        "studio" | "edu" | "gpu" | "audio" | "sfx" | "std" | "ui" | "fn" | "let" | "pub" | "priv" | "struct" | "enum"
+        | "impl" | "trait" | "if" | "else" | "for" | "in" | "while" | "loop" | "match" | "return" | "namespace"
+        | "const" | "move" | "mut" | "type" | "true" | "false" | "self" | "break" | "continue" | "try" | "catch" => false
+        _ => true
+    }
+}
+
+pub fn taken(root: str, name: str) -> bool needs { std.sys.Fs } {
+    let films = "$root/vendor/bloodshot/src/examples"
+    is_file("$root/lessons/$name") || is_file("$films/flagship/$name") || is_file("$films/flagship/$name.blood")
+        || is_file("$films/bgrep/$name.blood") || is_file("$films/hex/$name.blood")
+}
+
+/// The design of a lesson the studio made; `.None` for a hand-written one.
+pub fn load(root: str, name: str) -> Option<bloodshot.edu.Design> needs { std.sys.Fs } {
+    let json = read_or_empty("$root/lessons/$name/lesson.json")
+    if json.is_empty() { return .None }
+    let d = std.json.decode<bloodshot.edu.Design>(json) catch { std.json.Bad { .. } => return .None }
+    .Some(move d)
+}
+
+priv fn lesson_source(name: str, json: str) -> str {
+    let head = "/// Made in the studio from lesson.json. Edit it there: saving overwrites this file.\nnamespace bloodshot.$name\n\n"
+    // JSON escapes `#` as \u0023 (it only occurs inside strings), so nothing can end the raw string.
+    let safe = json.replace("#", "\\u0023")
+    head.push("priv const DESIGN: str = r#\"")
+    head.push(safe)
+    head.push("\"#\n")
+    head.push(r##"
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<bloodshot.edu.DesignRig>, bloodshot.Error> {
+    try { .Ok(bloodshot.edu.design_scene(DESIGN)?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}
+"##)
+    head
+}
+
+/// Write lesson.json and main.blood. False when the disk refused.
+pub fn save(root: str, name: str, d: bloodshot.edu.Design) -> bool needs { std.sys.Fs } {
+    let dir = "$root/lessons/$name"
+    let json = std.json.encode(d)
+    try {
+        std.sys.Fs.make_dir_all(dir)?
+        std.sys.write_text("$dir/lesson.json", "$json\n")?
+        std.sys.write_text("$dir/main.blood", lesson_source(name, json))?
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+    }
+}
+
+/// Run `/bin/sh -c script studio a b c d` and return what it printed.
+priv fn shell(script: str, a: str, b: str, c: str, d: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command("/bin/sh")
+    let args: Vec<str> = ["-c", script.clone(), "studio", a.clone(), b.clone(), c.clone(), d.clone()]
+    cmd.args = move args
+    let out = std.sys.Process.run(cmd) catch {
+        std.sys.IoError { .. } => return ""
+        std.sys.Nonzero { .. } => return ""
+    }
+    std.text.from_utf8_lossy(out.stdout).trim()
+}
+
+/// Start `./anim verb name [frame]` in the background; returns its process group.
+/// Its log and exit code land in out/.studio.
+pub fn start_job(root: str, verb: str, name: str, frame: str) -> str needs { std.sys.Process } {
+    shell(r#"cd "$1" && mkdir -p out/.studio && rm -f out/.studio/status && set -m
+{ ./anim "$2" "$3" $4; echo $? > out/.studio/status; } > out/.studio/log 2>&1 < /dev/null &
+echo $!"#, root, verb, name, frame)
+}
+
+pub fn stop_job(group: str) needs { std.sys.Process } {
+    let _ = shell(r#"kill -TERM -- "-$1" 2>/dev/null; true"#, group, "", "", "")
+}
+
+pub fn open_file(path: str) needs { std.sys.Process } {
+    let _ = shell(r#"/usr/bin/open "$1""#, path, "", "", "")
+}

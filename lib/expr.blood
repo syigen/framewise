@@ -1,0 +1,165 @@
+/// `y = f(x)` typed as text, compiled to a small stack program.
+namespace bloodshot.edu
+
+pub struct BadExpr { pub why: str }
+
+@derive(Copy, Eq)
+priv enum Op { Num, X, Neg, Add, Sub, Mul, Div, Pow, Sin, Cos, Tan, Sqrt, Abs, Exp, Ln }
+
+@derive(Copy)
+priv struct Instr { op: Op, v: f32 = 0.0 }
+
+pub struct Expr { priv code: Vec<Instr> = [] }
+
+priv struct Parser { src: str, at: u64 = 0, depth: u64 = 0, code: Vec<Instr> = [] }
+
+priv fn bad(why: str) -> BadExpr { BadExpr { why: why.clone() } }
+
+priv fn is_digit(c: u8) -> bool { (c >= '0' && c <= '9') || c == '.' }
+priv fn is_alpha(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
+
+/// The next byte after any spaces, or 0 at the end.
+priv fn Parser.peek(mut p: Parser) -> u8 {
+    while p.at < p.src.len() && p.src.byte(p.at) == ' ' { p.at += 1 }
+    if p.at < p.src.len() { p.src.byte(p.at) } else { 0 }
+}
+
+priv fn Parser.emit(mut p: Parser, op: Op) { p.code.push(Instr { op }) }
+
+priv fn Parser.sum(mut p: Parser) fails { BadExpr } {
+    p.product()?
+    loop {
+        let c = p.peek()
+        if c != '+' && c != '-' { return }
+        p.at += 1
+        p.product()?
+        p.emit(if c == '+' { .Add } else { .Sub })
+    }
+}
+
+priv fn Parser.product(mut p: Parser) fails { BadExpr } {
+    p.unary()?
+    loop {
+        let c = p.peek()
+        if c == '*' || c == '/' {
+            p.at += 1
+            p.unary()?
+            p.emit(if c == '*' { .Mul } else { .Div })
+        } else if is_alpha(c) || c == '(' {
+            // 2x, 3sin(x)
+            p.unary()?
+            p.emit(.Mul)
+        } else {
+            return
+        }
+    }
+}
+
+priv fn Parser.unary(mut p: Parser) fails { BadExpr } {
+    if p.depth > 40 { fail bad("expression is nested too deeply") }
+    p.depth += 1
+    if p.peek() == '-' {
+        p.at += 1
+        p.unary()?
+        p.emit(.Neg)
+    } else {
+        p.atom()?
+        if p.peek() == '^' {
+            p.at += 1
+            p.unary()?
+            p.emit(.Pow)
+        }
+    }
+    p.depth -= 1
+}
+
+priv fn Parser.close(mut p: Parser) fails { BadExpr } {
+    if p.peek() != ')' { fail bad("missing \")\"") }
+    p.at += 1
+}
+
+priv fn Parser.atom(mut p: Parser) fails { BadExpr } {
+    let c = p.peek()
+    let from = p.at
+    if c == '(' {
+        p.at += 1
+        p.sum()?
+        p.close()?
+    } else if is_digit(c) {
+        while p.at < p.src.len() && is_digit(p.src.byte(p.at)) { p.at += 1 }
+        let text = p.src[from..p.at].clone()
+        let v = std.num.parse_f64(text) catch { std.Malformed { .. } => fail bad("bad number") }
+        p.code.push(Instr { op: .Num, v: v.to_f32() })
+    } else if is_alpha(c) {
+        while p.at < p.src.len() && is_alpha(p.src.byte(p.at)) { p.at += 1 }
+        let name = p.src[from..p.at].clone()
+        match name {
+            "x" => p.emit(.X)
+            "pi" => p.code.push(Instr { op: .Num, v: 3.1415927 })
+            "e" => p.code.push(Instr { op: .Num, v: 2.7182818 })
+            _ => {
+                let op: Op = match name {
+                    "sin" => .Sin
+                    "cos" => .Cos
+                    "tan" => .Tan
+                    "sqrt" => .Sqrt
+                    "abs" => .Abs
+                    "exp" => .Exp
+                    "ln" => .Ln
+                    _ => fail bad("unknown \"$name\" (use x, pi, e, sin, cos, tan, sqrt, abs, exp, ln)")
+                }
+                if p.peek() != '(' { fail bad("$name needs brackets") }
+                p.at += 1
+                p.sum()?
+                p.close()?
+                p.emit(op)
+            }
+        }
+    } else {
+        fail bad("expression is incomplete")
+    }
+}
+
+pub fn Expr.parse(source: str) -> Expr fails { BadExpr } {
+    if source.len() > 200 { fail bad("expression is too long") }
+    let p = Parser { src: source.clone() }
+    p.sum()?
+    if p.peek() != 0 { fail bad("unexpected text after the expression") }
+    Expr { code: p.code.clone() }
+}
+
+pub fn Expr.eval(e: Expr, x: f32) -> f32 {
+    let stack: Vec<f32> = []
+    for i in 0..e.code.len() {
+        let c = e.code[i]
+        match c.op {
+            .Num => stack.push(c.v)
+            .X => stack.push(x)
+            .Add | .Sub | .Mul | .Div | .Pow => {
+                let b = stack.pop() catch { NotFound { .. } => 0.0 }
+                let a = stack.pop() catch { NotFound { .. } => 0.0 }
+                stack.push(match c.op {
+                    .Add => a + b
+                    .Sub => a - b
+                    .Mul => a * b
+                    .Div => a / b
+                    _ => std.f32.pow(a, b)
+                })
+            }
+            _ => {
+                let a = stack.pop() catch { NotFound { .. } => 0.0 }
+                stack.push(match c.op {
+                    .Neg => 0.0 - a
+                    .Sin => std.f32.sin(a)
+                    .Cos => std.f32.cos(a)
+                    .Tan => std.f32.tan(a)
+                    .Sqrt => std.f32.sqrt(a)
+                    .Abs => std.f32.abs(a)
+                    .Exp => std.f32.exp(a)
+                    _ => std.f32.ln(a)
+                })
+            }
+        }
+    }
+    stack.pop() catch { NotFound { .. } => 0.0 }
+}

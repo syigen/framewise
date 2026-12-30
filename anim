@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
-#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME
+#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME | ui
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -21,6 +21,8 @@ sync_sources() {
   local changed
   changed="$(rsync -rc --delete --itemize-changes "$ROOT/lib/" "$STUDIES/edu/")"
   local dir name
+  mkdir -p "$STUDIES/studio"
+  rsync -rc --delete "$ROOT/studio/" "$STUDIES/studio/"
   for dir in "$ROOT"/lessons/*/; do
     name="$(basename "$dir")"
     mkdir -p "$STUDIES/$name"
@@ -40,6 +42,11 @@ engine() { "$ENGINE/scripts/bloodshot" "$@"; }
 cmd="${1:-help}"
 shift || true
 case "$cmd" in
+  ui)
+    sync_sources; mkdir -p "$OUT/.studio"
+    engine build studio
+    ANIM_ROOT="$ROOT" exec "$ENGINE/target/studio"
+    ;;
   setup)
     git -C "$ROOT" submodule update --init
     engine setup --no-oidn

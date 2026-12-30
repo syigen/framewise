@@ -1,0 +1,183 @@
+/// A lesson as data: the steps the studio edits, and the one painter that draws them, both in the
+/// studio's preview and in the rendered film.
+namespace bloodshot.edu
+
+/// One thing that appears on the stage. Which fields matter depends on `kind`: text, axes, plot,
+/// tracer, dot, arrow, line or circle. `over` is the id of the axes (or, for a tracer, the curve)
+/// it belongs to; 0 means stage points. `until` is when it leaves; 0 means never.
+@derive(std.Json)
+pub struct Step {
+    pub id: u64 = 0
+    pub kind: str = ""
+    pub start: f32 = 0.0
+    pub dur: f32 = 1.0
+    pub until: f32 = 0.0
+    pub text: str = ""
+    pub color: str = "ink"
+    pub bold: bool = false
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub x2: f32 = 0.0
+    pub y2: f32 = 0.0
+    pub w: f32 = 0.0
+    pub h: f32 = 0.0
+    pub size: f32 = 30.0
+    pub r: f32 = 7.0
+    pub x_min: f32 = -5.0
+    pub x_max: f32 = 5.0
+    pub y_min: f32 = -3.0
+    pub y_max: f32 = 3.0
+    pub step_x: f32 = 1.0
+    pub step_y: f32 = 1.0
+    pub over: u64 = 0
+}
+
+@derive(std.Json)
+pub struct Design {
+    pub title: str = "Untitled"
+    pub seconds: u64 = 9
+    pub steps: Vec<Step> = []
+}
+
+pub const FADE: f32 = 0.4
+
+pub fn color(name: str) -> ui.Color {
+    match name {
+        "blue" => BLUE
+        "yellow" => YELLOW
+        "green" => GREEN
+        "red" => RED
+        "grey" => AXIS
+        _ => INK
+    }
+}
+
+/// How far `s` has appeared at time `t`, falling back to 0 as it leaves.
+pub fn shown(s: Step, t: f32) -> f32 {
+    let p = anim(t, s.start, s.dur)
+    if s.until <= 0.0 { return p }
+    p * (1.0 - anim(t, s.until - FADE, FADE))
+}
+
+/// The index of the step with this id, or the step count when there is none.
+pub fn Design.find(d: Design, id: u64) -> u64 {
+    for i in 0..d.steps.len() {
+        if d.steps[i].id == id { return i }
+    }
+    d.steps.len()
+}
+
+priv fn stage_axes() -> Axes {
+    Axes { x: 0.0, y: 0.0, w: 960.0, h: 540.0, x_min: 0.0, x_max: 960.0, y_min: 540.0, y_max: 0.0 }
+}
+
+priv fn axes_of(s: Step) -> Axes {
+    Axes { x: s.x, y: s.y, w: s.w, h: s.h, x_min: s.x_min, x_max: s.x_max, y_min: s.y_min, y_max: s.y_max }
+}
+
+/// The coordinate system `s` is placed in: its axes step, or stage points.
+pub fn Design.axes_for(d: Design, s: Step) -> Axes {
+    let at = d.find(s.over)
+    if at < d.steps.len() && d.steps[at].kind == "axes" { return axes_of(d.steps[at]) }
+    stage_axes()
+}
+
+priv fn curve_y(e: Expr, a: Axes, x: f32) -> f32 {
+    let y = e.eval(x)
+    if !std.f32.is_finite(y) { return 0.0 }
+    std.f32.min(std.f32.max(y, a.y_min), a.y_max)
+}
+
+priv fn scaled(a: Axes, k: f32) -> Axes {
+    Axes { x: a.x * k, y: a.y * k, w: a.w * k, h: a.h * k, ..a }
+}
+
+/// Record step `i` at time `t` into `sk`, on a stage drawn `k` times the usual size. Text is not a
+/// stroke; the film and the studio each draw it themselves.
+pub fn Design.paint(d: Design, i: u64, t: f32, k: f32, mut sk: bloodshot.Sketch) {
+    // Step is not Copy, so borrow its fields by index.
+    let p = shown(d.steps[i], t)
+    let ink = color(d.steps[i].color)
+    match d.steps[i].kind {
+        "axes" => {
+            scaled(axes_of(d.steps[i]), k).grid(mut sk, d.steps[i].step_x, d.steps[i].step_y, p)
+        }
+        "plot" => {
+            if p <= 0.0 { return }
+            let a = d.axes_for(d.steps[i])
+            let e = Expr.parse(d.steps[i].text) catch { BadExpr { .. } => return }
+            let on = scaled(a, k)
+            let span = (a.x_max - a.x_min) * std.f32.min(p, 1.0)
+            let pts: Vec<ui.canvas.Pt> = []
+            for n in 0..121u64 {
+                let x = a.x_min + span * n.to_f32() / 120.0
+                pts.push(on.at(x, curve_y(e, a, x)))
+            }
+            sk.path(pts.view_of(), bloodshot.PathTrimOptions {}, ui.canvas.StrokeStyle { width: 3.0, ink })
+        }
+        "tracer" => {
+            if t < d.steps[i].start { return }
+            let at = d.find(d.steps[i].over)
+            if at >= d.steps.len() || d.steps[at].kind != "plot" { return }
+            let a = d.axes_for(d.steps[at])
+            let e = Expr.parse(d.steps[at].text) catch { BadExpr { .. } => return }
+            let x = a.x_min + (a.x_max - a.x_min) * linear(t, d.steps[i].start, d.steps[i].dur)
+            let fade = if d.steps[i].until > 0.0 { 1.0 - anim(t, d.steps[i].until - FADE, FADE) } else { 1.0 }
+            dot(mut sk, scaled(a, k).at(x, curve_y(e, a, x)), d.steps[i].r * k * fade, ink)
+        }
+        "dot" => {
+            let a = scaled(d.axes_for(d.steps[i]), k)
+            dot(mut sk, a.at(d.steps[i].x, d.steps[i].y), d.steps[i].r * k * p, ink)
+        }
+        "arrow" => {
+            let a = scaled(d.axes_for(d.steps[i]), k)
+            a.vector(mut sk, (d.steps[i].x, d.steps[i].y), (d.steps[i].x2, d.steps[i].y2), p, ink)
+        }
+        "line" => {
+            if p <= 0.0 { return }
+            let a = scaled(d.axes_for(d.steps[i]), k)
+            sk.line(a.at(d.steps[i].x, d.steps[i].y), a.at(d.steps[i].x2, d.steps[i].y2),
+                ui.canvas.StrokeStyle { width: 3.0, ink, s1: p })
+        }
+        "circle" => {
+            if p <= 0.0 { return }
+            let a = scaled(d.axes_for(d.steps[i]), k)
+            sk.arc(bloodshot.ArcSpec { center: a.at(d.steps[i].x, d.steps[i].y), radius: d.steps[i].r * k },
+                ui.canvas.StrokeStyle { width: 2.0, ink, s1: p })
+        }
+        _ => {}
+    }
+}
+
+/// What is wrong with the design, in words; empty when it can be drawn.
+pub fn Design.problems(d: Design) -> Vec<str> {
+    let out: Vec<str> = []
+    if d.seconds < 1 || d.seconds > 600 { out.push("Length must be from 1 to 600 seconds.") }
+    if d.steps.len() > 100 { out.push("A film holds at most 100 steps.") }
+    for i in 0..d.steps.len() {
+        let n = i + 1
+        if d.steps[i].dur <= 0.0 || d.steps[i].start < 0.0 { out.push("Step $n: start must be 0 or more and duration above 0.") }
+        if d.steps[i].until > 0.0 && d.steps[i].until < d.steps[i].start + FADE { out.push("Step $n: \"hide at\" is too soon after its start.") }
+        match d.steps[i].kind {
+            "axes" => {
+                let ok = d.steps[i].x_max > d.steps[i].x_min && d.steps[i].y_max > d.steps[i].y_min
+                    && d.steps[i].step_x > 0.0 && d.steps[i].step_y > 0.0
+                if !ok { out.push("Step $n: ranges must increase and grid steps be above 0.") }
+                else if (d.steps[i].x_max - d.steps[i].x_min) / d.steps[i].step_x + (d.steps[i].y_max - d.steps[i].y_min) / d.steps[i].step_y > 200.0 {
+                    out.push("Step $n: too many grid lines; use a larger grid step.")
+                }
+            }
+            "plot" => {
+                let at = d.find(d.steps[i].over)
+                if at >= d.steps.len() || d.steps[at].kind != "axes" { out.push("Step $n: choose the axes to draw on.") }
+                let _ = Expr.parse(d.steps[i].text) catch { BadExpr { why } => { out.push("Step $n: $why"); Expr {} } }
+            }
+            "tracer" => {
+                let at = d.find(d.steps[i].over)
+                if at >= d.steps.len() || d.steps[at].kind != "plot" { out.push("Step $n: choose a curve to follow.") }
+            }
+            _ => {}
+        }
+    }
+    out
+}

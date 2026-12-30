@@ -16,6 +16,16 @@ Needs macOS 15+ on Apple Silicon with Xcode Command Line Tools, and `ffmpeg` for
 
 The first build takes a few minutes.
 
+## Studio
+
+`./anim ui` opens Lesson Studio, a native window written in Blood (`studio/`). Make a lesson, add steps
+(text, axes, curve, moving dot, dot, arrow, line, circle), drag them on the preview, set when each
+appears, then check and render. An exact frame or finished video opens in the default macOS app.
+
+A studio lesson is `lessons/<name>/lesson.json`; its `main.blood` is generated from it, so edit it in the
+studio. Hand-written lessons can be checked and rendered there but not edited. The preview draws shapes
+with the same code as the film (`lib/design.blood`); only the text animation is approximated.
+
 ## Coming from Manim
 
 | Manim | Here |

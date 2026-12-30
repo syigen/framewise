@@ -1,0 +1,35 @@
+/// The film made from a studio design. A studio lesson's main.blood is its design plus one call.
+namespace bloodshot.edu
+
+pub struct DesignRig { pub design: Design }
+
+impl bloodshot.Painter for DesignRig {
+    fn draw(r: DesignRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            background(mut v)
+            for i in 0..r.design.steps.len() {
+                if r.design.steps[i].kind == "text" { continue }
+                // One sketch per step, so no step can use up another's stroke budget.
+                let sk = bloodshot.Sketch.new()
+                r.design.paint(i, t, 1.0, mut sk)
+                strokes(mut v, "s$i", sk)
+            }
+            for i in 0..r.design.steps.len() {
+                if r.design.steps[i].kind != "text" || r.design.steps[i].text.is_empty() { continue }
+                let face = if r.design.steps[i].bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
+                label(mut v, mut stage, "t$i", r.design.steps[i].text, bloodshot.TextSpec {
+                    x: r.design.steps[i].x, y: r.design.steps[i].y, size_pt: r.design.steps[i].size, face, ink: color(r.design.steps[i].color)
+                }, shown(r.design.steps[i], t))
+            }
+        }
+    }
+}
+
+/// The film for a design saved as JSON.
+pub fn design_scene(json: str) -> bloodshot.Scene<DesignRig> fails { bloodshot.Error } {
+    let d = std.json.decode<Design>(json) catch { std.json.Bad { .. } => Design { title: "Unreadable lesson.json" } }
+    let title = d.title.clone()
+    let seconds = d.seconds
+    film(title, seconds, DesignRig { design: move d })?
+}
