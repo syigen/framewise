@@ -92,12 +92,15 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Fading a whole section | `fade_begin(v, mut stage, presence(t, start, end))` ... `fade_end(v, mut stage)` | `text` |
 | Shapes | `Mobject.circle`, `.square`, `.polygon`, `.arrow`, `.brace`, ... then `.stroked`, `.filled`, `.draw(mut v, key)` | `mobject` |
 | Shape animation | `.create(p)`, `.fade_in(p)`, `.grow(p)`, `.morph(to, p)`, `.indicate(p)` | `mobject` |
+| Groups and layout | `VGroup.new()`, `.push`, `.arrange(dx, dy, buff)`, `.arrange_in_grid(cols)`, `.create(p, lag)`, `.draw` | `group` |
+| Order of animations | `lagged(p, i, n, lag)`, `Play.at(t).play(dur)`, `.also`, `.wait` | `compose` |
+| Changing values | `Tracker.new(v).to(v2, start, dur)`, `Mobject.traced(f, from, to)`, `integrate(rate, from, to)` | `compose` |
 | Manim coordinates | `mp(x, y)`, `UNIT`, `Camera` | `stage` |
 | 3D without an engine | `Scene3`, `Orbit`, `p3` | `three` |
 | Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
 | Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD` | `theme` |
 
-Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, and `manim_*`.
+Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, and `compose_groups`, `compose_tracker`, `manim_*`.
 
 ## Rules and limits
 

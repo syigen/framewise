@@ -19,6 +19,9 @@ lesson has exercised it yet.
 | `Title`, `BulletedList`, `FadeOut` of a whole section | `title`, `bullets`, `fade_begin`, `presence` | text_writing |
 | `Code` with line numbers, colouring, typing and a highlighted line | `code` | text_tables |
 | `Table`, `Matrix` objects with cell, row and column boxes | `Table` (`lib/table.blood`), `Matrix` (`lib/matrix.blood`) | text_tables |
+| `VGroup`, `arrange`, `arrange_in_grid`, `set_color_by_gradient` | `VGroup` (`lib/group.blood`) | compose_groups |
+| `AnimationGroup`, `LaggedStart`, `Succession`, `play` and `wait` | `lagged`, `Play` (`lib/compose.blood`), `VGroup.create`, `.grow`, `.morph` | compose_groups |
+| `ValueTracker`, `TracedPath` with `dissipating_time`, updaters | `Tracker`, `Mobject.traced`, `integrate` | compose_tracker |
 | `MathTex`: scripts, fractions, roots, integrals, sums, limits, brackets, colour, nesting | `tex` (`lib/tex.blood`), a LaTeX subset | text_math, text_tables |
 | Manim's coordinates and frame, `Dot`, filled arrow tip, centred `Text`, `MovingCameraScene` zoom and pan | `lib/stage.blood` | gallery |
 | `MathTex` fractions and sums, as Unicode (no LaTeX) | `lib/math.blood` | manim_frame_box, manim_opening |
@@ -26,7 +29,7 @@ lesson has exercised it yet.
 
 Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellipse`, `Line`, `Dot`,
 `Polygon`, `Arc`, `DoubleArrow`, `DashedLine`, `Wiggle`, and `shift`, `move_to`, `next_to`, `stretch`,
-`rotate`, `map`.
+`rotate`, `map`, and `VGroup`'s `scale`, `colored`, `move_to`, `fade_in` and `draw_then_fill`.
 
 All 27 examples in [Manim's gallery](https://docs.manim.community/en/stable/examples.html) are ported,
 one `lessons/manim_*` each, and rendered into `examples/`. Some are approximations: the zoomed view and
@@ -37,7 +40,6 @@ Unicode text.
 
 | Stage | Contents |
 |---|---|
-| 4. Composition | `VGroup` and `arrange`, `AnimationGroup`, `LaggedStart`, `Succession`, `ValueTracker` helpers, `TracedPath`, updaters as functions of `t` |
 | 5. Remaining geometry and effects | `Angle`, `RightAngle`, tips, labelled shapes, `Flash`, `Circumscribe`, `FocusOn`, `ShowPassingFlash`, `TransformMatchingShapes`, homotopies, full colour shades |
 | 6. Graphs and scenes | `Graph` and `DiGraph` layouts, `Polyhedron`, a reusable `ZoomedScene`, `VectorScene`, `LinearTransformationScene`, sampling space and probability |
 | 7. 3D | `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus`, numbered 3D axes, surfaces that cross cleanly |
@@ -48,6 +50,8 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
 ## Differences and limits
 
 - There is no scene timeline. An animation is a method taking progress: `shape.create(run(t, 2.0, 1.0))`.
+- There are no updaters that change an object each frame: compute it from `t`, from a `Tracker`, or with
+  `integrate` where Manim would add up `dt`. A `VGroup` is flat: it holds mobjects, not text or other groups.
 - Coordinates are stage points (960x540, y down); `Axes.at` converts from maths units.
 - There are no glyph outlines, so `write` fades and lifts each letter instead of tracing it.
 - `tex` covers the subset listed at the top of `lib/tex.blood`. Variables are upright, not italic: the

@@ -136,6 +136,7 @@ Good lessons to read first: `sine_wave` (the basics), `shapes`, `integral`, `fie
 | `Axes`, `axes.plot` | `bloodshot.edu.Axes`, `.grid`, `.plot` |
 | `Arrow`, `Dot` | `axes.vector`, `bloodshot.edu.dot` |
 | `Text`, `Write` | `bloodshot.edu.label`, `.write` |
+| `VGroup`, `LaggedStart`, `ValueTracker`, `TracedPath` | `bloodshot.edu.VGroup`, `.lagged`, `.Tracker`, `.Mobject.traced` |
 | `MathTex`, `Table`, `Matrix`, `Code` | `bloodshot.edu.tex`, `.Table`, `.Matrix`, `.code` |
 | `Circle`, `Square`, `Star`, ... | `bloodshot.edu.Mobject.circle(...)`, then `.draw(mut v, key)` |
 | `Create`, `Transform`, `FadeIn` | `.create(p)`, `.morph(to, p)`, `.fade_in(p)` |
