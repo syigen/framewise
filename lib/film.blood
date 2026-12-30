@@ -11,3 +11,17 @@ pub fn film<T: bloodshot.Painter>(title: str, seconds: u64, move rig: T) -> bloo
         spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
     }
 }
+
+/// A 1080p30 film with 3D geometry. Path tracing costs about a second a frame, so it runs at 30 fps.
+pub fn film_3d<T: bloodshot.Painter>(
+    title: str, seconds: u64, move rig: T, move geometry: bloodshot.Geometry3D,
+) -> bloodshot.Scene<T> fails { bloodshot.Error } {
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Start")
+    seq.seek(bloodshot.ms(seconds * 1000))
+    bloodshot.Scene<T> {
+        title: title.clone(), duration_ns: bloodshot.ms(seconds * 1000), rig: move rig, geometry: move geometry
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(30u32), ..bloodshot.CanvasSpec.hd1080p60() }
+        tl: seq.compile_timeline()?, audio: []
+    }
+}

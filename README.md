@@ -35,3 +35,10 @@ rendered alone.
 - One sketch holds 384 strokes and drops the rest. A plotted curve uses 120. Use a second sketch
   and a second `strokes` key when a scene needs more.
 - Lessons are silent. See the `bloodshot` skill's sound reference to add narration or effects.
+
+## 3D lessons
+
+`lessons/qubit` is a path-traced Bloch sphere with a state vector, gate matrices and measurement odds.
+Use `bloodshot.edu.film_3d` (1080p30) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place
+2D labels on 3D points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has
+`brackets`, `fixed2` and `complex` for vectors and matrices. A frame takes about a second to render on an M4.
