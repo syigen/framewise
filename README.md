@@ -59,11 +59,29 @@ flowchart LR
 
 ## Quick start
 
-You need:
+Install what your system needs:
 
-- A Mac with Apple Silicon, running macOS 15 or later
+**macOS** (Apple Silicon, macOS 15 or later)
+
 - Xcode Command Line Tools (`xcode-select --install`)
 - `ffmpeg` for video checks (`brew install ffmpeg`)
+
+**Linux** (x86_64 or arm64)
+
+- A Vulkan driver, Clang, FFmpeg 8 or later with development headers, and the libraries listed in
+  [Bloodshot's Linux setup](vendor/bloodshot/docs/setup.md#linux-headless). Some distributions still ship
+  an older FFmpeg.
+- [wgpu-native v29.0.1.1](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1), extracted to
+  `~/.local/opt/wgpu-29`
+- `./anim setup` lists anything still missing.
+
+**Windows** (x64, experimental)
+
+- [Git for Windows](https://git-scm.com/download/win)
+- LLVM 19 or later
+- Visual Studio C++ Build Tools (x64) and the Windows 10 or 11 SDK
+- Clone with `git clone -c core.autocrlf=input <repository>`
+- Type `.\anim.cmd` wherever this page says `./anim`. `setup` downloads FFmpeg and the other libraries.
 
 Then, inside the project folder:
 
@@ -121,7 +139,7 @@ Check the result yourself, both the picture and the maths, before you teach with
 
 ## Lesson Studio
 
-Prefer not to write code? `./anim ui` opens Lesson Studio, a Mac window where you can:
+Prefer not to write code? `./anim ui` opens Lesson Studio, a window (macOS only) where you can:
 
 1. Make a lesson.
 2. Add steps: text, axes, curve, moving dot, dot, arrow, line or circle.

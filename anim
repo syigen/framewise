@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
 #   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
+# Runs on macOS and Linux, and on Windows through anim.cmd (Git Bash).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -10,23 +11,55 @@ OUT="$ROOT/out"
 
 die() { echo "anim: $*" >&2; exit 1; }
 
-# Copy lib/ and lessons/ into the engine. rsync keeps unchanged files' times,
-# so an unchanged lesson is not rebuilt.
+case "$(uname -s)" in
+  Darwin) OS=mac ;;
+  Linux) OS=linux ;;
+  MINGW*|MSYS*|CYGWIN*) OS=windows ;;
+  *) die "unsupported system: $(uname -s)" ;;
+esac
+
+# The engine wrapper sets these up for itself. Films and ffmpeg that we run directly need them too.
+use_runtime() {
+  case "$OS" in
+    linux) export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$ENGINE/scripts/fonts-linux.conf}" ;;
+    windows) PATH="$ENGINE/target/win/bin:$PATH" ;;
+  esac
+}
+
+# Make DEST match SRC and print the files that changed. Unchanged files keep their times,
+# so an unchanged lesson is not rebuilt. (Git for Windows has no rsync.)
+mirror() {
+  local src="${1%/}" dest="${2%/}" file rel
+  mkdir -p "$dest"
+  while IFS= read -r -d '' file; do
+    rel="${file#"$src"/}"
+    cmp -s "$file" "$dest/$rel" && continue
+    mkdir -p "$(dirname "$dest/$rel")"
+    cp "$file" "$dest/$rel"
+    echo "$rel"
+  done < <(find "$src" -type f -print0)
+  while IFS= read -r -d '' file; do
+    rel="${file#"$dest"/}"
+    [[ ! -f "$src/$rel" ]] || continue
+    rm "$file"
+    echo "$rel"
+  done < <(find "$dest" -type f -print0)
+  find "$dest" -mindepth 1 -depth -type d -empty -delete
+}
+
+# Copy lib/ and lessons/ into the engine.
 sync_sources() {
   [[ -f "$ENGINE/scripts/bloodshot" ]] || die "engine missing; run: git submodule update --init"
   local exclude
   exclude="$(git -C "$ENGINE" rev-parse --absolute-git-dir)/info/exclude"
   grep -qx 'src/examples/studies/' "$exclude" 2>/dev/null || echo 'src/examples/studies/' >> "$exclude"
-  mkdir -p "$STUDIES/edu"
   local changed
-  changed="$(rsync -rc --delete --itemize-changes "$ROOT/lib/" "$STUDIES/edu/")"
+  changed="$(mirror "$ROOT/lib" "$STUDIES/edu")"
   local dir name
-  mkdir -p "$STUDIES/studio"
-  rsync -rc --delete "$ROOT/studio/" "$STUDIES/studio/"
+  mirror "$ROOT/studio" "$STUDIES/studio" > /dev/null
   for dir in "$ROOT"/lessons/*/; do
     name="$(basename "$dir")"
-    mkdir -p "$STUDIES/$name"
-    rsync -rc --delete "$dir" "$STUDIES/$name/"
+    mirror "$dir" "$STUDIES/$name" > /dev/null
     # The engine watches only a film's own folder, so a library edit must touch each lesson.
     [[ -z "$changed" ]] || touch "$STUDIES/$name/main.blood"
   done
@@ -42,6 +75,8 @@ engine() { "$ENGINE/scripts/bloodshot" "$@"; }
 # A full-size 60 fps GIF is huge, so shrink it. GIF_WIDTH and GIF_FPS change the defaults.
 # GIFs time frames in hundredths of a second: 50, 25, 20 and 10 fps play evenly.
 to_gif() {
+  use_runtime
+  command -v ffmpeg >/dev/null || die "GIFs need ffmpeg on PATH"
   local filter="fps=${GIF_FPS:-20},scale=${GIF_WIDTH:-960}:-2:flags=lanczos"
   filter+=",split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a"
   ffmpeg -v error -y -i "$1" -vf "$filter" -loop 0 "$2"
@@ -52,12 +87,19 @@ cmd="${1:-help}"
 shift || true
 case "$cmd" in
   ui)
+    [[ $OS == mac ]] || die "Lesson Studio is a Mac window; edit lessons/<name>/main.blood instead"
     sync_sources; mkdir -p "$OUT/.studio"
     engine build studio
     ANIM_ROOT="$ROOT" exec "$ENGINE/target/studio"
     ;;
   setup)
-    git -C "$ROOT" submodule update --init
+    if [[ $OS == windows ]]; then
+      # CRLF line endings stop the engine's shell scripts from running.
+      git -c core.autocrlf=input -C "$ROOT" submodule update --init
+      git -C "$ENGINE" config core.autocrlf input
+    else
+      git -C "$ROOT" submodule update --init
+    fi
     engine setup --no-oidn
     ;;
   list)
@@ -79,6 +121,7 @@ case "$cmd" in
     need "${1:-}"; sync_sources; mkdir -p "$OUT"
     frame="${2:-0}"
     engine build "$1"
+    use_runtime
     (cd "$ENGINE" && "./target/$1" --still "$OUT/$1-f$frame.png" --at "f$frame")
     ;;
   strip)
@@ -103,6 +146,6 @@ case "$cmd" in
     [[ -z "$gif" ]] || to_gif "$OUT/$out.mp4" "$OUT/$out.gif"
     ;;
   *)
-    sed -n '2,3s/^# //p' "$0"
+    sed -n '2,4s/^# //p' "$0"
     ;;
 esac

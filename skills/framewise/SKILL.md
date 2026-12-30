@@ -10,7 +10,9 @@ no timeline of `play` calls. You describe the picture at time `t`.
 
 ## Setup
 
-Needs macOS 15+ on Apple Silicon, Xcode Command Line Tools, and `ffmpeg`.
+Runs on macOS 15+ (Apple Silicon), Linux and Windows x64 (experimental). The README's Quick start lists
+what each needs. On Windows, type `.\anim.cmd` for `./anim`, and clone with
+`git clone -c core.autocrlf=input`. `./anim ui` is macOS only.
 
 Everything below runs inside the Framewise project folder, and all paths are relative to it. If the
 current folder has no `./anim`, use `~/framewise`. If that does not exist, tell the user you are
