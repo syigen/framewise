@@ -1,0 +1,67 @@
+/// Words that move.
+namespace bloodshot.text_writing
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let mid = bloodshot.edu.pt(480.0, 260.0)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            bloodshot.edu.title(mut v, mut stage, "title", "Words that move", bloodshot.edu.linear(t, 0.2, 1.2))
+
+            // Write, then rearrange the same letters into another word.
+            if t < 6.0 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 5.6, 0.4))
+                if t < 3.6 {
+                    bloodshot.edu.write(mut v, mut stage, "word", "triangle", mid, 72.0, bloodshot.edu.linear(t, 1.2, 1.4))
+                } else {
+                    bloodshot.edu.retype(mut v, mut stage, "word", "triangle", "integral", mid, 72.0, bloodshot.edu.linear(t, 3.6, 1.4))
+                }
+                bloodshot.edu.write(mut v, mut stage, "note", "the same eight letters", bloodshot.edu.pt(480.0, 350.0), 24.0, bloodshot.edu.linear(t, 4.6, 0.8), bloodshot.edu.AXIS)
+                bloodshot.edu.fade_end(v, mut stage)
+            }
+
+            // A list that keeps one item in focus at a time.
+            if t >= 6.0 && t < 11.8 {
+                bloodshot.edu.fade_begin(v, mut stage, bloodshot.edu.presence(t, 6.0, 11.8))
+                let items: [str; 3] = ["Write it letter by letter", "Count with a decimal number", "Label the axis automatically"]
+                let focus: i64 = if t < 8.6 { -1 } else if t < 9.7 { 0 } else if t < 10.8 { 1 } else { 2 }
+                bloodshot.edu.bullets(mut v, mut stage, "list", items, 270.0, 190.0, 30.0, bloodshot.edu.linear(t, 6.1, 1.8), focus)
+                bloodshot.edu.fade_end(v, mut stage)
+            }
+
+            // A number that counts while a dot walks along a labelled line.
+            if t >= 11.8 {
+                let shown = bloodshot.edu.anim(t, 11.8, 0.8)
+                let x = 10.0 * bloodshot.edu.run(t, 13.0, 4.0)
+                let left = bloodshot.edu.pt(180.0, 390.0)
+                bloodshot.edu.Mobject.number_line(left, 600.0, 0.0, 10.0, 1.0).create(shown).draw(mut v, "line")
+                bloodshot.edu.line_numbers(mut v, mut stage, "marks", left, 600.0, 0.0, 10.0, 1.0, shown)
+                bloodshot.edu.Mobject.point(bloodshot.edu.pt(180.0 + 60.0 * x, 390.0), 9.0).colored(bloodshot.edu.YELLOW).faded(shown).draw(mut v, "walker")
+                bloodshot.edu.text_at(mut v, mut stage, "x_name", "x", bloodshot.edu.pt(330.0, 200.0), 40.0, bloodshot.edu.AXIS, shown)
+                bloodshot.edu.text_at(mut v, mut stage, "x_val", bloodshot.edu.decimal(x), bloodshot.edu.pt(330.0, 270.0), 56.0, bloodshot.edu.YELLOW, shown, ui.FACE_MONO, 1.0)
+                bloodshot.edu.text_at(mut v, mut stage, "s_name", "1000x²", bloodshot.edu.pt(630.0, 200.0), 40.0, bloodshot.edu.AXIS, shown)
+                bloodshot.edu.text_at(mut v, mut stage, "s_val", bloodshot.edu.decimal(1000.0 * x * x, 0, true), bloodshot.edu.pt(630.0, 270.0), 56.0, bloodshot.edu.GREEN, shown, ui.FACE_MONO, 1.0)
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Words that move", 18, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

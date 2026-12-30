@@ -1,0 +1,93 @@
+/// Manim's Table: rows and columns of text, sized to their contents.
+namespace bloodshot.edu
+
+/// Cells row by row, `cols` to a row, centred on `at`.
+pub struct Table {
+    pub cells: Vec<str>
+    pub cols: u64
+    pub at: ui.canvas.Pt
+    pub size: f32
+    pub widths: Vec<f32>
+    pub row_h: f32
+}
+
+pub fn Table.of(cells: [str], cols: u64, at: ui.canvas.Pt, size: f32 = 24.0, pad: f32 = 1.4) -> Table {
+    let own: Vec<str> = []
+    for i in 0..cells.len { own.push(cells[i].clone()) }
+    let widths: Vec<f32> = []
+    for c in 0..cols {
+        let w = size
+        let i = c
+        while i < cells.len {
+            w = std.f32.max(w, bloodshot.text_w(cells[i], size, ui.FACE_SEMIBOLD))
+            i += cols
+        }
+        widths.push(w + size * pad)
+    }
+    Table { cells: move own, cols, at, size, widths: move widths, row_h: size * 1.9 }
+}
+
+pub fn Table.rows(t: Table) -> u64 { (t.cells.len() + t.cols - 1) / t.cols }
+
+pub fn Table.width(t: Table) -> f32 {
+    let sum: f32 = 0.0
+    for c in 0..t.cols { sum += t.widths[c] }
+    sum
+}
+
+pub fn Table.height(t: Table) -> f32 { t.row_h * t.rows().to_f32() }
+
+priv fn Table.column_left(t: Table, col: u64) -> f32 {
+    let x = t.at.x - t.width() / 2.0
+    for c in 0..col { x += t.widths[c] }
+    x
+}
+
+pub fn Table.cell_center(t: Table, row: u64, col: u64) -> ui.canvas.Pt {
+    pt(t.column_left(col) + t.widths[col] / 2.0, t.at.y - t.height() / 2.0 + t.row_h * (row.to_f32() + 0.5))
+}
+
+/// A rectangle round one cell, to stroke, fill or morph.
+pub fn Table.cell_box(t: Table, row: u64, col: u64) -> Mobject {
+    Mobject.rectangle(t.cell_center(row, col), t.widths[col], t.row_h, 4.0)
+}
+
+pub fn Table.row_box(t: Table, row: u64) -> Mobject {
+    Mobject.rectangle(pt(t.at.x, t.cell_center(row, 0).y), t.width(), t.row_h, 4.0)
+}
+
+pub fn Table.col_box(t: Table, col: u64) -> Mobject {
+    Mobject.rectangle(pt(t.cell_center(0, col).x, t.at.y), t.widths[col], t.height(), 4.0)
+}
+
+/// The cells alone, arriving in reading order.
+pub fn Table.entries(
+    t: Table, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, p: f32, header: bool = false,
+) {
+    let n = t.cells.len()
+    for i in 0..n {
+        let head = header && i < t.cols
+        text_at(mut v, mut stage, "$key.c$i", t.cells[i], t.cell_center(i / t.cols, i % t.cols), t.size,
+            if head { GOLD } else { INK }, stagger(p, i, n), if head { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
+    }
+}
+
+/// Inner rules drawn on, then the cells. The first row is a heading unless `header` is false.
+pub fn Table.draw(
+    t: Table, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, p: f32, header: bool = true,
+) {
+    if p <= 0.0 { return }
+    let top = t.at.y - t.height() / 2.0
+    let left = t.at.x - t.width() / 2.0
+    let path = bloodshot.ShapePath.new()
+    for r in 1..t.rows() {
+        path.move_to(pt(left, top + t.row_h * r.to_f32()))
+        path.line_to(pt(left + t.width(), top + t.row_h * r.to_f32()))
+    }
+    for c in 1..t.cols {
+        path.move_to(pt(t.column_left(c), top))
+        path.line_to(pt(t.column_left(c), top + t.height()))
+    }
+    Mobject.of(move path).stroked(AXIS, 1.5).create(Rate.Smooth.at(p * 2.0)).draw(mut v, "$key.rules")
+    t.entries(mut v, mut stage, key, std.f32.min(std.f32.max((p - 0.3) / 0.7, 0.0), 1.0), header)
+}

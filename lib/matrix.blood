@@ -36,3 +36,39 @@ pub fn complex(re: f32, im: f32) -> str {
     let op = if im < 0.0 { "−" } else { "+" }
     "${a} ${op} ${b}i"
 }
+
+/// Manim's Matrix: entries laid out like a table, between square brackets.
+pub struct Matrix { pub grid: Table }
+
+pub fn Matrix.of(cells: [str], cols: u64, at: ui.canvas.Pt, size: f32 = 26.0) -> Matrix {
+    Matrix { grid: Table.of(cells, cols, at, size, 0.9) }
+}
+
+/// Outer width and height, brackets included.
+pub fn Matrix.width(m: Matrix) -> f32 { m.grid.width() + 20.0 }
+pub fn Matrix.height(m: Matrix) -> f32 { m.grid.height() }
+
+pub fn Matrix.entry(m: Matrix, row: u64, col: u64) -> ui.canvas.Pt { m.grid.cell_center(row, col) }
+
+pub fn Matrix.brackets(m: Matrix) -> Mobject {
+    let l = m.grid.at.x - m.width() / 2.0
+    let r = m.grid.at.x + m.width() / 2.0
+    let top = m.grid.at.y - m.height() / 2.0
+    let bottom = m.grid.at.y + m.height() / 2.0
+    let p = bloodshot.ShapePath.new()
+    p.move_to(pt(l + 9.0, top))
+    p.line_to(pt(l, top))
+    p.line_to(pt(l, bottom))
+    p.line_to(pt(l + 9.0, bottom))
+    p.move_to(pt(r - 9.0, top))
+    p.line_to(pt(r, top))
+    p.line_to(pt(r, bottom))
+    p.line_to(pt(r - 9.0, bottom))
+    Mobject.of(move p).stroked(INK, 2.5)
+}
+
+pub fn Matrix.draw(m: Matrix, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, p: f32) {
+    if p <= 0.0 { return }
+    m.brackets().create(Rate.Smooth.at(p * 2.0)).draw(mut v, "$key.br")
+    m.grid.entries(mut v, mut stage, key, p)
+}

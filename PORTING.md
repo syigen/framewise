@@ -14,6 +14,12 @@ lesson has exercised it yet.
 | `NumberPlane`, `Axes`, `ParametricFunction`, `NumberLine` (ticks only), `BarChart`, `ArrowVectorField`, area, Riemann rectangles | `lib/graphing.blood` | integral, fields |
 | `Union`, `Intersection`, `Difference`, `Exclusion` | `Mobject.merge` | manim_booleans |
 | `Matrix` brackets | `lib/matrix.blood` | qubit |
+| `Write`, `Unwrite`, per-letter transforms (`TransformMatchingTex` by letter) | `write`, `letters`, `retype` (`lib/text.blood`) | text_writing |
+| `DecimalNumber`, `Integer`, automatic axis and number line numbers | `decimal`, `Axes.numbers`, `line_numbers` | text_writing, text_math |
+| `Title`, `BulletedList`, `FadeOut` of a whole section | `title`, `bullets`, `fade_begin`, `presence` | text_writing |
+| `Code` with line numbers, colouring, typing and a highlighted line | `code` | text_tables |
+| `Table`, `Matrix` objects with cell, row and column boxes | `Table` (`lib/table.blood`), `Matrix` (`lib/matrix.blood`) | text_tables |
+| `MathTex`: scripts, fractions, roots, integrals, sums, limits, brackets, colour, nesting | `tex` (`lib/tex.blood`), a LaTeX subset | text_math, text_tables |
 | Manim's coordinates and frame, `Dot`, filled arrow tip, centred `Text`, `MovingCameraScene` zoom and pan | `lib/stage.blood` | gallery |
 | `MathTex` fractions and sums, as Unicode (no LaTeX) | `lib/math.blood` | manim_frame_box, manim_opening |
 | `ThreeDScene` camera, `ThreeDAxes`, `Surface` with checkerboard and a light | `lib/three.blood` (painted far to near, no 3D engine) | manim_light_source, manim_surface_plot |
@@ -31,7 +37,6 @@ Unicode text.
 
 | Stage | Contents |
 |---|---|
-| 3. Text and math | `Text` transforms (Write, per letter), `DecimalNumber`, automatic axis numbers, `Code`, `Table`, `Matrix` objects, `Title`, `BulletedList`; the rest of `MathTex` (roots, integrals, nested layout) |
 | 4. Composition | `VGroup` and `arrange`, `AnimationGroup`, `LaggedStart`, `Succession`, `ValueTracker` helpers, `TracedPath`, updaters as functions of `t` |
 | 5. Remaining geometry and effects | `Angle`, `RightAngle`, tips, labelled shapes, `Flash`, `Circumscribe`, `FocusOn`, `ShowPassingFlash`, `TransformMatchingShapes`, homotopies, full colour shades |
 | 6. Graphs and scenes | `Graph` and `DiGraph` layouts, `Polyhedron`, a reusable `ZoomedScene`, `VectorScene`, `LinearTransformationScene`, sampling space and probability |
@@ -44,6 +49,9 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
 
 - There is no scene timeline. An animation is a method taking progress: `shape.create(run(t, 2.0, 1.0))`.
 - Coordinates are stage points (960x540, y down); `Axes.at` converts from maths units.
+- There are no glyph outlines, so `write` fades and lifts each letter instead of tracing it.
+- `tex` covers the subset listed at the top of `lib/tex.blood`. Variables are upright, not italic: the
+  renderer draws the italic face upright.
 - A frame holds 4096 triangles, shared by every fill. A canvas holds 128 triangles and 256 strokes, and
   `./anim check` does not report what a full one drops, so look at stills of busy scenes.
 - `morph` pairs contours in order and draws the in-between outline as 96 straight segments each.

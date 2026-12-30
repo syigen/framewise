@@ -83,7 +83,13 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 |---|---|---|
 | Progress 0..1 | `anim(t, start, dur)` eased, `linear(...)`, `run(..., Rate.Smooth)`, `lerp` | `timing`, `rate` |
 | Axes and graphs | `Axes.at`, `.grid`, `.plot`, `.vector`, `.graph`, `.area`, `.riemann`, `.field`, `.bar` | `axes`, `graphing` |
-| Text | `label` (top-left, rises in), `text_at` (centred, fades), `formula` with `Piece.frac` | `draw`, `stage`, `math` |
+| Text | `label` (top-left, rises in), `text_at` (centred, fades), `write`, `retype`, `letters` (per letter) | `draw`, `stage`, `text` |
+| Headings and lists | `title`, `bullets` | `text` |
+| Numbers | `decimal`, `ax.numbers`, `line_numbers` | `text` |
+| Code listing | `code(mut v, mut stage, key, lines, left, top, size, p, mark)` | `text` |
+| Tables and matrices | `Table.of`, `Matrix.of`, then `.draw`, `.cell_box`, `.row_box` | `table`, `matrix` |
+| Equations | `tex(mut v, mut stage, key, "\\frac{-b}{2a}", centre, size, p)` | `tex` |
+| Fading a whole section | `fade_begin(v, mut stage, presence(t, start, end))` ... `fade_end(v, mut stage)` | `text` |
 | Shapes | `Mobject.circle`, `.square`, `.polygon`, `.arrow`, `.brace`, ... then `.stroked`, `.filled`, `.draw(mut v, key)` | `mobject` |
 | Shape animation | `.create(p)`, `.fade_in(p)`, `.grow(p)`, `.morph(to, p)`, `.indicate(p)` | `mobject` |
 | Manim coordinates | `mp(x, y)`, `UNIT`, `Camera` | `stage` |
@@ -91,7 +97,7 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
 | Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD` | `theme` |
 
-Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, and `manim_*`.
+Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, and `manim_*`.
 
 ## Rules and limits
 
@@ -100,7 +106,8 @@ Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `field
 - Every `key` passed to a drawing call must be unique within a frame.
 - One `Sketch` holds 384 strokes and drops the rest; a plotted curve uses 120. Use a second sketch
   with its own `strokes` key when you need more.
-- No LaTeX. Write equations in Unicode (`x²`, `θ`, `vₓ`) or use `formula`.
+- No real LaTeX. `tex` lays out a subset (listed at the top of `lib/tex.blood`); plain text takes
+  Unicode (`x²`, `θ`, `vₓ`).
 - Lessons are silent.
 - Don't edit `vendor/bloodshot`. For engine APIs see `vendor/bloodshot/skills/bloodshot`.
 - The engine pins its own Blood version. Trust the compiler over newer language docs.

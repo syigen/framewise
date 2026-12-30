@@ -1,0 +1,416 @@
+/// Manim's MathTex without LaTeX: a subset of its syntax laid out with system glyphs and strokes.
+///
+/// Supported: `x^2`, `a_{ij}`, `\frac{}{}`, `\sqrt[n]{}`, `\int_a^b`, `\sum`, `\prod`, `\lim`,
+/// `\left( \right)` (also `[ ]` and `|`), `\color{yellow}{}`, `\text{}`, `\sin` and friends, Greek
+/// letters, the usual operators and the spaces `\,` `\;` `\quad`. An unknown command shows in red.
+namespace bloodshot.edu
+
+/// A glyph run: left edge and middle, relative to the formula's left edge and axis.
+priv struct Run { text: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color }
+
+priv struct Line { pts: Vec<ui.canvas.Pt>, width: f32, ink: ui.Color }
+
+/// A laid-out piece: `up` and `down` are its reach above and below the axis.
+priv struct TexBox {
+    w: f32 = 0.0
+    up: f32 = 0.0
+    down: f32 = 0.0
+    runs: Vec<Run> = []
+    lines: Vec<Line> = []
+    limits: bool = false
+}
+
+priv struct TexParser { src: str, at: u64 = 0, depth: u64 = 0 }
+
+/// Move `from` into `into`, offset by `(dx, dy)`.
+priv fn place_box(mut into: TexBox, from: TexBox, dx: f32, dy: f32) {
+    for i in 0..from.runs.len() {
+        into.runs.push(Run {
+            text: from.runs[i].text.clone(), x: from.runs[i].x + dx, y: from.runs[i].y + dy
+            size: from.runs[i].size, face: from.runs[i].face, ink: from.runs[i].ink
+        })
+    }
+    for i in 0..from.lines.len() {
+        let pts: Vec<ui.canvas.Pt> = []
+        for k in 0..from.lines[i].pts.len() {
+            let q = from.lines[i].pts[k]
+            pts.push(pt(q.x + dx, q.y + dy))
+        }
+        into.lines.push(Line { pts: move pts, width: from.lines[i].width, ink: from.lines[i].ink })
+    }
+    into.up = std.f32.max(into.up, from.up - dy)
+    into.down = std.f32.max(into.down, from.down + dy)
+}
+
+priv fn glyphs(text: str, size: f32, face: u8, ink: ui.Color) -> TexBox {
+    let out = TexBox { w: bloodshot.sf_advance(text, 0, text.len(), size, face), up: size * 0.55, down: size * 0.55 }
+    out.runs.push(Run { text: text.clone(), x: 0.0, y: 0.0, size, face, ink })
+    out
+}
+
+priv fn space(w: f32) -> TexBox { TexBox { w } }
+
+priv fn padded(text: str, size: f32, ink: ui.Color, pad: f32) -> TexBox {
+    let inner = glyphs(text, size, ui.FACE_REGULAR, ink)
+    let out = TexBox { w: inner.w + 2.0 * pad }
+    place_box(mut out, inner, pad, 0.0)
+    out
+}
+
+priv fn line_of(pts: [ui.canvas.Pt], size: f32, ink: ui.Color) -> Line {
+    let own: Vec<ui.canvas.Pt> = []
+    for i in 0..pts.len { own.push(pts[i]) }
+    Line { pts: move own, width: std.f32.max(size * 0.065, 1.2), ink }
+}
+
+priv fn curve(p0: ui.canvas.Pt, c1: ui.canvas.Pt, c2: ui.canvas.Pt, p1: ui.canvas.Pt, mut into: Vec<ui.canvas.Pt>) {
+    for i in 0..11u64 {
+        let t = i.to_f32() / 10.0
+        let u = 1.0 - t
+        let a = u * u * u
+        let b = 3.0 * u * u * t
+        let c = 3.0 * u * t * t
+        let d = t * t * t
+        into.push(pt(a * p0.x + b * c1.x + c * c2.x + d * p1.x, a * p0.y + b * c1.y + c * c2.y + d * p1.y))
+    }
+}
+
+priv fn integral(size: f32, ink: ui.Color) -> TexBox {
+    let h = size * 1.1
+    let w = size * 0.62
+    let pts: Vec<ui.canvas.Pt> = []
+    curve(pt(w, -h * 0.86), pt(w * 0.82, -h * 1.12), pt(w * 0.55, -h * 0.9), pt(w * 0.5, 0.0), mut pts)
+    curve(pt(w * 0.5, 0.0), pt(w * 0.45, h * 0.9), pt(w * 0.18, h * 1.12), pt(0.0, h * 0.86), mut pts)
+    let out = TexBox { w, up: h, down: h }
+    out.lines.push(line_of(pts.view_of(), size, ink))
+    out
+}
+
+/// A delimiter `half` tall either side of the axis; `open` faces the body to its right.
+priv fn fence(kind: u8, half: f32, size: f32, ink: ui.Color, open: bool) -> TexBox {
+    let w = size * 0.34
+    let out = TexBox { w: w + size * 0.12, up: half, down: half }
+    let near = if open { w } else { 0.0 }
+    let far = if open { 0.0 } else { w }
+    let dx = size * 0.06
+    let pts: Vec<ui.canvas.Pt> = []
+    if kind == '(' || kind == ')' {
+        curve(pt(dx + near, -half), pt(dx + far - (near - far) * 0.25, -half * 0.5), pt(dx + far - (near - far) * 0.25, half * 0.5), pt(dx + near, half), mut pts)
+    } else if kind == '[' || kind == ']' {
+        pts.push(pt(dx + near, -half))
+        pts.push(pt(dx + far, -half))
+        pts.push(pt(dx + far, half))
+        pts.push(pt(dx + near, half))
+    } else {
+        pts.push(pt(dx + w / 2.0, -half))
+        pts.push(pt(dx + w / 2.0, half))
+    }
+    out.lines.push(line_of(pts.view_of(), size, ink))
+    out
+}
+
+priv fn named_ink(name: str, ink: ui.Color) -> ui.Color {
+    match name {
+        "blue" => BLUE
+        "yellow" => YELLOW
+        "green" => GREEN
+        "red" => RED
+        "purple" => PURPLE
+        "orange" => ORANGE
+        "pink" => PINK
+        "teal" => TEAL
+        "gold" => GOLD
+        _ => ink
+    }
+}
+
+/// The glyph for a symbol command, or "" when there is none.
+priv fn symbol(name: str) -> str {
+    match name {
+        "alpha" => "α"
+        "beta" => "β"
+        "gamma" => "γ"
+        "delta" => "δ"
+        "epsilon" => "ε"
+        "theta" => "θ"
+        "lambda" => "λ"
+        "mu" => "μ"
+        "pi" => "π"
+        "rho" => "ρ"
+        "sigma" => "σ"
+        "tau" => "τ"
+        "phi" => "φ"
+        "psi" => "ψ"
+        "omega" => "ω"
+        "Delta" => "Δ"
+        "Sigma" => "Σ"
+        "Omega" => "Ω"
+        "infty" => "∞"
+        "partial" => "∂"
+        "nabla" => "∇"
+        "ldots" => "…"
+        "prime" => "′"
+        _ => ""
+    }
+}
+
+/// Commands that get space on both sides, like `=`.
+priv fn relation(name: str) -> str {
+    match name {
+        "cdot" => "·"
+        "times" => "×"
+        "div" => "÷"
+        "pm" => "±"
+        "le" | "leq" => "≤"
+        "ge" | "geq" => "≥"
+        "ne" | "neq" => "≠"
+        "approx" => "≈"
+        "to" => "→"
+        "Rightarrow" => "⇒"
+        "in" => "∈"
+        _ => ""
+    }
+}
+
+priv fn is_letter(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
+
+priv fn TexParser.peek(mut p: TexParser) -> u8 {
+    while p.at < p.src.len() && p.src.byte(p.at) == ' ' { p.at += 1 }
+    if p.at < p.src.len() { p.src.byte(p.at) } else { 0 }
+}
+
+/// The letters after a backslash, or the one other character there.
+priv fn TexParser.command(mut p: TexParser) -> str {
+    p.at += 1
+    let from = p.at
+    while p.at < p.src.len() && is_letter(p.src.byte(p.at)) { p.at += 1 }
+    if p.at == from && p.at < p.src.len() { p.at += 1 }
+    p.src[from..p.at].clone()
+}
+
+/// The raw text of a `{...}` argument without nested braces.
+priv fn TexParser.word(mut p: TexParser) -> str {
+    if p.peek() != '{' { return "" }
+    p.at += 1
+    let from = p.at
+    while p.at < p.src.len() && p.src.byte(p.at) != '}' { p.at += 1 }
+    let out = p.src[from..p.at].clone()
+    if p.at < p.src.len() { p.at += 1 }
+    out
+}
+
+priv fn TexParser.at_right(mut p: TexParser) -> bool {
+    p.peek() == '\\' && p.at + 6 <= p.src.len() && p.src[p.at..p.at + 6] == "\\right"
+}
+
+/// Pieces side by side, up to a `}`, a `]` when `bracket` is set, a `\right` or the end.
+priv fn TexParser.row(mut p: TexParser, size: f32, ink: ui.Color, bracket: bool = false) -> TexBox {
+    let out = TexBox { up: size * 0.55, down: size * 0.55 }
+    // A sign after nothing or after an operator is unary, so it takes no space.
+    let operand = false
+    loop {
+        let c = p.peek()
+        if c == 0 || c == '}' || (bracket && c == ']') || p.at_right() { break }
+        let piece: TexBox = TexBox {}
+        if c == '+' || c == '-' || c == '=' || c == '<' || c == '>' {
+            p.at += 1
+            let sign = if c == '-' { "−" } else { p.src[p.at - 1..p.at].clone() }
+            piece = padded(sign, size, ink, if operand { size * 0.22 } else { 0.0 })
+            operand = false
+        } else {
+            piece = p.scripted(size, ink)
+            operand = piece.w > 0.0
+        }
+        place_box(mut out, piece, out.w, 0.0)
+        out.w += piece.w
+    }
+    out
+}
+
+/// One atom with any `^` and `_` that follow it.
+priv fn TexParser.scripted(mut p: TexParser, size: f32, ink: ui.Color) -> TexBox {
+    let base = p.atom(size, ink)
+    let over: TexBox = TexBox {}
+    let under: TexBox = TexBox {}
+    let any = false
+    loop {
+        let c = p.peek()
+        if c != '^' && c != '_' { break }
+        p.at += 1
+        any = true
+        let script = p.argument(std.f32.max(size * 0.64, 10.0), ink)
+        if c == '^' { over = script } else { under = script }
+    }
+    if !any { return base }
+    let out = TexBox {}
+    if base.limits {
+        let w = std.f32.max(base.w, std.f32.max(over.w, under.w))
+        place_box(mut out, base, (w - base.w) / 2.0, 0.0)
+        if over.w > 0.0 { place_box(mut out, over, (w - over.w) / 2.0, -(base.up + over.down * 0.75)) }
+        if under.w > 0.0 { place_box(mut out, under, (w - under.w) / 2.0, base.down + under.up * 0.75) }
+        out.w = w + size * 0.15
+    } else {
+        place_box(mut out, base, 0.0, 0.0)
+        if over.w > 0.0 { place_box(mut out, over, base.w + size * 0.03, -std.f32.max(size * 0.36, base.up - over.down * 0.6)) }
+        if under.w > 0.0 { place_box(mut out, under, base.w + size * 0.03, std.f32.max(size * 0.3, base.down - under.up * 0.6)) }
+        out.w = base.w + size * 0.03 + std.f32.max(over.w, under.w)
+    }
+    out
+}
+
+/// A `{...}` group, or the single atom that follows.
+priv fn TexParser.argument(mut p: TexParser, size: f32, ink: ui.Color) -> TexBox {
+    if p.peek() != '{' { return p.atom(size, ink) }
+    p.at += 1
+    let out = p.row(size, ink)
+    if p.peek() == '}' { p.at += 1 }
+    out
+}
+
+priv fn TexParser.atom(mut p: TexParser, size: f32, ink: ui.Color) -> TexBox {
+    let c = p.peek()
+    if c == 0 || p.depth > 12 { return TexBox {} }
+    p.depth += 1
+    let out: TexBox = TexBox {}
+    if c == '{' {
+        out = p.argument(size, ink)
+    } else if c == '\\' {
+        out = p.escape(size, ink)
+    } else {
+        let from = p.at
+        p.at += 1
+        while p.at < p.src.len() && (p.src.byte(p.at) & 192u8) == 128u8 { p.at += 1 }
+        if c >= '0' && c <= '9' {
+            while p.at < p.src.len() && ((p.src.byte(p.at) >= '0' && p.src.byte(p.at) <= '9') || p.src.byte(p.at) == '.') { p.at += 1 }
+        }
+        let text = p.src[from..p.at].clone()
+        out = glyphs(text, size, ui.FACE_REGULAR, ink)
+    }
+    p.depth -= 1
+    out
+}
+
+priv fn TexParser.escape(mut p: TexParser, size: f32, ink: ui.Color) -> TexBox {
+    let name = p.command()
+    let greek = symbol(name)
+    if !greek.is_empty() { return glyphs(greek, size, ui.FACE_REGULAR, ink) }
+    let op = relation(name)
+    if !op.is_empty() { return padded(op, size, ink, size * 0.22) }
+    match name {
+        "," => space(size * 0.17)
+        ";" => space(size * 0.3)
+        "quad" => space(size)
+        "{" | "}" => glyphs(name, size, ui.FACE_REGULAR, ink)
+        "text" => glyphs(p.word(), size, ui.FACE_REGULAR, ink)
+        "color" => {
+            let tone = named_ink(p.word(), ink)
+            p.argument(size, tone)
+        }
+        "sin" | "cos" | "tan" | "ln" | "log" | "exp" => padded(name, size, ink, size * 0.08)
+        "lim" => {
+            let out = padded("lim", size, ink, size * 0.08)
+            out.limits = true
+            out
+        }
+        "sum" | "prod" => {
+            let out = padded(if name == "sum" { "∑" } else { "∏" }, size * 1.55, ink, size * 0.05)
+            out.up = size * 0.75
+            out.down = size * 0.75
+            out.limits = true
+            out
+        }
+        "int" => integral(size, ink)
+        "frac" => {
+            let inner = std.f32.max(size * 0.9, 10.0)
+            let top = p.argument(inner, ink)
+            let bottom = p.argument(inner, ink)
+            let w = std.f32.max(top.w, bottom.w) + size * 0.3
+            let out = TexBox { w: w + size * 0.1 }
+            let x = size * 0.05
+            place_box(mut out, top, x + (w - top.w) / 2.0, -(top.down + size * 0.07))
+            place_box(mut out, bottom, x + (w - bottom.w) / 2.0, bottom.up + size * 0.07)
+            let ends: [ui.canvas.Pt; 2] = [pt(x, 0.0), pt(x + w, 0.0)]
+            out.lines.push(line_of(ends, size, ink))
+            out
+        }
+        "sqrt" => {
+            let index: TexBox = TexBox {}
+            if p.peek() == '[' {
+                p.at += 1
+                index = p.row(size * 0.55, ink, true)
+                if p.peek() == ']' { p.at += 1 }
+            }
+            let body = p.argument(size, ink)
+            let lead = std.f32.max(index.w - size * 0.2, 0.0)
+            let top = -(body.up + size * 0.04)
+            let out = TexBox { w: lead + size * 0.62 + body.w + size * 0.12, up: body.up + size * 0.1, down: body.down }
+            let pts: [ui.canvas.Pt; 5] = [
+                pt(lead + size * 0.02, size * 0.08), pt(lead + size * 0.15, 0.0), pt(lead + size * 0.32, body.down * 0.8)
+                pt(lead + size * 0.56, top), pt(lead + size * 0.62 + body.w + size * 0.06, top)
+            ]
+            out.lines.push(line_of(pts, size, ink))
+            place_box(mut out, body, lead + size * 0.62, 0.0)
+            if index.w > 0.0 { place_box(mut out, index, 0.0, -size * 0.36) }
+            out
+        }
+        "left" => {
+            let open = p.peek()
+            p.at += 1
+            let body = p.row(size, ink)
+            let close: u8 = '|'
+            if p.at_right() {
+                p.at += 6
+                close = p.peek()
+                p.at += 1
+            }
+            let half = std.f32.max(body.up, body.down)
+            let first = fence(open, half, size, ink, true)
+            let last = fence(close, half, size, ink, false)
+            let out = TexBox {}
+            place_box(mut out, first, 0.0, 0.0)
+            place_box(mut out, body, first.w, 0.0)
+            place_box(mut out, last, first.w + body.w, 0.0)
+            out.w = first.w + body.w + last.w
+            out
+        }
+        _ => glyphs("\\$name", size, ui.FACE_MONO, RED)
+    }
+}
+
+priv fn layout(src: str, size: f32, ink: ui.Color) -> TexBox {
+    let p = TexParser { src: src.clone() }
+    p.row(size, ink)
+}
+
+pub fn tex_width(src: str, size: f32) -> f32 { layout(src, size, INK).w }
+
+/// Draw `src` with its middle at `c`. `p` writes it from left to right. The axis of the line is at
+/// `c.y`, so formulas of different heights still line up.
+pub fn tex(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, src: str,
+    c: ui.canvas.Pt, size: f32, p: f32 = 1.0, ink: ui.Color = INK,
+) {
+    if p <= 0.0 { return }
+    let b = layout(src, size, ink)
+    let left = c.x - b.w / 2.0
+    let ramp = size * 2.0
+    let front = p * (b.w + ramp)
+    for i in 0..b.lines.len() {
+        let n = b.lines[i].pts.len()
+        if n < 2 { continue }
+        let pts: Vec<ui.canvas.Pt> = []
+        for k in 0..n { pts.push(pt(left + b.lines[i].pts[k].x, c.y + b.lines[i].pts[k].y)) }
+        let drawn = std.f32.min(std.f32.max((front - b.lines[i].pts[0].x) / ramp, 0.0), 1.0)
+        if drawn <= 0.0 { continue }
+        Mobject.polygon(pts.view_of(), true).stroked(b.lines[i].ink, b.lines[i].width).create(drawn).draw(mut v, "$key.l$i")
+    }
+    for i in 0..b.runs.len() {
+        let q = std.f32.min(std.f32.max((front - b.runs[i].x) / ramp, 0.0), 1.0)
+        if q <= 0.01 { continue }
+        let s = b.runs[i].size
+        bloodshot.draw_text(mut v, mut stage, "$key.r$i", b.runs[i].text, bloodshot.TextSpec {
+            x: left + b.runs[i].x, y: c.y + b.runs[i].y - bloodshot.line_height(s) / 2.0 + (1.0 - q) * s * 0.25
+            size_pt: s, face: b.runs[i].face, loose: 1.0, ink: bloodshot.with_alpha(b.runs[i].ink, q)
+        })
+    }
+}

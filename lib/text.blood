@@ -1,0 +1,359 @@
+/// Manim's text mobjects: per-letter writing and transforms, DecimalNumber, axis numbers, Title,
+/// BulletedList and Code.
+namespace bloodshot.edu
+
+// ---- Numbers ----------------------------------------------------------------------------------
+
+priv fn tens(n: u64) -> u64 {
+    let k: u64 = 1
+    for _ in 0..n { k *= 10 }
+    k
+}
+
+priv fn grouped(n: u64) -> str {
+    if n < 1000 { return "$n" }
+    let head = grouped(n / 1000)
+    let rest = n % 1000
+    let a = rest / 100
+    let b = (rest / 10) % 10
+    let c = rest % 10
+    "${head},${a}${b}${c}"
+}
+
+/// Manim's DecimalNumber as text: `x` to `places` decimals, with commas when `group` is set.
+pub fn decimal(x: f32, places: u64 = 2, group: bool = false) -> str {
+    let scale = tens(places)
+    let n = std.f32.floor(std.f32.abs(x) * scale.to_f32() + 0.5).to_u64()
+    let whole = n / scale
+    let out = if group { grouped(whole) } else { "$whole" }
+    if places > 0 {
+        out = "${out}."
+        let rest = n % scale
+        for i in 0..places {
+            let digit = (rest / tens(places - 1 - i)) % 10
+            out = "${out}${digit}"
+        }
+    }
+    if x < 0.0 && n > 0 { "−${out}" } else { out }
+}
+
+/// The fewest decimals that write multiples of `step` exactly.
+priv fn places_for(step: f32) -> u64 {
+    for p in 0..4u64 {
+        let k = std.f32.abs(step) * tens(p).to_f32()
+        if std.f32.abs(k - std.f32.floor(k + 0.5)) < 0.001 { return p }
+    }
+    4
+}
+
+/// A label every `step_x` and `step_y`, under the x axis and left of the y axis.
+pub fn Axes.numbers(
+    a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str,
+    step_x: f32, step_y: f32, alpha: f32 = 1.0, size: f32 = 16.0,
+) {
+    if alpha <= 0.01 { return }
+    let zero_x = std.f32.min(std.f32.max(0.0, a.x_min), a.x_max)
+    let zero_y = std.f32.min(std.f32.max(0.0, a.y_min), a.y_max)
+    let crossed = a.x_min <= 0.0 && a.x_max >= 0.0 && a.y_min <= 0.0 && a.y_max >= 0.0
+    let nx = std.f32.floor((a.x_max - a.x_min) / step_x + 0.001).to_u64()
+    for i in 0..nx + 1 {
+        let x = a.x_min + i.to_f32() * step_x
+        if crossed && std.f32.abs(x) < step_x * 0.5 { continue }
+        let q = a.at(x, zero_y)
+        text_at(mut v, mut stage, "$key.x$i", decimal(x, places_for(step_x)), pt(q.x, q.y + size * 1.1), size, AXIS, alpha)
+    }
+    let ny = std.f32.floor((a.y_max - a.y_min) / step_y + 0.001).to_u64()
+    for i in 0..ny + 1 {
+        let y = a.y_min + i.to_f32() * step_y
+        if crossed && std.f32.abs(y) < step_y * 0.5 { continue }
+        let q = a.at(zero_x, y)
+        let label = decimal(y, places_for(step_y))
+        let w = bloodshot.text_w(label, size, ui.FACE_REGULAR)
+        text_at(mut v, mut stage, "$key.y$i", label, pt(q.x - 11.0 - w / 2.0, q.y), size, AXIS, alpha)
+    }
+    if crossed {
+        let o = a.at(0.0, 0.0)
+        text_at(mut v, mut stage, "$key.o", "0", pt(o.x - 13.0, o.y + size * 1.1), size, AXIS, alpha)
+    }
+}
+
+/// Labels under the ticks of `Mobject.number_line` given the same arguments.
+pub fn line_numbers(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str,
+    left: ui.canvas.Pt, width: f32, lo: f32, hi: f32, step: f32, alpha: f32 = 1.0, size: f32 = 16.0,
+) {
+    let n = std.f32.floor((hi - lo) / step + 0.001).to_u64()
+    for i in 0..n + 1 {
+        let x = left.x + width * (i.to_f32() * step) / (hi - lo)
+        text_at(mut v, mut stage, "$key.$i", decimal(lo + i.to_f32() * step, places_for(step)), pt(x, left.y + 7.0 + size), size, AXIS, alpha)
+    }
+}
+
+// ---- Letter by letter -------------------------------------------------------------------------
+
+/// How one letter is drawn: an offset from its seat, a fade and a colour.
+@derive(Copy)
+pub struct Glyph {
+    pub dx: f32 = 0.0
+    pub dy: f32 = 0.0
+    pub alpha: f32 = 1.0
+    pub ink: ui.Color = INK
+}
+
+pub fn letter_count(text: str) -> u64 { bloodshot.utf8_codepoint_count(text) }
+
+priv fn advance(text: str, size: f32, face: u8) -> f32 { bloodshot.sf_advance(text, 0, text.len(), size, face) }
+
+priv fn letter(text: str, i: u64) -> str {
+    text[bloodshot.utf8_codepoint_byte(text, i)..bloodshot.utf8_codepoint_byte(text, i + 1)].clone()
+}
+
+/// The seat of letter `i` when `text` is centred on `c`: its left edge and the line's middle.
+pub fn letter_at(text: str, i: u64, c: ui.canvas.Pt, size: f32, face: u8 = ui.FACE_REGULAR) -> ui.canvas.Pt {
+    let before = text[0..bloodshot.utf8_codepoint_byte(text, i)].clone()
+    pt(c.x - advance(text, size, face) / 2.0 + advance(before, size, face), c.y)
+}
+
+priv fn put_letter(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, ch: str,
+    at: ui.canvas.Pt, size: f32, face: u8, g: Glyph,
+) {
+    if g.alpha <= 0.01 || ch == " " { return }
+    bloodshot.draw_text(mut v, mut stage, key, ch, bloodshot.TextSpec {
+        x: at.x + g.dx, y: at.y + g.dy - bloodshot.line_height(size) / 2.0, size_pt: size, face: face, loose: 1.0
+        ink: bloodshot.with_alpha(g.ink, std.f32.min(g.alpha, 1.0))
+    })
+}
+
+/// Text centred on `c` with `f(i, n)` deciding how each of its `n` letters looks.
+pub fn letters(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    c: ui.canvas.Pt, size: f32, f: (u64, u64) -> Glyph, face: u8 = ui.FACE_REGULAR,
+) {
+    let n = letter_count(text)
+    for i in 0..n {
+        put_letter(mut v, mut stage, "$key.$i", letter(text, i), letter_at(text, i, c, size, face), size, face, f(i, n))
+    }
+}
+
+/// Progress of letter `i` of `n` when the whole run is at `p`; `lag` letters move at once.
+pub fn stagger(p: f32, i: u64, n: u64, lag: f32 = 4.0) -> f32 {
+    std.f32.min(std.f32.max((p * (n.to_f32() + lag - 1.0) - i.to_f32()) / lag, 0.0), 1.0)
+}
+
+/// Manim's Write: letters settle in from left to right, arriving in `spark` and cooling to `ink`.
+/// `p` runs linearly; pass `1 - p` to unwrite.
+pub fn write(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    c: ui.canvas.Pt, size: f32, p: f32, ink: ui.Color = INK, face: u8 = ui.FACE_REGULAR, spark: ui.Color = BLUE,
+) {
+    if p <= 0.0 { return }
+    letters(mut v, mut stage, key, text, c, size, { i, n =>
+        let q = stagger(p, i, n)
+        Glyph { dy: (1.0 - q) * size * 0.35, alpha: q, ink: bloodshot.mix_color(spark, ink, q) }
+    }, face)
+}
+
+/// Turn `from` into `to`: letters the two share fly to their new places, the rest fade.
+/// Give it the key that wrote `from`, so that the letters carry over.
+pub fn retype(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, from: str, to: str,
+    c: ui.canvas.Pt, size: f32, p: f32, ink: ui.Color = INK, face: u8 = ui.FACE_REGULAR,
+) {
+    let nf = letter_count(from)
+    let nt = letter_count(to)
+    let used: Vec<bool> = []
+    for _ in 0..nf { used.push(false) }
+    let u = Rate.Smooth.at(p)
+    for j in 0..nt {
+        let ch = letter(to, j)
+        let want = j.to_f32() / std.f32.max(nt.to_f32(), 1.0)
+        let best: u64 = nf
+        let score: f32 = 10.0
+        for i in 0..nf {
+            if used[i] || letter(from, i) != ch { continue }
+            let d = std.f32.abs(i.to_f32() / nf.to_f32() - want)
+            if d < score {
+                score = d
+                best = i
+            }
+        }
+        let end = letter_at(to, j, c, size, face)
+        if best == nf {
+            put_letter(mut v, mut stage, "$key.t$j", ch, end, size, face, Glyph { alpha: p * 2.0 - 1.0, ink })
+        } else {
+            used[best] = true
+            let start = letter_at(from, best, c, size, face)
+            // Letters bow apart so that two that swap places do not collide.
+            let bow = if end.x > start.x { -1.0f32 } else { 1.0f32 }
+            let lift = if std.f32.abs(end.x - start.x) > size * 0.5 { bow * size * 0.8 } else { 0.0 }
+            let here = pt(lerp(start.x, end.x, u), lerp(start.y, end.y, u) + lift * std.f32.sin(3.1415927 * u))
+            put_letter(mut v, mut stage, "$key.$best", ch, here, size, face, Glyph { ink })
+        }
+    }
+    for i in 0..nf {
+        if used[i] { continue }
+        put_letter(mut v, mut stage, "$key.$i", letter(from, i), letter_at(from, i, c, size, face), size, face, Glyph { alpha: 1.0 - p * 2.0, ink })
+    }
+}
+
+// ---- Scenes -----------------------------------------------------------------------------------
+
+/// Opacity of a section on screen from `start` to `end`: fades in and out over `fade` seconds.
+pub fn presence(t: f32, start: f32, end: f32, fade: f32 = 0.35) -> f32 {
+    anim(t, start, fade) * (1.0 - anim(t, end - fade, fade))
+}
+
+/// Draw what follows, up to `fade_end`, as one group at `opacity`: Manim's FadeOut of a whole scene.
+pub fn fade_begin(v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, opacity: f32) {
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity })
+}
+
+pub fn fade_end(v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) { stage.layer_end(v) }
+
+// ---- Title and lists --------------------------------------------------------------------------
+
+/// Manim's Title: written at the top of the frame over a rule.
+pub fn title(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, p: f32, size: f32 = 36.0,
+) {
+    if p <= 0.0 { return }
+    write(mut v, mut stage, "$key.text", text, pt(480.0, 48.0), size, p, INK, ui.FACE_SEMIBOLD)
+    let half = 420.0 * Rate.Smooth.at(p)
+    Mobject.line(pt(480.0 - half, 80.0), pt(480.0 + half, 80.0)).stroked(AXIS, 2.0).draw(mut v, "$key.rule")
+}
+
+/// Manim's BulletedList: items arrive one after another as `p` goes 0 -> 1. `focus` is the item
+/// to keep bright while the others dim; -1 keeps them all.
+pub fn bullets(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, items: [str],
+    left: f32, top: f32, size: f32, p: f32, focus: i64 = -1,
+) {
+    for i in 0..items.len {
+        let q = Rate.Smooth.at(p * items.len.to_f32() - i.to_f32())
+        if q <= 0.0 { continue }
+        let y = top + i.to_f32() * size * 1.9
+        let x = left - 24.0 * (1.0 - q)
+        let bright = focus < 0 || focus == i.to_i64()
+        let ink = if bright { INK } else { AXIS }
+        let mark = if bright { YELLOW } else { AXIS }
+        Mobject.point(pt(x, y), size * 0.17).colored(mark).faded(q).draw(mut v, "$key.d$i")
+        bloodshot.draw_text(mut v, mut stage, "$key.$i", items[i], bloodshot.TextSpec {
+            x: x + size * 0.8, y: y - bloodshot.line_height(size) / 2.0, size_pt: size, loose: 1.0
+            ink: bloodshot.with_alpha(ink, q)
+        })
+    }
+}
+
+// ---- Code -------------------------------------------------------------------------------------
+
+@derive(Copy)
+priv struct Token { from: u64, to: u64, ink: ui.Color }
+
+priv fn is_word(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c >= 128
+}
+
+/// Comments and line numbers: quieter than the code, still readable on the panel.
+priv const MUTED: ui.Color = ui.Color.srgb(170u8, 179u8, 194u8, 1.0)
+
+priv const KEYWORD: ui.Color = ui.Color.srgb(244u8, 135u8, 228u8, 1.0)
+
+priv fn word_ink(word: str) -> ui.Color {
+    match word {
+        "def" | "return" | "for" | "while" | "if" | "else" | "elif" | "in" | "import" | "from" | "class" => KEYWORD
+        "fn" | "let" | "pub" | "struct" | "enum" | "match" | "const" | "var" | "function" | "break" | "and" | "or" | "not" => KEYWORD
+        "True" | "False" | "None" | "true" | "false" => ORANGE
+        "print" | "range" | "len" | "abs" | "min" | "max" | "sum" => BLUE
+        _ => {
+            let c = word.byte(0)
+            if c >= '0' && c <= '9' { ORANGE } else { INK }
+        }
+    }
+}
+
+/// The coloured runs of one line, by byte position.
+priv fn tokens(line: str) -> Vec<Token> {
+    let out: Vec<Token> = []
+    let i: u64 = 0
+    while i < line.len() {
+        let c = line.byte(i)
+        let end = i + 1
+        if c == ' ' {
+            i = end
+            continue
+        }
+        if c == '#' || (c == '/' && end < line.len() && line.byte(end) == '/') {
+            out.push(Token { from: i, to: line.len(), ink: MUTED })
+            break
+        }
+        if c == '"' || c == '\'' {
+            while end < line.len() && line.byte(end) != c { end += 1 }
+            end = std.num.min<u64>(end + 1, line.len())
+            out.push(Token { from: i, to: end, ink: GREEN })
+        } else if is_word(c) {
+            while end < line.len() && is_word(line.byte(end)) { end += 1 }
+            out.push(Token { from: i, to: end, ink: word_ink(line[i..end].clone()) })
+        } else {
+            out.push(Token { from: i, to: end, ink: TEAL })
+        }
+        i = end
+    }
+    out
+}
+
+/// Manim's Code: a numbered listing in a panel with its top-left at `(left, top)`. `p` types it
+/// out, and `mark` is the line (from 0) to highlight; a fraction sits between two lines.
+pub fn code(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, lines: [str],
+    left: f32, top: f32, size: f32, p: f32 = 1.0, mark: f32 = -1.0,
+) {
+    if p <= 0.0 { return }
+    let cell = advance("m", size, ui.FACE_MONO)
+    let row = size * 1.6
+    let widest: u64 = 0
+    let total: u64 = 0
+    for i in 0..lines.len {
+        let n = letter_count(lines[i])
+        widest = std.num.max<u64>(widest, n)
+        total += n + 1
+    }
+    let w = cell * (widest.to_f32() + 5.0) + 16.0
+    let h = row * lines.len.to_f32() + 24.0
+    Mobject.rectangle(pt(left + w / 2.0, top + h / 2.0), w, h, 10.0).stroked(GRID, 2.0).filled(GRID, 0.35).draw(mut v, "$key.panel")
+    let x = left + cell * 4.0 + 8.0
+    if mark >= 0.0 {
+        let y = top + 12.0 + row * (mark + 0.5)
+        Mobject.rectangle(pt(left + w / 2.0, y), w - 8.0, row, 4.0).stroked(YELLOW, 1.5).filled(YELLOW, 0.02).draw(mut v, "$key.mark")
+    }
+    // Characters typed so far; the fraction lets each new piece fade in rather than pop.
+    let typed = std.f32.min(p, 1.0) * (total.to_f32() + 4.0)
+    let shown = std.f32.floor(std.f32.min(typed, total.to_f32())).to_u64()
+    let before: u64 = 0
+    for i in 0..lines.len {
+        if before > shown { break }
+        let left_to_type = shown - before
+        let n = letter_count(lines[i])
+        before += n + 1
+        let y = top + 12.0 + row * (i.to_f32() + 0.5)
+        let number = "${i + 1}"
+        text_at(mut v, mut stage, "$key.n$i", number, pt(left + cell * 2.0, y), size * 0.85, MUTED, (typed - (before - n - 1).to_f32()) / 4.0)
+        let line = lines[i].clone()
+        let found = tokens(line)
+        for k in 0..found.len() {
+            let token = found[k]
+            let column = letter_count(line[0..token.from].clone())
+            if column >= left_to_type { break }
+            let part = line[token.from..token.to].clone()
+            let room = left_to_type - column
+            if letter_count(part) > room { part = part[0..bloodshot.utf8_codepoint_byte(part, room)].clone() }
+            bloodshot.draw_text(mut v, mut stage, "$key.l$i.$k", part, bloodshot.TextSpec {
+                x: x + cell * column.to_f32(), y: y - bloodshot.line_height(size) / 2.0, size_pt: size, face: ui.FACE_MONO
+                ink: bloodshot.with_alpha(token.ink, std.f32.min(std.f32.max((typed - (before - n - 1 + column).to_f32()) / 4.0, 0.0), 1.0))
+            })
+        }
+        if p < 1.0 && left_to_type <= n {
+            Mobject.rectangle(pt(x + cell * left_to_type.to_f32() + 2.0, y), 2.0, size * 1.2).stroked(INK, 0.0).filled(INK, 1.0).draw(mut v, "$key.cursor")
+        }
+    }
+}

@@ -135,7 +135,8 @@ Good lessons to read first: `sine_wave` (the basics), `shapes`, `integral`, `fie
 | `self.play(..., run_time=1)` at time 2 | `let p = bloodshot.edu.anim(t, 2.0, 1.0)`, then pass `p` to what you draw |
 | `Axes`, `axes.plot` | `bloodshot.edu.Axes`, `.grid`, `.plot` |
 | `Arrow`, `Dot` | `axes.vector`, `bloodshot.edu.dot` |
-| `Text`, `Write` | `bloodshot.edu.label` |
+| `Text`, `Write` | `bloodshot.edu.label`, `.write` |
+| `MathTex`, `Table`, `Matrix`, `Code` | `bloodshot.edu.tex`, `.Table`, `.Matrix`, `.code` |
 | `Circle`, `Square`, `Star`, ... | `bloodshot.edu.Mobject.circle(...)`, then `.draw(mut v, key)` |
 | `Create`, `Transform`, `FadeIn` | `.create(p)`, `.morph(to, p)`, `.fade_in(p)` |
 | `rate_func` | `bloodshot.edu.run(t, start, dur, bloodshot.edu.Rate.Smooth)` |
