@@ -1,43 +1,138 @@
 # Framewise
 
-Manim-style maths and science animations, written in [Blood](https://github.com/anomalyco/blood)
-and rendered with [Bloodshot](https://github.com/anomalyco/bloodshot).
+**Maths and science lessons, written as code and rendered as video.**
 
-Needs macOS 15+ on Apple Silicon with Xcode Command Line Tools, and `ffmpeg` for video checks.
+Framewise is for teachers, students and creators who want clear animated explanations, in the style
+of [Manim](https://github.com/ManimCommunity/manim). You write a small program that says what the screen
+shows, and Framewise turns it into an MP4. You can also ask an AI tool to write it for you.
+
+Watch some results:
+[damped pendulum](examples/damped_pendulum.mp4) ·
+[sine and the unit circle](examples/manim_sine_unit_circle.mp4) ·
+[area under a graph](examples/manim_graph_area.mp4) ·
+[3D surface](examples/manim_surface_plot.mp4) ·
+[all examples](examples/)
+
+## The idea
+
+A video is a row of pictures, called frames. Framewise asks you one question:
+
+> **What should the screen look like at time `t`?**
+
+Your answer is a function. Give it a time and it draws that moment.
+
+```blood
+let t = bloodshot.secs(sample.t_ns)                        // seconds since the film began
+
+ax.grid(mut sk, 1.0, 1.0, bloodshot.edu.anim(t, 0.3, 1.0))  // grid appears, 0.3 s to 1.3 s
+ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu.YELLOW)
+                                                           // curve draws itself, 1.5 s to 4.5 s
+```
+
+`anim` and `linear` turn the time into **progress**, a number from 0 (not started) to 1 (finished).
+`anim` starts and ends gently; `linear` moves at a constant speed.
+
+There is no list of "play this, then play that". This has practical benefits:
+
+- **Any frame can be drawn on its own.** To see what happens at 4 seconds, render only that frame.
+- **The same code always gives the same picture.** No clock, randomness or leftover state is involved.
+- **Changing the timing is easy.** Change a start time or a duration; nothing else has to move.
+- **Lessons are plain text.** You can review them, compare versions and reuse parts.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Your lesson<br/>lessons/name/main.blood"] --> C["Bloodshot<br/>rendering engine"]
+    B["Framewise library<br/>axes, shapes, text"] --> C
+    C --> D["Check every frame"]
+    C --> E["One picture (PNG)"]
+    C --> F["Video (MP4)"]
+```
+
+- **[Blood](https://github.com/anomalyco/blood)** is the programming language lessons are written in.
+- **[Bloodshot](https://github.com/anomalyco/bloodshot)** is the engine that draws the frames.
+- **Framewise** adds what lessons need: graphs, shapes, formulas, timing and a shared colour theme.
+
+## Quick start
+
+You need:
+
+- A Mac with Apple Silicon, running macOS 15 or later
+- Xcode Command Line Tools (`xcode-select --install`)
+- `ffmpeg` for video checks (`brew install ffmpeg`)
+
+Then, inside the project folder:
 
 ```sh
-./anim setup                  # once per clone
-./anim list                   # lessons
-./anim new pendulum           # start a lesson from the sine wave one
-./anim check pendulum         # verify every frame on the CPU
-./anim still pendulum 240     # one frame -> out/
-./anim render pendulum        # 1080p60 MP4 -> out/
+./anim setup                  # once: fetches and prepares the engine
+./anim list                   # see the available lessons
+./anim render sine_wave       # make out/sine_wave.mp4
 ```
 
 The first build takes a few minutes.
 
+## Make your own lesson
+
+```sh
+./anim new pendulum           # 1. create a lesson (a copy of the sine wave one)
+                              # 2. edit lessons/pendulum/main.blood
+./anim check pendulum         # 3. look for problems in every frame, until it says CLEAN
+./anim still pendulum 240     # 4. look at one frame (240 = 4 seconds) -> out/
+./anim render pendulum        # 5. make the video (1080p, 60 fps) -> out/
+```
+
+A good lesson answers **one question** in a few steps. For example, *Where does a sine wave come
+from?* shows a circle, moves a point round it, and traces the point's height into a wave.
+
 ## Use it with AI tools
 
-[skills/framewise/SKILL.md](skills/framewise/SKILL.md) teaches a coding agent to make lessons. Claude Code
-loads it from `.claude/skills/`; tools that read `AGENTS.md` are pointed to it. With any other assistant,
-give it that file. Then ask for a lesson, such as "make a lesson on why the sky is blue".
+You don't have to write the code yourself.
+[skills/framewise/SKILL.md](skills/framewise/SKILL.md) teaches an AI coding tool how to make lessons.
 
-## Studio
+- **Claude Code** loads it automatically in this folder.
+- **Tools that read `AGENTS.md`** are pointed to it.
+- **Any other assistant:** give it that file.
 
-`./anim ui` opens Lesson Studio, a native window written in Blood (`studio/`). Make a lesson, add steps
-(text, axes, curve, moving dot, dot, arrow, line, circle), drag them on the preview, set when each
-appears, then check and render. An exact frame or finished video opens in the default macOS app.
+Then ask in plain words:
 
-A studio lesson is `lessons/<name>/lesson.json`; its `main.blood` is generated from it, so edit it in the
-studio. Hand-written lessons can be checked and rendered there but not edited. The preview draws shapes
-with the same code as the film (`lib/design.blood`); only the text animation is approximated.
+> Make a 20 second lesson that shows why the area of a circle is πr².
+
+Check the result yourself, both the picture and the maths, before you teach with it.
+
+## Lesson Studio
+
+Prefer not to write code? `./anim ui` opens Lesson Studio, a Mac window where you can:
+
+1. Make a lesson.
+2. Add steps: text, axes, curve, moving dot, dot, arrow, line or circle.
+3. Drag them on the preview and set when each one appears.
+4. Check and render.
+
+Studio lessons are saved in `lessons/<name>/lesson.json`. Their `main.blood` is generated from that file,
+so change them in the studio. Hand-written lessons can be checked and rendered there, but not edited.
+Text animation in the preview is approximate; the rendered video is exact.
+
+## What's in the project
+
+| Folder or file | What it holds |
+|---|---|
+| `lessons/` | One folder per film |
+| `lib/` | The shared building blocks (`bloodshot.edu`) |
+| `examples/` | Rendered videos |
+| `studio/` | Lesson Studio |
+| `skills/` | Instructions for AI tools |
+| `vendor/bloodshot/` | The engine (a Git submodule; don't edit it) |
+| `anim` | The command you run |
+
+Good lessons to read first: `sine_wave` (the basics), `shapes`, `integral`, `fields`, and `qubit` (3D).
 
 ## Coming from Manim
 
-| Manim | Here |
+| Manim | Framewise |
 |---|---|
 | `class X(Scene)` / `construct` | `impl bloodshot.Painter` / `draw`, called once per frame |
-| `self.play(..., run_time=1)` at time 2 | `let p = bloodshot.edu.anim(t, 2.0, 1.0)`, then pass `p` to a mark |
+| `self.play(..., run_time=1)` at time 2 | `let p = bloodshot.edu.anim(t, 2.0, 1.0)`, then pass `p` to what you draw |
 | `Axes`, `axes.plot` | `bloodshot.edu.Axes`, `.grid`, `.plot` |
 | `Arrow`, `Dot` | `axes.vector`, `bloodshot.edu.dot` |
 | `Text`, `Write` | `bloodshot.edu.label` |
@@ -45,27 +140,24 @@ with the same code as the film (`lib/design.blood`); only the text animation is 
 | `Create`, `Transform`, `FadeIn` | `.create(p)`, `.morph(to, p)`, `.fade_in(p)` |
 | `rate_func` | `bloodshot.edu.run(t, start, dur, bloodshot.edu.Rate.Smooth)` |
 
-Every example in Manim's gallery is ported as `lessons/manim_*`, with videos in `examples/`.
-`lessons/shapes`, `integral` and `fields` show these. [PORTING.md](PORTING.md) lists what is ported and what
-is still to do.
-
-There is no timeline of `play` calls: you describe the picture at time `t`, so any frame can be
-rendered alone.
-
-## Limits
-
-- No LaTeX. Equations are Unicode text (`y = sin θ`, `x²`, `vₓ`). `lib/math.blood` stacks
-  fractions and sums, but there is no general equation layout.
-- One sketch holds 384 strokes and drops the rest. A plotted curve uses 120. Use a second sketch
-  and a second `strokes` key when a scene needs more.
-- Lessons are silent. See the `bloodshot` skill's sound reference to add narration or effects.
+Every example in Manim's gallery is ported as `lessons/manim_*`. [PORTING.md](PORTING.md) lists what is
+ported and what is still to do.
 
 ## 3D lessons
 
-`lessons/qubit` is a path-traced Bloch sphere with a state vector, gate matrices and measurement odds.
-Use `bloodshot.edu.film_3d` (1080p30) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place
-2D labels on 3D points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has
-`brackets`, `fixed2` and `complex` for vectors and matrices. A frame takes about a second to render on an M4.
+`lessons/qubit` shows a Bloch sphere with a state vector, gate matrices and measurement odds, rendered
+with path tracing (a method that simulates light). To make your own, use `bloodshot.edu.film_3d`
+(1080p, 30 fps) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place 2D labels on 3D
+points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has `brackets`, `fixed2`
+and `complex` for vectors and matrices. A frame takes about a second to render on an M4.
+
+## Limits
+
+- **No LaTeX.** Write equations as Unicode text (`y = sin θ`, `x²`, `vₓ`). `lib/math.blood` stacks
+  fractions and sums, but there is no general equation layout.
+- **Lines per drawing layer.** One sketch holds 384 strokes and drops the rest; a plotted curve uses 120.
+  Use a second sketch with its own `strokes` key when a scene needs more.
+- **No sound.** See the `bloodshot` skill's sound reference to add narration or effects.
 
 ## License
 
