@@ -32,6 +32,11 @@ lesson has exercised it yet.
 | `TransformMatchingShapes` with `path_arc` | `VGroup.morph_matching` | geometry_effects |
 | `Homotopy`, `ComplexHomotopy`, `PhaseFlow` | `homotopy`, `complex_homotopy`, `phase_flow` | geometry_effects |
 | Colour shades `BLUE_A` to `PURPLE_E`, greys and pure colours | `lib/theme.blood` | geometry_effects |
+| `Graph`, `DiGraph`; circular, spring, tree, partite and manual layouts; `change_layout` | `Graph` (`lib/network.blood`) | scenes_graphs |
+| `Polyhedron`, the Platonic solids, `ConvexHull3D` | `Polyhedron`, `Scene3.polyhedron` (`lib/polyhedron.blood`) | scenes_graphs |
+| `ZoomedScene` with its pop-out display | `Zoom` (`lib/zoom.blood`) | scenes_zoom |
+| `VectorScene`, `LinearTransformationScene`, `apply_matrix` | `Plane`, `Linear`, `LinearScene` (`lib/vectors.blood`) | scenes_vectors |
+| `SampleSpace` with braces and labels (bar charts are above) | `SampleSpace` (`lib/probability.blood`) | scenes_zoom |
 
 Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellipse`, `Line`, `Dot`,
 `Polygon`, `Arc`, `DoubleArrow`, `DashedLine`, `Wiggle`, and `shift`, `move_to`, `next_to`, `stretch`,
@@ -46,7 +51,6 @@ Unicode text.
 
 | Stage | Contents |
 |---|---|
-| 6. Graphs and scenes | `Graph` and `DiGraph` layouts, `Polyhedron`, a reusable `ZoomedScene`, `VectorScene`, `LinearTransformationScene`, sampling space and probability |
 | 7. 3D | `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus`, numbered 3D axes, surfaces that cross cleanly |
 | 8. Assets and sound | `SVGMobject`, `ImageMobject`, `add_sound`, sections |
 
@@ -68,4 +72,8 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
 - `tipped` is for one open curve. `circumscribe` takes `bounds()`, so text needs its box worked out.
 - `pole` searches a grid rather than running Manim's polylabel, so on a shape with two nearly equal
   widest parts it may pick the other one.
+- `Graph` has no Kamada-Kawai, spectral, shell, planar or random layout, and does not draw an edge
+  from a vertex to itself. `spring` starts from a circle, so it will not match Manim's positions.
+- `Zoom` magnifies mobjects, not text.
+- A polyhedron's faces are sorted whole, so two solids that cross will paint wrongly.
 - Curve joints in thick outlines can show faint ticks.

@@ -1,0 +1,97 @@
+/// Manim's SampleSpace: a rectangle of all outcomes, cut into parts whose areas are their
+/// probabilities.
+namespace bloodshot.edu
+
+/// A rectangle of the sample space, by its top-left corner.
+@derive(Copy)
+pub struct SampleSpace {
+    pub x: f32
+    pub y: f32
+    pub w: f32
+    pub h: f32
+}
+
+pub fn SampleSpace.new(c: ui.canvas.Pt, w: f32 = 300.0, h: f32 = 300.0) -> SampleSpace {
+    SampleSpace { x: c.x - w / 2.0, y: c.y - h / 2.0, w, h }
+}
+
+pub fn SampleSpace.center(s: SampleSpace) -> ui.canvas.Pt { pt(s.x + s.w / 2.0, s.y + s.h / 2.0) }
+
+/// The shares asked for, then what is left over if they fall short of 1.
+priv fn shares(wanted: [f32]) -> Vec<f32> {
+    let out: Vec<f32> = []
+    let total: f32 = 0.0
+    for i in 0..wanted.len {
+        let w = std.f32.min(std.f32.max(wanted[i], 0.0), 1.0 - total)
+        out.push(w)
+        total += w
+    }
+    if total < 0.999 { out.push(1.0 - total) }
+    out
+}
+
+/// Manim's divide_horizontally: parts stacked from the top, each as tall as its share.
+pub fn SampleSpace.divide_horizontally(s: SampleSpace, wanted: [f32]) -> Vec<SampleSpace> {
+    let out: Vec<SampleSpace> = []
+    let share = shares(wanted)
+    let y = s.y
+    for i in 0..share.len() {
+        let h = s.h * share[i]
+        out.push(SampleSpace { x: s.x, y, w: s.w, h })
+        y += h
+    }
+    out
+}
+
+/// Manim's divide_vertically: parts side by side from the left, each as wide as its share.
+pub fn SampleSpace.divide_vertically(s: SampleSpace, wanted: [f32]) -> Vec<SampleSpace> {
+    let out: Vec<SampleSpace> = []
+    let share = shares(wanted)
+    let x = s.x
+    for i in 0..share.len() {
+        let w = s.w * share[i]
+        out.push(SampleSpace { x, y: s.y, w, h: s.h })
+        x += w
+    }
+    out
+}
+
+pub fn SampleSpace.area(s: SampleSpace, ink: ui.Color, opacity: f32 = 0.7) -> Mobject {
+    Mobject.rectangle(s.center(), s.w, s.h).stroked(INK, 2.0).filled(ink, opacity)
+}
+
+/// Which side of a part a brace goes on.
+@derive(Copy)
+pub enum Side { Left, Right, Top, Bottom }
+
+/// A brace along one side with its text beyond it: Manim's side braces and labels. `p` draws it.
+pub fn SampleSpace.braced(
+    s: SampleSpace, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str,
+    side: Side, text: str, p: f32 = 1.0, size: f32 = 18.0,
+) {
+    if p <= 0.0 { return }
+    let gap: f32 = 6.0
+    let depth: f32 = 14.0
+    let top_left = pt(s.x, s.y)
+    let top_right = pt(s.x + s.w, s.y)
+    let low_left = pt(s.x, s.y + s.h)
+    let low_right = pt(s.x + s.w, s.y + s.h)
+    // A brace bulges to one side of the way it is drawn, so each side has its own direction.
+    let ends = match side {
+        .Left => (pt(top_left.x - gap, top_left.y), pt(low_left.x - gap, low_left.y))
+        .Right => (pt(low_right.x + gap, low_right.y), pt(top_right.x + gap, top_right.y))
+        .Top => (pt(top_right.x, top_right.y - gap), pt(top_left.x, top_left.y - gap))
+        .Bottom => (pt(low_left.x, low_left.y + gap), pt(low_right.x, low_right.y + gap))
+    }
+    Mobject.brace(ends.0, ends.1, depth).stroked(INK, 2.0).create(p).draw(mut v, "$key.brace")
+    let out = gap + depth + 6.0
+    let c = s.center()
+    let w = bloodshot.text_w(text, size, ui.FACE_REGULAR)
+    let at = match side {
+        .Left => pt(s.x - out - w / 2.0, c.y)
+        .Right => pt(s.x + s.w + out + w / 2.0, c.y)
+        .Top => pt(c.x, s.y - out - size * 0.5)
+        .Bottom => pt(c.x, s.y + s.h + out + size * 0.5)
+    }
+    text_at(mut v, mut stage, "$key.text", text, at, size, INK, p * 2.0 - 1.0)
+}

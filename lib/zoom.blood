@@ -1,0 +1,61 @@
+/// Manim's ZoomedScene: a frame over part of the picture, and a display showing what is inside
+/// it, magnified and cut off at the display's edge.
+namespace bloodshot.edu
+
+/// The frame is `w` by `h` stage points around `at`. The display is `zoom` times as large, around
+/// `to`.
+@derive(Copy)
+pub struct Zoom {
+    pub at: ui.canvas.Pt
+    pub w: f32
+    pub h: f32
+    pub to: ui.canvas.Pt
+    pub zoom: f32 = 3.0
+    /// Outline widths in the display, as a multiple of the widths in the scene.
+    pub pen: f32 = 1.5
+}
+
+/// The zoom with its display `p` of the way out of the frame: Manim's pop-out.
+pub fn Zoom.popped(z: Zoom, p: f32) -> Zoom {
+    Zoom { at: z.at, w: z.w, h: z.h, to: pt(lerp(z.at.x, z.to.x, p), lerp(z.at.y, z.to.y, p)), zoom: lerp(1.0, z.zoom, p), pen: lerp(1.0, z.pen, p) }
+}
+
+/// Where a stage point inside the frame appears in the display.
+pub fn Zoom.point(z: Zoom, q: ui.canvas.Pt) -> ui.canvas.Pt {
+    pt(z.to.x + (q.x - z.at.x) * z.zoom, z.to.y + (q.y - z.at.y) * z.zoom)
+}
+
+/// Whether the frame holds the stage point `q`.
+pub fn Zoom.holds(z: Zoom, q: ui.canvas.Pt) -> bool {
+    std.f32.abs(q.x - z.at.x) <= z.w / 2.0 && std.f32.abs(q.y - z.at.y) <= z.h / 2.0
+}
+
+pub fn Zoom.display(z: Zoom) -> ui.Rect {
+    let w = z.w * z.zoom
+    let h = z.h * z.zoom
+    ui.Rect.new(z.to.x - w / 2.0, z.to.y - h / 2.0, w, h)
+}
+
+/// The mobject as the display shows it.
+pub fn Zoom.magnified(z: Zoom, m: Mobject) -> Mobject {
+    let out = m.map({ q => z.point(q) })
+    out.width = m.width * z.pen
+    out
+}
+
+/// The frame, then the display: a backing, `scene` magnified, and a border. Draw `scene` itself
+/// first. `p` pops the display out of the frame. Text is not magnified; place it with `point`.
+pub fn Zoom.draw(
+    z: Zoom, mut v: ui.View<bloodshot.PreviewMsg>, key: str, scene: VGroup, p: f32 = 1.0,
+    frame_ink: ui.Color = PURPLE, display_ink: ui.Color = RED,
+) {
+    Mobject.rectangle(z.at, z.w, z.h).stroked(frame_ink, 2.5).draw(mut v, "$key.frame")
+    if p <= 0.0 { return }
+    let now = z.popped(p)
+    let box = now.display()
+    Mobject.rectangle(now.to, box.w, box.h).stroked(display_ink, 0.0).filled(BG, 1.0).draw(mut v, "$key.back")
+    for i in 0..scene.len() {
+        now.magnified(scene.get(i)).draw(mut v, "$key.$i", box)
+    }
+    Mobject.rectangle(now.to, box.w, box.h).stroked(display_ink, 4.0).draw(mut v, "$key.border")
+}

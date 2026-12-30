@@ -1,0 +1,120 @@
+/// ZoomedScene and SampleSpace.
+namespace bloodshot.scenes_zoom
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(x, y) }
+
+priv fn caption(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, alpha: f32, ink: ui.Color = bloodshot.edu.INK) {
+    bloodshot.edu.text_at(mut v, mut stage, key, text, at(x, y), 22.0, ink, alpha)
+}
+
+priv fn curve(x: f32) -> f32 { 2.0 + 1.4 * std.f32.sin(1.5 * x) }
+
+/// Zooming in on one point of a curve until it looks straight.
+priv fn magnify(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let ax = bloodshot.edu.Axes { x: 50.0, y: 120.0, w: 430.0, h: 340.0, x_min: 0.0, x_max: 4.0, y_min: 0.0, y_max: 4.0 }
+    let scene = bloodshot.edu.VGroup.new()
+    scene.push(ax.lines(0.5, 0.5))
+    scene.push(ax.cross())
+    scene.push(ax.graph({ x => curve(x) }, 0.0, 4.0).create(bloodshot.edu.linear(t, 0.8, 1.6)))
+    let home = ax.at(1.6, curve(1.6))
+    for i in 0..scene.len() { scene.get(i).draw(mut v, "scene$i") }
+    let marked = bloodshot.edu.anim(t, 2.2, 0.4)
+    bloodshot.edu.Mobject.point(home, 4.0).colored(bloodshot.edu.YELLOW).faded(marked).draw(mut v, "mark")
+
+    // The frame shrinks while the display keeps its size, so the magnification grows.
+    let shrink = bloodshot.edu.run(t, 5.4, 3.4)
+    let zoom = 2.5 * std.f32.pow(6.0, shrink)
+    let zoomed = bloodshot.edu.Zoom { at: home, w: 360.0 / zoom, h: 280.0 / zoom, to: at(720.0, 290.0), zoom: zoom }
+    if t >= 2.8 {
+        let out = bloodshot.edu.run(t, 3.4, 1.4)
+        zoomed.draw(mut v, "zoom", scene, out)
+        // The dot marks the spot in the display too, at a size of its own.
+        if out > 0.0 {
+            bloodshot.edu.Mobject.point(zoomed.popped(out).point(home), 7.0).colored(bloodshot.edu.YELLOW).draw(mut v, "zoom.mark")
+        }
+    }
+    let times = bloodshot.edu.decimal(zoom, 0)
+    let named = bloodshot.edu.anim(t, 4.8, 0.5)
+    caption(mut v, mut stage, "times", "magnified", 695.0, 458.0, named, bloodshot.edu.RED)
+    if named > 0.01 {
+        bloodshot.draw_text(mut v, mut stage, "times.value", "${times}×", bloodshot.TextSpec {
+            x: 752.0, y: 458.0 - bloodshot.line_height(22.0) / 2.0, size_pt: 22.0, loose: 1.0
+            ink: bloodshot.with_alpha(bloodshot.edu.RED, named)
+        })
+    }
+    caption(mut v, mut stage, "flat", "Close enough, a smooth curve looks like a straight line.", 480.0, 505.0, bloodshot.edu.anim(t, 9.2, 0.6))
+}
+
+/// A test for an illness that 1 in 10 people have, drawn as areas.
+priv fn chances(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let all = bloodshot.edu.SampleSpace.new(at(400.0, 295.0), 340.0, 300.0)
+    all.area(bloodshot.edu.GRAY_D, 0.6).create(bloodshot.edu.anim(t, 12.2, 0.8)).draw(mut v, "all")
+    let ill_share: [f32; 1] = [0.1]
+    let groups = all.divide_vertically(ill_share)
+    let ill = groups[0]
+    let well = groups[1]
+    let split = bloodshot.edu.anim(t, 13.4, 0.8)
+    ill.area(bloodshot.edu.MAROON, 0.55).faded(split).draw(mut v, "ill")
+    well.area(bloodshot.edu.BLUE_E, 0.55).faded(split).draw(mut v, "well")
+    ill.braced(mut v, mut stage, "bi", .Top, "ill 10%", bloodshot.edu.linear(t, 14.0, 0.8))
+    well.braced(mut v, mut stage, "bw", .Top, "well 90%", bloodshot.edu.linear(t, 14.4, 0.8))
+
+    // The share of each group whose test comes back positive, from the top down.
+    let hit: [f32; 1] = [0.9]
+    let miss: [f32; 1] = [0.2]
+    let ill_parts = ill.divide_horizontally(hit)
+    let well_parts = well.divide_horizontally(miss)
+    let found = ill_parts[0]
+    let alarm = well_parts[0]
+    let tested = bloodshot.edu.anim(t, 15.8, 0.8)
+    found.area(bloodshot.edu.RED, 0.95).faded(tested).draw(mut v, "found")
+    alarm.area(bloodshot.edu.YELLOW_D, 0.95).faded(bloodshot.edu.anim(t, 17.0, 0.8)).draw(mut v, "alarm")
+    found.braced(mut v, mut stage, "bf", .Left, "90% test positive", bloodshot.edu.linear(t, 16.2, 0.8))
+    alarm.braced(mut v, mut stage, "ba", .Right, "20% of the well do too", bloodshot.edu.linear(t, 17.4, 0.8))
+
+    // Only the positive results matter now.
+    let only = bloodshot.edu.anim(t, 19.4, 0.8)
+    if only > 0.0 {
+        found.area(bloodshot.edu.RED, 0.0).stroked(bloodshot.edu.PURE_YELLOW, 4.0).create(only).draw(mut v, "pick1")
+        alarm.area(bloodshot.edu.YELLOW_D, 0.0).stroked(bloodshot.edu.PURE_YELLOW, 4.0).create(only).draw(mut v, "pick2")
+    }
+    caption(mut v, mut stage, "sum", "positive: 9% ill + 18% well", 480.0, 478.0, bloodshot.edu.anim(t, 20.0, 0.5))
+    caption(mut v, mut stage, "answer", "So a positive test means ill only 9 ÷ 27 = 1 time in 3.", 480.0, 512.0, bloodshot.edu.anim(t, 21.6, 0.6), bloodshot.edu.YELLOW)
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            if t < 11.6 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 11.2, 0.4))
+                bloodshot.edu.title(mut v, mut stage, "t1", "Look closer", bloodshot.edu.linear(t, 0.1, 1.0))
+                magnify(t, mut v, mut stage)
+                bloodshot.edu.fade_end(v, mut stage)
+            } else {
+                bloodshot.edu.title(mut v, mut stage, "t2", "The test says positive. Are you ill?", bloodshot.edu.linear(t, 11.6, 1.2))
+                chances(t, mut v, mut stage)
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Zoom and chance", 24, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

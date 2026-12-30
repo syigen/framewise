@@ -1,0 +1,147 @@
+/// Manim's VectorScene and LinearTransformationScene: a plane of vectors, and a 2x2 matrix that
+/// carries the whole plane with it.
+namespace bloodshot.edu
+
+/// Where the origin is on the stage, and how many points one unit takes. Maths y grows upward.
+@derive(Copy)
+pub struct Plane {
+    pub origin: ui.canvas.Pt
+    pub unit: f32 = 67.5
+}
+
+/// Manim's frame: the origin in the middle and 8 units from top to bottom.
+pub fn Plane.manim() -> Plane { Plane { origin: pt(480.0, 270.0) } }
+
+pub fn Plane.at(s: Plane, x: f32, y: f32) -> ui.canvas.Pt { pt(s.origin.x + x * s.unit, s.origin.y - y * s.unit) }
+
+/// The matrix with rows `(a, b)` and `(c, d)`: it sends î to `(a, c)` and ĵ to `(b, d)`.
+@derive(Copy)
+pub struct Linear {
+    pub a: f32
+    pub b: f32
+    pub c: f32
+    pub d: f32
+}
+
+pub fn Linear.of(a: f32, b: f32, c: f32, d: f32) -> Linear { Linear { a, b, c, d } }
+
+pub fn Linear.identity() -> Linear { Linear.of(1.0, 0.0, 0.0, 1.0) }
+
+pub fn Linear.apply(m: Linear, x: f32, y: f32) -> (f32, f32) { (m.a * x + m.b * y, m.c * x + m.d * y) }
+
+pub fn Linear.det(m: Linear) -> f32 { m.a * m.d - m.b * m.c }
+
+/// `first`, then `m`: the matrix product `m · first`.
+pub fn Linear.after(m: Linear, first: Linear) -> Linear {
+    Linear.of(
+        m.a * first.a + m.b * first.c, m.a * first.b + m.b * first.d,
+        m.c * first.a + m.d * first.c, m.c * first.b + m.d * first.d)
+}
+
+/// The identity `p` of the way to `m`, so that every point moves in a straight line, as in
+/// Manim's apply_matrix.
+pub fn Linear.partly(m: Linear, p: f32) -> Linear {
+    Linear.of(lerp(1.0, m.a, p), lerp(0.0, m.b, p), lerp(0.0, m.c, p), lerp(1.0, m.d, p))
+}
+
+priv fn Plane.mapped(s: Plane, m: Linear, x: f32, y: f32) -> ui.canvas.Pt {
+    let q = m.apply(x, y)
+    s.at(q.0, q.1)
+}
+
+/// The grid lines `x = k` and `y = k` for every whole `k` up to `reach`, carried by `m`. The two
+/// through the origin are left out; see `axis_lines`.
+pub fn Plane.grid_lines(s: Plane, reach: u64, m: Linear = Linear.identity()) -> Mobject {
+    let path = bloodshot.ShapePath.new()
+    let far = reach.to_f32()
+    for i in 0..reach * 2 + 1 {
+        let k = i.to_f32() - far
+        if i == reach { continue }
+        path.move_to(s.mapped(m, k, -far))
+        path.line_to(s.mapped(m, k, far))
+        path.move_to(s.mapped(m, -far, k))
+        path.line_to(s.mapped(m, far, k))
+    }
+    Mobject.of(move path).stroked(BLUE_E, 1.5)
+}
+
+pub fn Plane.axis_lines(s: Plane, reach: u64, m: Linear = Linear.identity()) -> Mobject {
+    let far = reach.to_f32()
+    let across = Mobject.line(s.mapped(m, -far, 0.0), s.mapped(m, far, 0.0))
+    across.add(Mobject.line(s.mapped(m, 0.0, -far), s.mapped(m, 0.0, far))).stroked(INK, 2.5)
+}
+
+/// The arrow from the origin to `(x, y)` once `m` has moved it.
+pub fn Plane.arrow(s: Plane, x: f32, y: f32, ink: ui.Color = YELLOW, m: Linear = Linear.identity()) -> Mobject {
+    Mobject.vector(s.origin, s.mapped(m, x, y), ink, 18.0)
+}
+
+/// The square on î and ĵ, carried by `m`. Its area is the determinant.
+pub fn Plane.unit_square(s: Plane, m: Linear = Linear.identity()) -> Mobject {
+    let pts: [ui.canvas.Pt; 4] = [s.origin, s.mapped(m, 1.0, 0.0), s.mapped(m, 1.0, 1.0), s.mapped(m, 0.0, 1.0)]
+    Mobject.polygon(pts).stroked(YELLOW, 2.0).filled(YELLOW, 0.25)
+}
+
+/// The dashed legs from the origin along x and then up to `(x, y)`.
+pub fn Plane.components(s: Plane, x: f32, y: f32) -> Mobject {
+    let along = Mobject.dashed_line(s.origin, s.at(x, 0.0), 7.0)
+    along.add(Mobject.dashed_line(s.at(x, 0.0), s.at(x, y), 7.0)).stroked(AXIS, 2.5)
+}
+
+/// Manim's write_vector_coordinates: the column `[x, y]` just past the arrow's tip.
+pub fn Plane.coordinates(
+    s: Plane, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str,
+    x: f32, y: f32, p: f32, ink: ui.Color = YELLOW,
+) {
+    if p <= 0.0 { return }
+    let tip = s.at(x, y)
+    let c = pt(tip.x + (if x >= 0.0 { 38.0f32 } else { -38.0f32 }), tip.y + (if y >= 0.0 { -24.0f32 } else { 24.0f32 }))
+    let places = if x == std.f32.floor(x) && y == std.f32.floor(y) { 0u64 } else { 1u64 }
+    let cells: [str; 2] = [decimal(x, places), decimal(y, places)]
+    let column = Matrix.of(cells, 1, c, 20.0)
+    Mobject.rectangle(c, column.width() + 8.0, column.height() + 6.0, 6.0).stroked(ink, 0.0).filled(BG, 0.9).faded(p * 2.0).draw(mut v, "$key.back")
+    column.draw(mut v, mut stage, "$key.m", p)
+}
+
+/// Manim's LinearTransformationScene at one instant: the plane as `map` has left it, over a faint
+/// copy of where it started, with î, ĵ and any vectors added to it.
+pub struct LinearScene {
+    pub plane: Plane
+    pub map: Linear
+    priv xs: Vec<f32>
+    priv ys: Vec<f32>
+    priv inks: Vec<ui.Color>
+}
+
+/// For an animated `apply_matrix`, pass `m.partly(p)`; for a second one, `b.partly(q).after(a)`.
+pub fn LinearScene.new(plane: Plane, map: Linear) -> LinearScene {
+    let xs: Vec<f32> = []
+    let ys: Vec<f32> = []
+    let inks: Vec<ui.Color> = []
+    LinearScene { plane, map, xs: move xs, ys: move ys, inks: move inks }
+}
+
+/// A vector, given where it starts out; it is moved with the plane.
+pub fn LinearScene.add_vector(mut s: LinearScene, x: f32, y: f32, ink: ui.Color = YELLOW) {
+    s.xs.push(x)
+    s.ys.push(y)
+    s.inks.push(ink)
+}
+
+/// `show` draws it on; `square` adds the unit square.
+pub fn LinearScene.draw(
+    s: LinearScene, mut v: ui.View<bloodshot.PreviewMsg>, key: str, show: f32 = 1.0, square: bool = false,
+    reach: u64 = 10,
+) {
+    if show <= 0.0 { return }
+    let here = s.plane
+    here.grid_lines(reach).stroked(GRID, 1.0).faded(show).draw(mut v, "$key.ghost")
+    here.grid_lines(reach, s.map).create(show).draw(mut v, "$key.grid")
+    here.axis_lines(reach, s.map).create(show).draw(mut v, "$key.axes")
+    if square { here.unit_square(s.map).faded(show).draw(mut v, "$key.square") }
+    here.arrow(1.0, 0.0, GREEN, s.map).grow_from(here.origin, show).draw(mut v, "$key.i")
+    here.arrow(0.0, 1.0, RED, s.map).grow_from(here.origin, show).draw(mut v, "$key.j")
+    for k in 0..s.xs.len() {
+        here.arrow(s.xs[k], s.ys[k], s.inks[k], s.map).grow_from(here.origin, show).draw(mut v, "$key.v$k")
+    }
+}

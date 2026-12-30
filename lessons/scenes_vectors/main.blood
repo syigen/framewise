@@ -1,0 +1,120 @@
+/// VectorScene and LinearTransformationScene.
+namespace bloodshot.scenes_vectors
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(x, y) }
+
+priv fn panel(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, alpha: f32, ink: ui.Color = bloodshot.edu.INK) {
+    if alpha <= 0.01 { return }
+    let w = bloodshot.text_w(text, 24.0, ui.FACE_REGULAR) + 28.0
+    bloodshot.edu.Mobject.rectangle(at(x, y), w, 40.0, 8.0).stroked(bloodshot.edu.BG, 0.0).filled(bloodshot.edu.BG, 0.92).faded(alpha).draw(mut v, "$key.back")
+    bloodshot.edu.text_at(mut v, mut stage, "$key.text", text, at(x, y), 24.0, ink, alpha)
+}
+
+/// Two vectors, their parts, and their sum tip to tail.
+priv fn adding(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let plane = bloodshot.edu.Plane { origin: at(420.0, 420.0), unit: 80.0 }
+    plane.grid_lines(8).create(bloodshot.edu.anim(t, 0.2, 1.0)).draw(mut v, "grid")
+    plane.axis_lines(8).create(bloodshot.edu.anim(t, 0.2, 1.0)).draw(mut v, "axes")
+
+    let first = plane.arrow(3.0, 1.0, bloodshot.edu.YELLOW)
+    first.grow_from(plane.origin, bloodshot.edu.anim(t, 1.2, 0.8)).draw(mut v, "a")
+    plane.components(3.0, 1.0).create(bloodshot.edu.linear(t, 2.2, 1.0)).faded(1.0 - bloodshot.edu.anim(t, 4.0, 0.5)).draw(mut v, "parts")
+    plane.coordinates(mut v, mut stage, "ca", 3.0, 1.0, bloodshot.edu.linear(t, 3.0, 0.8))
+
+    let second = plane.arrow(-1.0, 2.0, bloodshot.edu.GREEN)
+    // The second arrow slides so that it starts where the first one ends.
+    let slide = bloodshot.edu.run(t, 5.6, 1.2)
+    second.grow_from(plane.origin, bloodshot.edu.anim(t, 4.4, 0.8)).shift(3.0 * 80.0 * slide, -80.0 * slide).draw(mut v, "b")
+    plane.coordinates(mut v, mut stage, "cb", -1.0, 2.0, bloodshot.edu.linear(t, 4.8, 0.5) * (1.0 - bloodshot.edu.linear(t, 5.4, 0.3)), bloodshot.edu.GREEN)
+
+    plane.arrow(2.0, 3.0, bloodshot.edu.RED).grow_from(plane.origin, bloodshot.edu.anim(t, 7.2, 0.9)).draw(mut v, "sum")
+    plane.coordinates(mut v, mut stage, "cs", 2.0, 3.0, bloodshot.edu.linear(t, 8.0, 0.8), bloodshot.edu.RED)
+    panel(mut v, mut stage, "rule", "tip to tail: (3, 1) + (−1, 2) = (2, 3)", 480.0, 495.0, bloodshot.edu.anim(t, 8.6, 0.5))
+}
+
+priv fn matrix(t: f32, key: str, cells: [str], name: str, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, start: f32, end: f32) {
+    let shown = bloodshot.edu.presence(t, start, end)
+    if shown <= 0.01 { return }
+    // A layer only while fading: at full opacity it would dim the text elsewhere in the frame.
+    let fading = shown < 0.999
+    if fading { bloodshot.edu.fade_begin(v, mut stage, shown) }
+    bloodshot.edu.Mobject.rectangle(at(140.0, 124.0), 210.0, 150.0, 12.0).stroked(bloodshot.edu.GRID, 2.0).filled(bloodshot.edu.BG, 0.94).draw(mut v, "$key.back")
+    let m = bloodshot.edu.Matrix.of(cells, 2, at(140.0, 108.0), 28.0)
+    m.draw(mut v, mut stage, key, bloodshot.edu.linear(t, start, 1.0))
+    bloodshot.edu.text_at(mut v, mut stage, "$key.name", name, at(140.0, 174.0), 20.0, bloodshot.edu.INK)
+    if fading { bloodshot.edu.fade_end(v, mut stage) }
+}
+
+/// A shear and then a quarter turn, with î, ĵ and one more vector carried along.
+priv fn transforms(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let shear = bloodshot.edu.Linear.of(1.0, 1.0, 0.0, 1.0)
+    let turn = bloodshot.edu.Linear.of(0.0, -1.0, 1.0, 0.0)
+    let stretch = bloodshot.edu.Linear.of(2.0, 0.0, 0.0, 1.0)
+    let first = shear.partly(bloodshot.edu.run(t, 13.0, 2.0))
+    let second = turn.partly(bloodshot.edu.run(t, 17.5, 2.0))
+    let third = stretch.partly(bloodshot.edu.run(t, 22.0, 2.0))
+    let map = third.after(second.after(first))
+    let scene = bloodshot.edu.LinearScene.new(bloodshot.edu.Plane.manim(), map)
+    scene.add_vector(-2.0, 1.0)
+    scene.draw(mut v, "lt", bloodshot.edu.anim(t, 10.6, 1.4), true)
+
+    // The words stay put and only the number after them changes.
+    let readout = bloodshot.edu.anim(t, 12.4, 0.5)
+    bloodshot.edu.Mobject.rectangle(at(480.0, 495.0), 390.0, 40.0, 8.0).stroked(bloodshot.edu.BG, 0.0).filled(bloodshot.edu.BG, 0.92).faded(readout).draw(mut v, "area.back")
+    bloodshot.edu.text_at(mut v, mut stage, "area.words", "area of the yellow square =", at(455.0, 495.0), 24.0, bloodshot.edu.YELLOW, readout)
+    if readout > 0.01 {
+        bloodshot.draw_text(mut v, mut stage, "area.value", bloodshot.edu.decimal(map.det(), 2), bloodshot.TextSpec {
+            x: 614.0, y: 495.0 - bloodshot.line_height(24.0) / 2.0, size_pt: 24.0, loose: 1.0
+            ink: bloodshot.with_alpha(bloodshot.edu.YELLOW, readout)
+        })
+    }
+}
+
+/// The matrix at work, in the corner.
+priv fn matrices(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let one: [str; 4] = ["1", "1", "0", "1"]
+    let two: [str; 4] = ["0", "−1", "1", "0"]
+    let three: [str; 4] = ["2", "0", "0", "1"]
+    matrix(t, "m1", one, "shear", mut v, mut stage, 12.4, 16.8)
+    matrix(t, "m2", two, "then turn", mut v, mut stage, 16.9, 21.3)
+    matrix(t, "m3", three, "then stretch", mut v, mut stage, 21.4, 28.0)
+
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            if t < 10.4 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 10.0, 0.4))
+                adding(t, mut v, mut stage)
+                panel(mut v, mut stage, "t1", "Adding vectors", 480.0, 44.0, bloodshot.edu.anim(t, 0.3, 0.6))
+                bloodshot.edu.fade_end(v, mut stage)
+            } else {
+                transforms(t, mut v, mut stage)
+                panel(mut v, mut stage, "t2", "A matrix moves the whole plane", 640.0, 44.0, bloodshot.edu.anim(t, 10.8, 0.6))
+                matrices(t, mut v, mut stage)
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Vectors and matrices", 26, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

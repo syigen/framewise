@@ -1,0 +1,187 @@
+/// Manim's Polyhedron, the Platonic solids and ConvexHull3D, painted by a `Scene3`.
+namespace bloodshot.edu
+
+/// Corners, and faces as runs of corner numbers: face `i` is the next `sizes[i]` entries of
+/// `corners`. A solid is convex around its own middle for the shading to come out right.
+pub struct Polyhedron {
+    pub vertices: Vec<P3>
+    pub corners: Vec<u64>
+    pub sizes: Vec<u64>
+}
+
+/// Manim's Polyhedron: the faces given by hand, their corners in order round the rim.
+pub fn Polyhedron.of(vertices: [P3], corners: [u64], sizes: [u64]) -> Polyhedron {
+    let v: Vec<P3> = []
+    let c: Vec<u64> = []
+    let n: Vec<u64> = []
+    for i in 0..vertices.len { v.push(vertices[i]) }
+    for i in 0..corners.len { c.push(corners[i]) }
+    for i in 0..sizes.len { n.push(sizes[i]) }
+    Polyhedron { vertices: move v, corners: move c, sizes: move n }
+}
+
+priv fn minus(a: P3, b: P3) -> P3 { p3(a.x - b.x, a.y - b.y, a.z - b.z) }
+
+priv fn dot3(a: P3, b: P3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+
+priv fn cross3(a: P3, b: P3) -> P3 { p3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+
+priv fn size3(a: P3) -> f32 { std.f32.sqrt(dot3(a, a)) }
+
+priv fn middle(points: [P3]) -> P3 {
+    let x: f32 = 0.0
+    let y: f32 = 0.0
+    let z: f32 = 0.0
+    for i in 0..points.len {
+        x += points[i].x
+        y += points[i].y
+        z += points[i].z
+    }
+    let n = std.num.max<u64>(points.len, 1).to_f32()
+    p3(x / n, y / n, z / n)
+}
+
+/// Manim's ConvexHull3D: the smallest convex solid holding every point, flat neighbours merged
+/// into one face. Up to 64 points.
+pub fn Polyhedron.hull(points: [P3]) -> Polyhedron {
+    let n = std.num.min<u64>(points.len, 64)
+    let heart = middle(points)
+    let corners: Vec<u64> = []
+    let sizes: Vec<u64> = []
+    let seen: Vec<u64> = []
+    for i in 0..n {
+        for j in i + 1..n {
+            for k in j + 1..n {
+                let normal = cross3(minus(points[j], points[i]), minus(points[k], points[i]))
+                let len = size3(normal)
+                if len < 0.00001 { continue }
+                // Point the normal away from the middle.
+                let out = if dot3(normal, minus(points[i], heart)) < 0.0 { -1.0f32 } else { 1.0f32 }
+                let unit = p3(out * normal.x / len, out * normal.y / len, out * normal.z / len)
+                let on: u64 = 0
+                let face: Vec<u64> = []
+                let outside = false
+                for m in 0..n {
+                    let height = dot3(unit, minus(points[m], points[i]))
+                    if height > 0.001 { outside = true }
+                    else if height > -0.001 {
+                        on = on | (1u64 << m)
+                        face.push(m)
+                    }
+                }
+                if outside { continue }
+                let known = false
+                for s in 0..seen.len() { if seen[s] == on { known = true } }
+                if known { continue }
+                seen.push(on)
+                // Order the corners by their angle about the face's own middle.
+                let flat: Vec<P3> = []
+                for m in 0..face.len() { flat.push(points[face[m]]) }
+                let c = middle(flat.view_of())
+                let first = minus(points[face[0]], c)
+                let side = cross3(unit, first)
+                let order: Vec<(f32, u64)> = []
+                for m in 0..face.len() {
+                    let r = minus(points[face[m]], c)
+                    order.push((std.f32.atan2(dot3(r, side) / size3(side), dot3(r, first) / size3(first)), face[m]))
+                }
+                order.sort_by({ a, b => if a.0 < b.0 { Ordering.Less } else if a.0 > b.0 { Ordering.Greater } else { Ordering.Equal } })
+                for m in 0..order.len() { corners.push(order[m].1) }
+                sizes.push(order.len())
+            }
+        }
+    }
+    let vertices: Vec<P3> = []
+    for i in 0..n { vertices.push(points[i]) }
+    Polyhedron { vertices: move vertices, corners: move corners, sizes: move sizes }
+}
+
+/// The hull of `points` scaled so that they sit `radius` from the middle.
+priv fn inscribed(points: [P3], radius: f32) -> Polyhedron {
+    let out: Vec<P3> = []
+    for i in 0..points.len {
+        let k = radius / size3(points[i])
+        out.push(p3(points[i].x * k, points[i].y * k, points[i].z * k))
+    }
+    Polyhedron.hull(out.view_of())
+}
+
+pub fn Polyhedron.tetrahedron(radius: f32 = 1.0) -> Polyhedron {
+    let pts: [P3; 4] = [p3(1.0, 1.0, 1.0), p3(1.0, -1.0, -1.0), p3(-1.0, 1.0, -1.0), p3(-1.0, -1.0, 1.0)]
+    inscribed(pts, radius)
+}
+
+priv fn signs(i: u64) -> f32 { if i % 2 == 0 { 1.0 } else { -1.0 } }
+
+pub fn Polyhedron.cube(radius: f32 = 1.0) -> Polyhedron {
+    let pts: Vec<P3> = []
+    for i in 0..8u64 { pts.push(p3(signs(i), signs(i / 2), signs(i / 4))) }
+    inscribed(pts.view_of(), radius)
+}
+
+pub fn Polyhedron.octahedron(radius: f32 = 1.0) -> Polyhedron {
+    let pts: [P3; 6] = [p3(1.0, 0.0, 0.0), p3(-1.0, 0.0, 0.0), p3(0.0, 1.0, 0.0), p3(0.0, -1.0, 0.0), p3(0.0, 0.0, 1.0), p3(0.0, 0.0, -1.0)]
+    inscribed(pts, radius)
+}
+
+priv const GOLDEN: f32 = 1.6180339
+
+pub fn Polyhedron.icosahedron(radius: f32 = 1.0) -> Polyhedron {
+    let pts: Vec<P3> = []
+    for i in 0..4u64 {
+        let a = signs(i)
+        let b = signs(i / 2) * GOLDEN
+        pts.push(p3(0.0, a, b))
+        pts.push(p3(a, b, 0.0))
+        pts.push(p3(b, 0.0, a))
+    }
+    inscribed(pts.view_of(), radius)
+}
+
+pub fn Polyhedron.dodecahedron(radius: f32 = 1.0) -> Polyhedron {
+    let pts: Vec<P3> = []
+    for i in 0..8u64 { pts.push(p3(signs(i), signs(i / 2), signs(i / 4))) }
+    for i in 0..4u64 {
+        let a = signs(i) / GOLDEN
+        let b = signs(i / 2) * GOLDEN
+        pts.push(p3(0.0, a, b))
+        pts.push(p3(a, b, 0.0))
+        pts.push(p3(b, 0.0, a))
+    }
+    inscribed(pts.view_of(), radius)
+}
+
+/// Turned by `spin` about its upright axis and `tumble` about the x axis, then moved to `at`.
+priv fn placed(q: P3, at: P3, spin: f32, tumble: f32) -> P3 {
+    let x = q.x * std.f32.cos(spin) - q.y * std.f32.sin(spin)
+    let y = q.x * std.f32.sin(spin) + q.y * std.f32.cos(spin)
+    let z = q.z
+    p3(at.x + x, at.y + y * std.f32.cos(tumble) - z * std.f32.sin(tumble), at.z + y * std.f32.sin(tumble) + z * std.f32.cos(tumble))
+}
+
+/// Add the solid's faces to `s`. Faces turned away from `light` darken.
+pub fn Scene3.polyhedron(
+    mut s: Scene3, o: Orbit, solid: Polyhedron, at: P3, spin: f32 = 0.0, tumble: f32 = 0.0,
+    ink: ui.Color = BLUE, opacity: f32 = 1.0, edge: ui.Color = INK, width: f32 = 2.0,
+    light: P3 = p3(-4.0, -7.0, 8.0),
+) {
+    if opacity <= 0.0 { return }
+    let moved: Vec<P3> = []
+    for i in 0..solid.vertices.len() { moved.push(placed(solid.vertices[i], at, spin, tumble)) }
+    let heart = middle(moved.view_of())
+    let from: u64 = 0
+    for f in 0..solid.sizes.len() {
+        let size = solid.sizes[f]
+        let face: Vec<P3> = []
+        for i in from..from + size { face.push(moved[solid.corners[i]]) }
+        from += size
+        let c = middle(face.view_of())
+        let normal = cross3(minus(face[1], face[0]), minus(face[2], face[0]))
+        if dot3(normal, minus(c, heart)) < 0.0 { normal = p3(-normal.x, -normal.y, -normal.z) }
+        let toward = minus(light, c)
+        let scale = size3(normal) * size3(toward)
+        let lit = if scale > 0.0 { std.f32.max(dot3(normal, toward) / scale, 0.0) } else { 0.0 }
+        let shaded = bloodshot.mix_color(BG, ink, 0.3 + 0.7 * lit)
+        s.polygon(o, face.view_of(), bloodshot.with_alpha(shaded, opacity), bloodshot.with_alpha(edge, opacity), width)
+    }
+}

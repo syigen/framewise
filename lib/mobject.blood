@@ -541,8 +541,8 @@ priv fn edge_x(a: ui.canvas.Pt, b: ui.canvas.Pt, y: f32) -> f32 {
 }
 
 /// Add the mobject to the 960x540 stage, fill under outline. Later calls paint over earlier ones.
-/// A whole frame holds 4096 triangles.
-pub fn Mobject.draw(move m: Mobject, mut v: ui.View<bloodshot.PreviewMsg>, key: str) {
+/// A whole frame holds 4096 triangles. A `clip` other than zero cuts it off outside that box.
+pub fn Mobject.draw(move m: Mobject, mut v: ui.View<bloodshot.PreviewMsg>, key: str, clip: ui.Rect = ui.Rect.zero()) {
     if m.opacity <= 0.0 || m.path.contours.is_empty() { return }
     let size = ui.Size { w: 960.0, h: 540.0 }
     let alpha = m.fill_opacity * m.opacity
@@ -551,6 +551,7 @@ pub fn Mobject.draw(move m: Mobject, mut v: ui.View<bloodshot.PreviewMsg>, key: 
         let tris = fill_triangles(m)
         for n in 0..(tris.len() + CANVAS_TRIS - 1) / CANVAS_TRIS {
             v.canvas("$key.f$n", size, { mut c, _ =>
+                if clip.w > 0.0 { c.set_clip(clip) }
                 for i in n * CANVAS_TRIS..std.num.min<u64>((n + 1) * CANVAS_TRIS, tris.len()) {
                     c.tri_solid(tris[i].a, tris[i].b, tris[i].c, ink, tris[i].flags)
                 }
@@ -574,6 +575,7 @@ pub fn Mobject.draw(move m: Mobject, mut v: ui.View<bloodshot.PreviewMsg>, key: 
     for n in 0..starts.len() {
         let end = if n + 1 < starts.len() { starts[n + 1] } else { count }
         v.canvas("$key.s$n", size, { mut c, _ =>
+            if clip.w > 0.0 { c.set_clip(clip) }
             for i in starts[n]..end {
                 let b = m.path.segments[i].curve
                 if straight(b.p0, b.c1, b.c2, b.p1) { c.line(b.p0, b.p1, pen) }

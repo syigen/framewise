@@ -101,15 +101,22 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Changing values | `Tracker.new(v).to(v2, start, dur)`, `Mobject.traced(f, from, to)`, `integrate(rate, from, to)` | `compose` |
 | Manim coordinates | `mp(x, y)`, `UNIT`, `Camera` | `stage` |
 | 3D without an engine | `Scene3`, `Orbit`, `p3` | `three` |
+| Solids | `Polyhedron.cube()`, ..., `.hull(points)`, then `Scene3.polyhedron` | `polyhedron` |
+| Graphs of vertices and edges | `Graph.new(n, edges, directed)`, `.circular`, `.spring`, `.tree`, `.partite`, `.between`, `.draw` | `network` |
+| Magnifying part of the picture | `Zoom { at, w, h, to, zoom }`, then `.draw(mut v, key, group, p)` | `zoom` |
+| Vectors and matrices on a plane | `Plane`, `Linear`, `LinearScene` | `vectors` |
+| Probability as areas | `SampleSpace.new`, `.divide_vertically`, `.area`, `.braced` | `probability` |
 | Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
 | Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `theme` |
 
-Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, and `compose_groups`, `compose_tracker`, `manim_*`.
+Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*` and `manim_*`.
 
 ## Rules and limits
 
 - No wall clock, randomness or state carried between frames.
 - The stage is 960×540 points, y down (`Axes` flips it so maths y is up). Output is 1080p60.
+- Call `fade_begin` only while something is fading if other text is drawn outside the layer: a
+  layer held at opacity 1 can dim that text. `./anim check` does not report it.
 - Every `key` passed to a drawing call must be unique within a frame.
 - One `Sketch` holds 384 strokes and drops the rest; a plotted curve uses 120. Use a second sketch
   with its own `strokes` key when you need more.

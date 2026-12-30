@@ -44,6 +44,8 @@ priv struct Face3 {
     ink: ui.Color
     edge: ui.Color
     width: f32
+    /// Which edges are outlined: 1 is ab, 2 bc, 4 cd and 8 da.
+    sides: u8
 }
 
 @derive(Copy)
@@ -68,7 +70,7 @@ pub fn Scene3.line(mut s: Scene3, o: Orbit, a: P3, b: P3, ink: ui.Color, width: 
         let from = o.project(p3(lerp(a.x, b.x, u), lerp(a.y, b.y, u), lerp(a.z, b.z, u)))
         let to = o.project(p3(lerp(a.x, b.x, w), lerp(a.y, b.y, w), lerp(a.z, b.z, w)))
         s.faces.push(Face3 {
-            a: from.0, b: to.0, c: to.0, d: from.0, near: (from.1 + to.1) / 2.0, ink: ink, edge: ink, width: width
+            a: from.0, b: to.0, c: to.0, d: from.0, near: (from.1 + to.1) / 2.0, ink: ink, edge: ink, width: width, sides: 1u8
         })
     }
 }
@@ -120,9 +122,37 @@ pub fn Scene3.surface(
             let d = o.project(t)
             s.faces.push(Face3 {
                 a: a.0, b: b.0, c: c.0, d: d.0, near: (a.1 + b.1 + c.1 + d.1) / 4.0
-                ink: bloodshot.with_alpha(ink, opacity), edge: edge, width: width
+                ink: bloodshot.with_alpha(ink, opacity), edge: edge, width: width, sides: 9u8
             })
         }
+    }
+}
+
+/// One flat face with any number of corners, outlined round its rim. It is sorted as a whole, by
+/// the middle of its corners, and must be convex.
+pub fn Scene3.polygon(mut s: Scene3, o: Orbit, corners: [P3], ink: ui.Color, edge: ui.Color = INK, width: f32 = 2.0) {
+    if corners.len < 3 { return }
+    let flat: Vec<ui.canvas.Pt> = []
+    let near: f32 = 0.0
+    for i in 0..corners.len {
+        let q = o.project(corners[i])
+        flat.push(q.0)
+        near += q.1 / corners.len.to_f32()
+    }
+    let n = flat.len()
+    // A fan of quads from the first corner; the last one is a triangle when a corner is left over.
+    let i: u64 = 1
+    while i + 1 < n {
+        let last = std.num.min<u64>(i + 2, n - 1)
+        let sides: u8 = 2u8
+        if i == 1 { sides = sides | 1u8 }
+        if last > i + 1 { sides = sides | 4u8 }
+        if last == n - 1 { sides = sides | 8u8 }
+        s.faces.push(Face3 {
+            a: flat[0], b: flat[i], c: flat[i + 1], d: flat[last], near: near, ink: ink, edge: edge
+            width: width, sides: sides
+        })
+        i += 2
     }
 }
 
@@ -175,8 +205,10 @@ pub fn Scene3.draw(move s: Scene3, mut v: ui.View<bloodshot.PreviewMsg>, key: st
         out.push(Painted { a: f.a, b: f.b, c: f.c, ink: f.ink })
         out.push(Painted { a: f.a, b: f.c, c: f.d, ink: f.ink })
         if f.width > 0.0 {
-            add_edge(mut out, f.a, f.b, f.edge, f.width)
-            add_edge(mut out, f.a, f.d, f.edge, f.width)
+            if f.sides & 1u8 != 0u8 { add_edge(mut out, f.a, f.b, f.edge, f.width) }
+            if f.sides & 2u8 != 0u8 { add_edge(mut out, f.b, f.c, f.edge, f.width) }
+            if f.sides & 4u8 != 0u8 { add_edge(mut out, f.c, f.d, f.edge, f.width) }
+            if f.sides & 8u8 != 0u8 { add_edge(mut out, f.a, f.d, f.edge, f.width) }
         }
     }
     let size = ui.Size { w: 960.0, h: 540.0 }

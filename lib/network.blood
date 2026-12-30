@@ -1,0 +1,285 @@
+/// Manim's Graph and DiGraph: vertices, edges and the layouts that place them. Vertices are
+/// numbered from 0. Every layout returns a new graph, so `between` animates one into another.
+namespace bloodshot.edu
+
+priv const NET_PI: f32 = 3.1415927
+
+@derive(Copy)
+pub struct Edge {
+    pub a: u64
+    pub b: u64
+}
+
+pub fn edge(a: u64, b: u64) -> Edge { Edge { a, b } }
+
+pub struct Graph {
+    pub at: Vec<ui.canvas.Pt>
+    pub edges: Vec<Edge>
+    pub directed: bool
+}
+
+/// `n` vertices on a circle in the middle of the stage, joined by `edges`. `directed` is DiGraph.
+pub fn Graph.new(n: u64, edges: [Edge], directed: bool = false) -> Graph {
+    let at: Vec<ui.canvas.Pt> = []
+    for _ in 0..n { at.push(pt(480.0, 270.0)) }
+    let kept: Vec<Edge> = []
+    for i in 0..edges.len {
+        if edges[i].a < n && edges[i].b < n { kept.push(edges[i]) }
+    }
+    let g = Graph { at: move at, edges: move kept, directed }
+    g.circular(pt(480.0, 270.0), 180.0)
+}
+
+pub fn Graph.len(g: Graph) -> u64 { g.at.len() }
+
+/// The same edges with the vertices at `to`: Manim's manual layout.
+pub fn Graph.placed(g: Graph, to: [ui.canvas.Pt]) -> Graph {
+    let at: Vec<ui.canvas.Pt> = []
+    for i in 0..g.len() { at.push(if i < to.len { to[i] } else { g.at[i] }) }
+    let edges: Vec<Edge> = []
+    for i in 0..g.edges.len() { edges.push(g.edges[i]) }
+    Graph { at: move at, edges: move edges, directed: g.directed }
+}
+
+/// Evenly round a circle, vertex 0 at the top, going clockwise.
+pub fn Graph.circular(g: Graph, c: ui.canvas.Pt, radius: f32) -> Graph {
+    let to: Vec<ui.canvas.Pt> = []
+    for i in 0..g.len() {
+        to.push(polar(c, radius, NET_PI / 2.0 - 2.0 * NET_PI * i.to_f32() / g.len().to_f32()))
+    }
+    g.placed(to.view_of())
+}
+
+/// Manim's spring layout (Fruchterman and Reingold), stretched to fill a `w` by `h` box. It starts
+/// from the circle and has no random step, so it is the same on every frame.
+pub fn Graph.spring(g: Graph, c: ui.canvas.Pt, w: f32, h: f32, rounds: u64 = 200) -> Graph {
+    let n = g.len()
+    let xs: Vec<f32> = []
+    let ys: Vec<f32> = []
+    for i in 0..n {
+        let a = 2.0 * NET_PI * i.to_f32() / n.to_f32()
+        // A little unevenness breaks symmetries that would hold two vertices together.
+        xs.push(std.f32.cos(a) * (1.0 + 0.03 * i.to_f32()))
+        ys.push(std.f32.sin(a) * (1.0 + 0.02 * i.to_f32()))
+    }
+    let rest = 2.0 / std.f32.sqrt(std.num.max<u64>(n, 1).to_f32())
+    for round in 0..rounds {
+        let dx: Vec<f32> = []
+        let dy: Vec<f32> = []
+        for i in 0..n {
+            let fx: f32 = 0.0
+            let fy: f32 = 0.0
+            for j in 0..n {
+                if i == j { continue }
+                let x = xs[i] - xs[j]
+                let y = ys[i] - ys[j]
+                let d2 = std.f32.max(x * x + y * y, 0.0001)
+                fx += x * rest * rest / d2
+                fy += y * rest * rest / d2
+            }
+            dx.push(fx)
+            dy.push(fy)
+        }
+        for k in 0..g.edges.len() {
+            let e = g.edges[k]
+            let x = xs[e.a] - xs[e.b]
+            let y = ys[e.a] - ys[e.b]
+            let d = std.f32.sqrt(x * x + y * y)
+            dx[e.a] = dx[e.a] - x * d / rest
+            dy[e.a] = dy[e.a] - y * d / rest
+            dx[e.b] = dx[e.b] + x * d / rest
+            dy[e.b] = dy[e.b] + y * d / rest
+        }
+        let heat = 0.2 * (1.0 - round.to_f32() / rounds.to_f32())
+        for i in 0..n {
+            let len = std.f32.sqrt(dx[i] * dx[i] + dy[i] * dy[i])
+            if len < 0.0001 { continue }
+            let step = std.f32.min(len, heat) / len
+            xs[i] = xs[i] + dx[i] * step
+            ys[i] = ys[i] + dy[i] * step
+        }
+    }
+    let lo_x = std.f32.MAX
+    let lo_y = std.f32.MAX
+    let hi_x = -std.f32.MAX
+    let hi_y = -std.f32.MAX
+    for i in 0..n {
+        lo_x = std.f32.min(lo_x, xs[i])
+        lo_y = std.f32.min(lo_y, ys[i])
+        hi_x = std.f32.max(hi_x, xs[i])
+        hi_y = std.f32.max(hi_y, ys[i])
+    }
+    let to: Vec<ui.canvas.Pt> = []
+    for i in 0..n {
+        let u = if hi_x - lo_x > 0.001 { (xs[i] - lo_x) / (hi_x - lo_x) } else { 0.5 }
+        let v = if hi_y - lo_y > 0.001 { (ys[i] - lo_y) / (hi_y - lo_y) } else { 0.5 }
+        to.push(pt(c.x + (u - 0.5) * w, c.y + (v - 0.5) * h))
+    }
+    g.placed(to.view_of())
+}
+
+/// How many edges each vertex is from `root`, whichever way they point. A vertex that cannot be
+/// reached gets `len()`.
+pub fn Graph.depths(g: Graph, root: u64) -> Vec<u64> {
+    let n = g.len()
+    let depth: Vec<u64> = []
+    for i in 0..n { depth.push(if i == root { 0 } else { n }) }
+    for d in 0..n {
+        for k in 0..g.edges.len() {
+            let e = g.edges[k]
+            if depth[e.a] == d && depth[e.b] > d + 1 { depth[e.b] = d + 1 }
+            if depth[e.b] == d && depth[e.a] > d + 1 { depth[e.a] = d + 1 }
+        }
+    }
+    depth
+}
+
+/// Each vertex's parent in the breadth-first tree from `root`; the root is its own.
+priv fn parents(g: Graph, depth: [u64]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..g.len() {
+        let up = i
+        for k in 0..g.edges.len() {
+            let e = g.edges[k]
+            let other = if e.a == i { e.b } else if e.b == i { e.a } else { continue }
+            if depth[other] + 1 == depth[i] && (up == i || other < up) { up = other }
+        }
+        out.push(up)
+    }
+    out
+}
+
+/// The x of `node`, in leaf widths: leaves take the next seat, and a parent sits over the middle
+/// of its children.
+priv fn seat(node: u64, parent: [u64], mut x: Vec<f32>, mut next: Vec<f32>) {
+    let first: f32 = -1.0
+    let last: f32 = 0.0
+    for i in 0..parent.len {
+        if parent[i] != node || i == node { continue }
+        seat(i, parent, mut x, mut next)
+        if first < 0.0 { first = x[i] }
+        last = x[i]
+    }
+    if first < 0.0 {
+        x[node] = next[0]
+        next[0] = next[0] + 1.0
+    } else {
+        x[node] = (first + last) / 2.0
+    }
+}
+
+/// Manim's tree layout: `root` at the top and each step away from it a row lower.
+pub fn Graph.tree(g: Graph, root: u64, c: ui.canvas.Pt, w: f32, h: f32) -> Graph {
+    let n = g.len()
+    if root >= n { return g.placed([]) }
+    let depth = g.depths(root)
+    let parent = parents(g, depth.view_of())
+    let x: Vec<f32> = []
+    for _ in 0..n { x.push(0.0) }
+    let next: Vec<f32> = [0.0]
+    seat(root, parent.view_of(), mut x, mut next)
+    // Vertices out of reach line up after the tree.
+    for i in 0..n {
+        if i != root && parent[i] == i { seat(i, parent.view_of(), mut x, mut next) }
+    }
+    let rows: u64 = 0
+    for i in 0..n { if depth[i] < n { rows = std.num.max<u64>(rows, depth[i]) } }
+    let to: Vec<ui.canvas.Pt> = []
+    for i in 0..n {
+        let u = if next[0] > 1.0 { x[i] / (next[0] - 1.0) - 0.5 } else { 0.0 }
+        let row = std.num.min<u64>(depth[i], rows)
+        let v = if rows > 0 { row.to_f32() / rows.to_f32() - 0.5 } else { 0.0 }
+        to.push(pt(c.x + u * w, c.y + v * h))
+    }
+    g.placed(to.view_of())
+}
+
+/// Manim's partite layout: a column for each part. `part[i]` names the column of vertex `i`.
+pub fn Graph.partite(g: Graph, part: [u64], c: ui.canvas.Pt, w: f32, h: f32) -> Graph {
+    let n = std.num.min<u64>(g.len(), part.len)
+    let columns: u64 = 0
+    for i in 0..n { columns = std.num.max<u64>(columns, part[i] + 1) }
+    let to: Vec<ui.canvas.Pt> = []
+    for i in 0..n {
+        let size: u64 = 0
+        let above: u64 = 0
+        for j in 0..n {
+            if part[j] != part[i] { continue }
+            size += 1
+            if j < i { above += 1 }
+        }
+        let u = if columns > 1 { part[i].to_f32() / (columns - 1).to_f32() - 0.5 } else { 0.0 }
+        let v = (above.to_f32() + 0.5) / size.to_f32() - 0.5
+        to.push(pt(c.x + u * w, c.y + v * h))
+    }
+    g.placed(to.view_of())
+}
+
+/// Manim's change_layout: every vertex `p` of the way to its place in `to`.
+pub fn Graph.between(g: Graph, to: Graph, p: f32) -> Graph {
+    let at: Vec<ui.canvas.Pt> = []
+    for i in 0..g.len() {
+        let b = if i < to.len() { to.at[i] } else { g.at[i] }
+        at.push(pt(lerp(g.at[i].x, b.x, p), lerp(g.at[i].y, b.y, p)))
+    }
+    g.placed(at.view_of())
+}
+
+priv fn Graph.both_ways(g: Graph, e: Edge) -> bool {
+    for k in 0..g.edges.len() {
+        if g.edges[k].a == e.b && g.edges[k].b == e.a { return true }
+    }
+    false
+}
+
+/// Edge `k` as an open line, stopping at the rims of its vertices. In a DiGraph, a pair of edges
+/// running opposite ways is set apart. An edge from a vertex to itself is not drawn.
+pub fn Graph.edge_line(g: Graph, k: u64, radius: f32 = 18.0) -> Mobject {
+    let e = g.edges[k]
+    let a = g.at[e.a]
+    let b = g.at[e.b]
+    let d = ui.canvas.Pt.dist(a, b)
+    if d <= radius * 2.0 { return Mobject.of(bloodshot.ShapePath.new()) }
+    let ux = (b.x - a.x) / d
+    let uy = (b.y - a.y) / d
+    let aside: f32 = if g.directed && g.both_ways(e) { radius * 0.45 } else { 0.0 }
+    let along = std.f32.sqrt(radius * radius - aside * aside)
+    Mobject.line(
+        pt(a.x + ux * along - uy * aside, a.y + uy * along + ux * aside),
+        pt(b.x - ux * along - uy * aside, b.y - uy * along + ux * aside))
+}
+
+/// Edge `k` traced by `p`, with a tip on its end in a DiGraph.
+pub fn Graph.edge_shape(g: Graph, k: u64, p: f32, ink: ui.Color = AXIS, width: f32 = 3.0, radius: f32 = 18.0) -> VGroup {
+    let out = VGroup.new()
+    if p <= 0.0 { return out }
+    let line = g.edge_line(k, radius).stroked(ink, width)
+    if line.path.segments.len() == 0 { return out }
+    if g.directed { return line.create(p).tipped(.TriangleFilled, 16.0) }
+    out.push(line.create(p))
+    out
+}
+
+pub fn Graph.vertex(g: Graph, i: u64, radius: f32 = 18.0, ink: ui.Color = BLUE) -> Mobject {
+    Mobject.circle(g.at[i], radius).stroked(ink, 3.0).filled(BG, 1.0)
+}
+
+/// Edges are traced as `p` goes from 0 to 0.7 and vertices grow as it goes from 0 to 0.5, each
+/// with its number when `numbered`.
+pub fn Graph.draw(
+    g: Graph, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, p: f32 = 1.0,
+    numbered: bool = true, radius: f32 = 18.0, ink: ui.Color = BLUE, alpha: f32 = 1.0,
+) {
+    if p <= 0.0 || alpha <= 0.0 { return }
+    let m = g.edges.len()
+    for k in 0..m {
+        g.edge_shape(k, lagged(p * 1.4 - 0.4, k, m, 0.15), AXIS, 3.0, radius).faded(alpha).draw(mut v, "$key.e$k")
+    }
+    for i in 0..g.len() {
+        let q = lagged(p * 2.0, i, g.len(), 0.15)
+        g.vertex(i, radius, ink).grow(q).faded(alpha).draw(mut v, "$key.v$i")
+        if numbered {
+            text_at(mut v, mut stage, "$key.n$i", "$i", g.at[i], radius, INK, q * alpha, ui.FACE_SEMIBOLD, 1.0)
+        }
+    }
+}
