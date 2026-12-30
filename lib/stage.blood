@@ -1,0 +1,58 @@
+/// Manim's frame on the 960x540 stage (8 units tall, origin in the middle, y up), centred text,
+/// and a movable camera.
+namespace bloodshot.edu
+
+/// Stage points per Manim unit.
+pub const UNIT: f32 = 67.5
+
+/// The stage point for Manim's `(x, y)`.
+pub fn mp(x: f32, y: f32) -> ui.canvas.Pt { pt(480.0 + x * UNIT, 270.0 - y * UNIT) }
+
+/// Manim's Dot at Manim coordinates.
+pub fn Mobject.dot(x: f32, y: f32, ink: ui.Color = INK) -> Mobject { Mobject.point(mp(x, y), 5.4).colored(ink) }
+
+/// Manim's Arrow: a shaft with a solid tip at `b`.
+pub fn Mobject.vector(a: ui.canvas.Pt, b: ui.canvas.Pt, ink: ui.Color = INK, size: f32 = 20.0) -> Mobject {
+    let angle = std.f32.atan2(a.y - b.y, b.x - a.x)
+    let base = polar(b, size, angle + 3.1415927)
+    let side = size * 0.45
+    let corners: [ui.canvas.Pt; 3] = [b, polar(base, side, angle + 1.5707964), polar(base, side, angle - 1.5707964)]
+    let tip = Mobject.polygon(corners)
+    Mobject.line(a, base).add(tip).stroked(ink, 4.0).filled(ink, 1.0)
+}
+
+/// One line of text centred on `c`. `alpha` 0..1 fades it. Pass `loose: 1.0` for text that moves,
+/// so that it is not snapped to whole pixels.
+pub fn text_at(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, c: ui.canvas.Pt,
+    size: f32, ink: ui.Color = INK, alpha: f32 = 1.0, face: u8 = ui.FACE_REGULAR,
+    loose: f32 = 0.0,
+) {
+    if alpha <= 0.01 { return }
+    let w = bloodshot.text_w(text, size, face)
+    bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec {
+        x: c.x - w / 2.0, y: c.y - bloodshot.line_height(size) / 2.0, size_pt: size, face: face, loose: loose
+        ink: bloodshot.with_alpha(ink, std.f32.min(alpha, 1.0))
+    })
+}
+
+/// What the camera looks at, and how much it magnifies.
+@derive(Copy)
+pub struct Camera {
+    pub at: ui.canvas.Pt
+    pub zoom: f32 = 1.0
+}
+
+pub fn Camera.home() -> Camera { Camera { at: pt(480.0, 270.0) } }
+
+/// Where a stage point lands on screen.
+pub fn Camera.project(c: Camera, q: ui.canvas.Pt) -> ui.canvas.Pt {
+    pt(480.0 + (q.x - c.at.x) * c.zoom, 270.0 + (q.y - c.at.y) * c.zoom)
+}
+
+/// The mobject as `c` sees it.
+pub fn Mobject.seen(m: Mobject, c: Camera) -> Mobject {
+    let out = m.map({ q => c.project(q) })
+    out.width = m.width * c.zoom
+    out
+}

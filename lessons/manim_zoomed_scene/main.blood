@@ -1,0 +1,101 @@
+/// Moving Zoomed Scene Around. Ported from the `MovingZoomedSceneAround` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_zoomed_scene
+
+/// The 4 by 2 array [[0, 100, 30, 200], [255, 0, 5, 33]], blended between pixel centres.
+priv fn pixel(x: f32, y: f32) -> ui.Color {
+    let top: [f32; 4] = [0.0, 100.0, 30.0, 200.0]
+    let low: [f32; 4] = [255.0, 0.0, 5.0, 33.0]
+    let u = std.f32.min(std.f32.max((x + 7.0) / 3.5 - 0.5, 0.0), 3.0)
+    let i = std.num.min<u64>(std.f32.floor(u).to_u64(), 2)
+    let fu = u - i.to_f32()
+    let fv = std.f32.min(std.f32.max((1.75 - y) / 3.5, 0.0), 1.0)
+    let a = bloodshot.edu.lerp(top[i], top[i + 1], fu)
+    let b = bloodshot.edu.lerp(low[i], low[i + 1], fu)
+    let level = bloodshot.edu.lerp(a, b, fv).to_u8()
+    ui.Color.srgb(level, level, level, 1.0)
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            // The image is 14 by 7 units, sampled on a fine grid.
+            for i in 0..28u64 {
+                for j in 0..14u64 {
+                    let x = i.to_f32() * 0.5 - 6.75
+                    let y = 3.25 - j.to_f32() * 0.5
+                    bloodshot.edu.Mobject.rectangle(bloodshot.edu.mp(x, y), 0.5 * bloodshot.edu.UNIT + 0.4, 0.5 * bloodshot.edu.UNIT + 0.4)
+                        .stroked(bloodshot.edu.INK, 0.0).filled(pixel(x, y)).draw(mut v, "img${i * 14 + j}")
+                }
+            }
+            bloodshot.edu.Mobject.dot(-2.0, 2.0).draw(mut v, "dot")
+
+            let squash = bloodshot.edu.run(t, 3.0, 1.0)
+            let fw = 1.8 * bloodshot.edu.lerp(1.0, 0.5, squash)
+            let fh = 0.3 * bloodshot.edu.lerp(1.0, 1.5, squash)
+            let drop = 2.5 * bloodshot.edu.run(t, 7.0, 1.0)
+            let fx: f32 = -2.0
+            let fy = 2.0 - drop
+            let frame = bloodshot.edu.Mobject.rectangle(bloodshot.edu.mp(fx, fy), fw * bloodshot.edu.UNIT, fh * bloodshot.edu.UNIT).stroked(bloodshot.edu.PURPLE, 3.0)
+
+            // The display pops out of the frame, and folds back into it at the end.
+            let out = bloodshot.edu.run(t, 1.0, 1.0) * (1.0 - bloodshot.edu.run(t, 9.0, 1.0))
+            let grow = bloodshot.edu.lerp(1.0, 2.0, bloodshot.edu.run(t, 5.0, 1.0))
+            let dw = bloodshot.edu.lerp(fw, 6.0 * bloodshot.edu.lerp(1.0, 0.5, squash) * grow, out)
+            let dh = bloodshot.edu.lerp(fh, bloodshot.edu.lerp(1.0, 1.5, squash) * grow, out)
+            let cx = bloodshot.edu.lerp(fx, 3.6, out)
+            let cy = bloodshot.edu.lerp(fy, 1.6, out)
+            let gone = bloodshot.edu.run(t, 10.0, 1.0)
+            if t >= 1.0 && gone < 1.0 {
+                let nx: u64 = 24
+                let ny: u64 = 8
+                for i in 0..nx {
+                    for j in 0..ny {
+                        let u = (i.to_f32() + 0.5) / nx.to_f32() - 0.5
+                        let w = (j.to_f32() + 0.5) / ny.to_f32() - 0.5
+                        bloodshot.edu.Mobject.rectangle(bloodshot.edu.mp(cx + u * dw, cy - w * dh), dw * bloodshot.edu.UNIT / nx.to_f32() + 0.4, dh * bloodshot.edu.UNIT / ny.to_f32() + 0.4)
+                            .stroked(bloodshot.edu.INK, 0.0).filled(pixel(fx + u * fw, fy - w * fh)).faded(1.0 - gone).draw(mut v, "zoom${i * ny + j}")
+                    }
+                }
+                // The dot, magnified, while the frame still holds it.
+                let dot_u = (-2.0 - fx) / fw
+                let dot_w = (2.0 - fy) / fh
+                if std.f32.abs(dot_w) < 0.5 {
+                    bloodshot.edu.Mobject.point(bloodshot.edu.mp(cx + dot_u * dw, cy + dot_w * dh), 5.4 * std.f32.min(dw / fw, 4.0)).faded(1.0 - gone).draw(mut v, "zdot")
+                }
+                bloodshot.edu.Mobject.rectangle(bloodshot.edu.mp(cx, cy), dw * bloodshot.edu.UNIT, dh * bloodshot.edu.UNIT).stroked(bloodshot.edu.RED, 6.0).create(1.0 - gone).draw(mut v, "display")
+            }
+            frame.create(bloodshot.edu.run(t, 0.0, 1.0)).faded(1.0 - gone).draw(mut v, "frame")
+
+            let labels = bloodshot.edu.run(t, 0.0, 1.0) * (1.0 - bloodshot.edu.run(t, 3.0, 1.0))
+            // Backing plates keep the labels readable over the bright parts of the image.
+            bloodshot.edu.Mobject.rectangle(bloodshot.edu.mp(-2.0, 1.4), 170.0, 62.0, 8.0)
+                .stroked(bloodshot.edu.BG, 0.0).filled(bloodshot.edu.BG).faded(labels).draw(mut v, "fplate")
+            bloodshot.edu.text_at(mut v, mut stage, "ft", "Frame", bloodshot.edu.mp(-2.0, 1.4), 44.0, bloodshot.edu.PURPLE, labels)
+            let zoomed = bloodshot.edu.run(t, 2.0, 1.0) * (1.0 - bloodshot.edu.run(t, 3.0, 1.0))
+            bloodshot.edu.Mobject.rectangle(bloodshot.edu.mp(3.6, 0.6), 350.0, 62.0, 8.0)
+                .stroked(bloodshot.edu.BG, 0.0).filled(bloodshot.edu.BG).faded(zoomed).draw(mut v, "zplate")
+            bloodshot.edu.text_at(mut v, mut stage, "zt", "Zoomed camera", bloodshot.edu.mp(3.6, 0.6), 44.0, bloodshot.edu.RED, zoomed)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Moving Zoomed Scene Around", 12, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

@@ -1,0 +1,37 @@
+/// Gradient Image From Array. Ported from the `GradientImageFromArray` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_gradient_image
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            // The array's columns run from black to white; the image is 256 points square.
+            for i in 0..128u64 {
+                let level = (i * 2).to_u8()
+                bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt(353.0 + i.to_f32() * 2.0, 270.0), 2.3, 256.0)
+                    .stroked(bloodshot.edu.INK, 0.0).filled(ui.Color.srgb(level, level, level, 1.0)).draw(mut v, "c$i")
+            }
+            bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt(480.0, 270.0), 268.0, 268.0).stroked(bloodshot.edu.GREEN, 4.0).draw(mut v, "frame")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Gradient Image From Array", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

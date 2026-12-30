@@ -1,0 +1,54 @@
+/// Manim CE Logo. Ported from the `ManimCELogo` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_logo
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let paper = ui.Color.srgb(236u8, 230u8, 226u8, 1.0)
+            let black = ui.Color.srgb(52u8, 52u8, 52u8, 1.0)
+            let _ = bloodshot.draw_panel(mut v, "paper", ui.Rect.new(0.0, 0.0, 960.0, 540.0), bloodshot.PanelSpec { fill: paper })
+            // The group is moved to the middle, as `logo.move_to(ORIGIN)` does.
+            let dx: f32 = 0.67
+            let dy: f32 = -0.65
+            bloodshot.edu.Mobject.triangle(bloodshot.edu.mp(1.0 + dx, dy), bloodshot.edu.UNIT).stroked(ui.Color.srgb(224u8, 122u8, 95u8, 1.0), 2.0)
+                .filled(ui.Color.srgb(224u8, 122u8, 95u8, 1.0)).draw(mut v, "tri")
+            bloodshot.edu.Mobject.square(bloodshot.edu.mp(dx, 1.0 + dy), 2.0 * bloodshot.edu.UNIT).stroked(ui.Color.srgb(82u8, 88u8, 147u8, 1.0), 2.0)
+                .filled(ui.Color.srgb(82u8, 88u8, 147u8, 1.0)).draw(mut v, "sq")
+            bloodshot.edu.Mobject.circle(bloodshot.edu.mp(-1.0 + dx, dy), bloodshot.edu.UNIT).stroked(ui.Color.srgb(135u8, 194u8, 165u8, 1.0), 2.0)
+                .filled(ui.Color.srgb(135u8, 194u8, 165u8, 1.0)).draw(mut v, "circle")
+            // A blackboard-bold M as outlines.
+            let ox = -2.25 + dx
+            let oy = 1.5 + dy
+            let m: [ui.canvas.Pt; 11] = [
+                bloodshot.edu.mp(ox - 0.95, oy - 0.8), bloodshot.edu.mp(ox - 0.95, oy + 0.8), bloodshot.edu.mp(ox - 0.5, oy + 0.8), bloodshot.edu.mp(ox, oy - 0.05),
+                bloodshot.edu.mp(ox + 0.5, oy + 0.8), bloodshot.edu.mp(ox + 0.95, oy + 0.8), bloodshot.edu.mp(ox + 0.95, oy - 0.8), bloodshot.edu.mp(ox + 0.6, oy - 0.8),
+                bloodshot.edu.mp(ox + 0.6, oy + 0.3), bloodshot.edu.mp(ox, oy - 0.65), bloodshot.edu.mp(ox - 0.6, oy + 0.3),
+            ]
+            let legs: [ui.canvas.Pt; 3] = [bloodshot.edu.mp(ox - 0.6, oy + 0.3), bloodshot.edu.mp(ox - 0.6, oy - 0.8), bloodshot.edu.mp(ox - 0.95, oy - 0.8)]
+            bloodshot.edu.Mobject.polygon(m).stroked(black, 1.0).filled(black).draw(mut v, "m")
+            bloodshot.edu.Mobject.polygon(legs).stroked(black, 1.0).filled(black).draw(mut v, "leg")
+            bloodshot.edu.Mobject.line(bloodshot.edu.mp(ox - 0.775, oy - 0.68), bloodshot.edu.mp(ox - 0.775, oy + 0.62)).stroked(paper, 5.0).draw(mut v, "slit")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Manim CE Logo", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

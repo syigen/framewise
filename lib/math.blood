@@ -1,0 +1,61 @@
+/// A little of Manim's MathTex without LaTeX: a row of Unicode pieces, fractions and big operators.
+namespace bloodshot.edu
+
+/// One piece of a formula. `under` alone makes a fraction `text` over `under`; with `limits` the
+/// piece is an operator such as ∑ carrying `over` and `under`.
+pub struct Piece {
+    pub text: str
+    pub under: str = ""
+    pub over: str = ""
+    pub limits: bool = false
+}
+
+pub fn Piece.of(text: str) -> Piece { Piece { text: text.clone() } }
+
+pub fn Piece.frac(top: str, bottom: str) -> Piece { Piece { text: top.clone(), under: bottom.clone() } }
+
+pub fn Piece.operator(symbol: str, under: str, over: str) -> Piece {
+    Piece { text: symbol.clone(), under: under.clone(), over: over.clone(), limits: true }
+}
+
+pub fn Piece.width(p: Piece, size: f32) -> f32 {
+    let main = bloodshot.text_w(p.text, if p.limits { size * 1.6 } else { size }, ui.FACE_REGULAR)
+    let under = bloodshot.text_w(p.under, if p.limits { size * 0.55 } else { size }, ui.FACE_REGULAR)
+    std.f32.max(main, under) + size * 0.25
+}
+
+/// The left edge of piece `n` when the row is centred on `x`.
+pub fn formula_left(pieces: [Piece], n: u64, x: f32, size: f32) -> f32 {
+    let total: f32 = 0.0
+    let before: f32 = 0.0
+    for i in 0..pieces.len {
+        let w = pieces[i].width(size)
+        total += w
+        if i < n { before += w }
+    }
+    x - total / 2.0 + before
+}
+
+/// Draw the row centred on `c`. `alpha` 0..1 fades it.
+pub fn formula(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, pieces: [Piece],
+    c: ui.canvas.Pt, size: f32, ink: ui.Color = INK, alpha: f32 = 1.0, loose: f32 = 0.0,
+) {
+    if alpha <= 0.01 { return }
+    for i in 0..pieces.len {
+        let w = pieces[i].width(size)
+        let x = formula_left(pieces, i, c.x, size) + w / 2.0
+        if pieces[i].limits {
+            text_at(mut v, mut stage, "$key.p$i", pieces[i].text, pt(x, c.y), size * 1.6, ink, alpha, ui.FACE_REGULAR, loose)
+            text_at(mut v, mut stage, "$key.o$i", pieces[i].over, pt(x, c.y - size * 1.25), size * 0.55, ink, alpha, ui.FACE_REGULAR, loose)
+            text_at(mut v, mut stage, "$key.u$i", pieces[i].under, pt(x, c.y + size * 1.25), size * 0.55, ink, alpha, ui.FACE_REGULAR, loose)
+        } else if pieces[i].under.is_empty() {
+            text_at(mut v, mut stage, "$key.p$i", pieces[i].text, pt(x, c.y), size, ink, alpha, ui.FACE_REGULAR, loose)
+        } else {
+            text_at(mut v, mut stage, "$key.p$i", pieces[i].text, pt(x, c.y - size * 0.72), size, ink, alpha, ui.FACE_REGULAR, loose)
+            text_at(mut v, mut stage, "$key.u$i", pieces[i].under, pt(x, c.y + size * 0.72), size, ink, alpha, ui.FACE_REGULAR, loose)
+            let half = (w - size * 0.25) / 2.0
+            Mobject.line(pt(x - half, c.y), pt(x + half, c.y)).stroked(ink, 2.0).faded(alpha).draw(mut v, "$key.r$i")
+        }
+    }
+}

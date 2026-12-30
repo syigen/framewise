@@ -1,0 +1,35 @@
+/// Moving Dots. Ported from the `MovingDots` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_moving_dots
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let x = 5.0 * bloodshot.edu.run(t, 0.0, 1.0)
+            let y = 4.0 * bloodshot.edu.run(t, 1.0, 1.0)
+            bloodshot.edu.Mobject.line(bloodshot.edu.mp(x, 0.0), bloodshot.edu.mp(0.58, y)).stroked(bloodshot.edu.RED, 4.0).draw(mut v, "line")
+            bloodshot.edu.Mobject.dot(x, 0.0, bloodshot.edu.BLUE).draw(mut v, "d1")
+            bloodshot.edu.Mobject.dot(0.58, y, bloodshot.edu.GREEN).draw(mut v, "d2")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Moving Dots", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

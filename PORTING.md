@@ -4,7 +4,7 @@ Source: https://github.com/ManimCommunity/manim (MIT). We reimplement its featur
 runs here. "Done" means written and drawn by at least one lesson; "written" means it compiles but no
 lesson has exercised it yet.
 
-## Done (stages 1 and 2)
+## Done
 
 | Manim | Here | Lesson |
 |---|---|---|
@@ -14,23 +14,28 @@ lesson has exercised it yet.
 | `NumberPlane`, `Axes`, `ParametricFunction`, `NumberLine` (ticks only), `BarChart`, `ArrowVectorField`, area, Riemann rectangles | `lib/graphing.blood` | integral, fields |
 | `Union`, `Intersection`, `Difference`, `Exclusion` | `Mobject.merge` | manim_booleans |
 | `Matrix` brackets | `lib/matrix.blood` | qubit |
+| Manim's coordinates and frame, `Dot`, filled arrow tip, centred `Text`, `MovingCameraScene` zoom and pan | `lib/stage.blood` | gallery |
+| `MathTex` fractions and sums, as Unicode (no LaTeX) | `lib/math.blood` | manim_frame_box, manim_opening |
+| `ThreeDScene` camera, `ThreeDAxes`, `Surface` with checkerboard and a light | `lib/three.blood` (painted far to near, no 3D engine) | manim_light_source, manim_surface_plot |
 
 Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellipse`, `Line`, `Dot`,
 `Polygon`, `Arc`, `DoubleArrow`, `DashedLine`, `Wiggle`, and `shift`, `move_to`, `next_to`, `stretch`,
 `rotate`, `map`.
 
-Examples ported from Manim's gallery, for side-by-side comparison: `lessons/manim_moving_point`,
-`manim_brace`, `manim_argmin`, `manim_polygon`, `manim_booleans`.
+All 27 examples in [Manim's gallery](https://docs.manim.community/en/stable/examples.html) are ported,
+one `lessons/manim_*` each, and rendered into `examples/`. Some are approximations: the zoomed view and
+the images are drawn as grids of rectangles, `ImageMobject` itself is not ported, and formulas are
+Unicode text.
 
 ## To do
 
 | Stage | Contents |
 |---|---|
-| 3. Text and math | `Text` transforms (Write, per letter), `DecimalNumber`, axis labels, `Code`, `Table`, `Matrix` objects, `Title`, `BulletedList`; LaTeX-like layout for `MathTex` (fractions, roots, integrals, sums) |
+| 3. Text and math | `Text` transforms (Write, per letter), `DecimalNumber`, automatic axis numbers, `Code`, `Table`, `Matrix` objects, `Title`, `BulletedList`; the rest of `MathTex` (roots, integrals, nested layout) |
 | 4. Composition | `VGroup` and `arrange`, `AnimationGroup`, `LaggedStart`, `Succession`, `ValueTracker` helpers, `TracedPath`, updaters as functions of `t` |
 | 5. Remaining geometry and effects | `Angle`, `RightAngle`, tips, labelled shapes, `Flash`, `Circumscribe`, `FocusOn`, `ShowPassingFlash`, `TransformMatchingShapes`, homotopies, full colour shades |
-| 6. Graphs and scenes | `Graph` and `DiGraph` layouts, `Polyhedron`, `MovingCameraScene`, `ZoomedScene`, `VectorScene`, `LinearTransformationScene`, sampling space and probability |
-| 7. 3D | `Surface`, `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus`, 3D axes, `ThreeDScene` camera moves (on `Geometry3D`) |
+| 6. Graphs and scenes | `Graph` and `DiGraph` layouts, `Polyhedron`, a reusable `ZoomedScene`, `VectorScene`, `LinearTransformationScene`, sampling space and probability |
+| 7. 3D | `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus`, numbered 3D axes, surfaces that cross cleanly |
 | 8. Assets and sound | `SVGMobject`, `ImageMobject`, `add_sound`, sections |
 
 Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by `./anim` and Bloodshot.
@@ -39,7 +44,7 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
 
 - There is no scene timeline. An animation is a method taking progress: `shape.create(run(t, 2.0, 1.0))`.
 - Coordinates are stage points (960x540, y down); `Axes.at` converts from maths units.
-- A frame holds 4096 triangles, shared by every fill. `./anim check` did not report fills dropped from a
-  full canvas during development, so look at stills of busy scenes.
+- A frame holds 4096 triangles, shared by every fill. A canvas holds 128 triangles and 256 strokes, and
+  `./anim check` does not report what a full one drops, so look at stills of busy scenes.
 - `morph` pairs contours in order and draws the in-between outline as 96 straight segments each.
 - Curve joints in thick outlines can show faint ticks.

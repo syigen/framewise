@@ -1,0 +1,52 @@
+/// Sine Curve Unit Circle. Ported from the `SineCurveUnitCircle` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_sine_unit_circle
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            bloodshot.edu.Mobject.line(bloodshot.edu.mp(-6.0, 0.0), bloodshot.edu.mp(6.0, 0.0)).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "x_axis")
+            bloodshot.edu.Mobject.line(bloodshot.edu.mp(-4.0, -2.0), bloodshot.edu.mp(-4.0, 2.0)).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "y_axis")
+            let labels: [str; 4] = ["π", "2π", "3π", "4π"]
+            for i in 0..4u64 { bloodshot.edu.text_at(mut v, mut stage, "l$i", labels[i], bloodshot.edu.mp(i.to_f32() * 2.0 - 1.0, -0.45), 30.0) }
+            let c = bloodshot.edu.mp(-4.0, 0.0)
+            bloodshot.edu.Mobject.circle(c, bloodshot.edu.UNIT).stroked(bloodshot.edu.RED, 4.0).draw(mut v, "circle")
+
+            // A quarter turn a second; the curve moves one unit in the same time.
+            let s = std.f32.min(t, 8.5)
+            let dot = bloodshot.edu.polar(c, bloodshot.edu.UNIT, 1.5707964 * s)
+            let tip = bloodshot.edu.pt(bloodshot.edu.mp(-3.0 + s, 0.0).x, dot.y)
+            let pts: Vec<ui.canvas.Pt> = []
+            let steps = std.f32.floor(s * 20.0).to_u64()
+            for i in 0..steps + 1 {
+                let u = i.to_f32() / 20.0
+                pts.push(bloodshot.edu.pt(bloodshot.edu.mp(-3.0 + u, 0.0).x, bloodshot.edu.polar(c, bloodshot.edu.UNIT, 1.5707964 * u).y))
+            }
+            pts.push(tip)
+            bloodshot.edu.Mobject.polygon(pts.view_of(), true).stroked(bloodshot.edu.GOLD, 4.0).draw(mut v, "curve")
+            bloodshot.edu.Mobject.line(c, dot).stroked(bloodshot.edu.BLUE, 4.0).draw(mut v, "radius")
+            bloodshot.edu.Mobject.line(dot, tip).stroked(bloodshot.edu.YELLOW, 2.0).draw(mut v, "across")
+            bloodshot.edu.Mobject.point(dot, 5.4).colored(bloodshot.edu.YELLOW).draw(mut v, "dot")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Sine Curve Unit Circle", 10, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

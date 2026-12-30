@@ -1,0 +1,39 @@
+/// 3D Light Source Position. Ported from the `ThreeDLightSourcePosition` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_light_source
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let o = bloodshot.edu.Orbit { phi: 75.0 * 0.017453293, theta: 30.0 * 0.017453293 }
+            let s = bloodshot.edu.Scene3.new()
+            s.axes(o)
+            let outer = ui.Color.srgb(230u8, 90u8, 76u8, 1.0)
+            let inner = ui.Color.srgb(207u8, 80u8, 68u8, 1.0)
+            // The light sits below, so the top of the sphere is in shadow.
+            s.surface(o, { u, w => bloodshot.edu.p3(1.5 * std.f32.cos(u) * std.f32.cos(w), 1.5 * std.f32.cos(u) * std.f32.sin(w), 1.5 * std.f32.sin(u)) },
+                (-1.5707964, 1.5707964), (0.0, 6.2831855), 15, 32, outer, inner, 1.0, bloodshot.edu.AXIS, 0.6, .Some(bloodshot.edu.p3(0.0, 0.0, -3.0)))
+            s.draw(mut v, "scene")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("3D Light Source Position", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

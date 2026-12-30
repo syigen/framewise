@@ -46,16 +46,22 @@ pub fn Axes.cross(a: Axes) -> Mobject {
     m.add(up).stroked(AXIS, 2.0)
 }
 
-/// A short mark every `step_x` and `step_y` along the bottom and left edges.
+/// A short mark every `step_x` and `step_y` along the axes, where `Axes.cross` draws them.
 pub fn Axes.number_ticks(a: Axes, step_x: f32, step_y: f32) -> Mobject {
+    let zero_x = std.f32.min(std.f32.max(0.0, a.x_min), a.x_max)
+    let zero_y = std.f32.min(std.f32.max(0.0, a.y_min), a.y_max)
     let p = bloodshot.ShapePath.new()
-    for i in 1..divisions(a.x_min, a.x_max, step_x) + 1 {
-        let q = a.at(a.x_min + i.to_f32() * step_x, a.y_min)
+    for i in 0..divisions(a.x_min, a.x_max, step_x) + 1 {
+        let x = a.x_min + i.to_f32() * step_x
+        if std.f32.abs(x - zero_x) < step_x * 0.5 { continue }
+        let q = a.at(x, zero_y)
         p.move_to(pt(q.x, q.y - 6.0))
         p.line_to(pt(q.x, q.y + 6.0))
     }
-    for i in 1..divisions(a.y_min, a.y_max, step_y) + 1 {
-        let q = a.at(a.x_min, a.y_min + i.to_f32() * step_y)
+    for i in 0..divisions(a.y_min, a.y_max, step_y) + 1 {
+        let y = a.y_min + i.to_f32() * step_y
+        if std.f32.abs(y - zero_y) < step_y * 0.5 { continue }
+        let q = a.at(zero_x, y)
         p.move_to(pt(q.x - 6.0, q.y))
         p.line_to(pt(q.x + 6.0, q.y))
     }

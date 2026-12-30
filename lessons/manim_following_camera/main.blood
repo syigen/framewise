@@ -1,0 +1,52 @@
+/// Following Graph Camera. Ported from the `FollowingGraphCamera` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_following_camera
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let a = bloodshot.edu.Axes { x: 75.0, y: 67.5, w: 810.0, h: 405.0, x_min: -1.0, x_max: 10.0, y_min: -1.0, y_max: 10.0 }
+            let end: f32 = 9.424778
+            let x = end * bloodshot.edu.linear(t, 1.0, 1.0)
+            let here = a.at(x, std.f32.sin(x))
+            let start = a.at(0.0, 0.0)
+            let finish = a.at(end, std.f32.sin(end))
+            let home = bloodshot.edu.Camera.home()
+            let cam = if t < 1.0 {
+                let p = bloodshot.edu.run(t, 0.0, 1.0)
+                bloodshot.edu.Camera { at: bloodshot.edu.pt(bloodshot.edu.lerp(home.at.x, start.x, p), bloodshot.edu.lerp(home.at.y, start.y, p)), zoom: 1.0 + p }
+            } else if t < 2.0 {
+                bloodshot.edu.Camera { at: here, zoom: 2.0 }
+            } else {
+                let p = bloodshot.edu.run(t, 2.0, 1.0)
+                bloodshot.edu.Camera { at: bloodshot.edu.pt(bloodshot.edu.lerp(finish.x, home.at.x, p), bloodshot.edu.lerp(finish.y, home.at.y, p)), zoom: 2.0 - p }
+            }
+            a.cross().seen(cam).draw(mut v, "axes")
+            a.number_ticks(1.0, 1.0).seen(cam).draw(mut v, "ticks")
+            a.graph({ s => std.f32.sin(s) }, 0.0, end).stroked(bloodshot.edu.BLUE, 4.0).seen(cam).draw(mut v, "graph")
+            bloodshot.edu.Mobject.point(start, 5.4).seen(cam).draw(mut v, "d1")
+            bloodshot.edu.Mobject.point(finish, 5.4).seen(cam).draw(mut v, "d2")
+            bloodshot.edu.Mobject.point(here, 5.4).colored(bloodshot.edu.ORANGE).seen(cam).draw(mut v, "moving")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Following Graph Camera", 4, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

@@ -1,0 +1,45 @@
+/// 3D Camera Rotation. Ported from the `ThreeDCameraRotation` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_camera_rotation
+
+priv fn ring(mut s: bloodshot.edu.Scene3, o: bloodshot.edu.Orbit) {
+    for i in 0..48u64 {
+        let a = 6.2831855 * i.to_f32() / 48.0
+        let b = 6.2831855 * (i + 1).to_f32() / 48.0
+        s.line(o, bloodshot.edu.p3(std.f32.cos(a), std.f32.sin(a), 0.0), bloodshot.edu.p3(std.f32.cos(b), std.f32.sin(b), 0.0), bloodshot.edu.RED, 4.0, 1)
+    }
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            // Ambient rotation for one second, then back to where it began.
+            let turn = if t < 1.0 { 0.1 * t } else { 0.1 * (1.0 - bloodshot.edu.run(t, 1.0, 1.0)) }
+            let o = bloodshot.edu.Orbit { phi: 75.0 * 0.017453293, theta: 30.0 * 0.017453293 + turn }
+            let s = bloodshot.edu.Scene3.new()
+            s.axes(o)
+            ring(mut s, o)
+            s.draw(mut v, "scene")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("3D Camera Rotation", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

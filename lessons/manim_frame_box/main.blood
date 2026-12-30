@@ -1,0 +1,47 @@
+/// Moving Frame Box. Ported from the `MovingFrameBox` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_frame_box
+
+/// SurroundingRectangle round the three pieces that make one term.
+priv fn frame_around(pieces: [bloodshot.edu.Piece], first: u64) -> bloodshot.edu.Mobject {
+    let left = bloodshot.edu.formula_left(pieces, first, 480.0, 34.0)
+    let right = bloodshot.edu.formula_left(pieces, first + 3, 480.0, 34.0)
+    bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt((left + right) / 2.0, 270.0), right - left + 6.0, 98.0)
+        .stroked(bloodshot.edu.YELLOW, 4.0)
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let pieces: [bloodshot.edu.Piece; 9] = [
+                bloodshot.edu.Piece.frac("d", "dx"), bloodshot.edu.Piece.of("f(x)g(x) ="), bloodshot.edu.Piece.of("f(x)"), bloodshot.edu.Piece.frac("d", "dx"),
+                bloodshot.edu.Piece.of("g(x)"), bloodshot.edu.Piece.of("+"), bloodshot.edu.Piece.of("g(x)"), bloodshot.edu.Piece.frac("d", "dx"), bloodshot.edu.Piece.of("f(x)"),
+            ]
+            bloodshot.edu.formula(mut v, mut stage, "eq", pieces, bloodshot.edu.pt(480.0, 270.0), 34.0, bloodshot.edu.INK, bloodshot.edu.run(t, 0.0, 1.0))
+            let first = frame_around(pieces, 2)
+            let second = frame_around(pieces, 6)
+            let box = if t < 3.0 { first.create(bloodshot.edu.run(t, 1.0, 1.0)) } else { first.morph(second, bloodshot.edu.run(t, 3.0, 1.0)) }
+            if t >= 1.0 { box.draw(mut v, "frame") }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Moving Frame Box", 5, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

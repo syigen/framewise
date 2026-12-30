@@ -1,0 +1,37 @@
+/// 3D Surface Plot. Ported from the `ThreeDSurfacePlot` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_surface_plot
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let o = bloodshot.edu.Orbit { phi: 75.0 * 0.017453293, theta: -30.0 * 0.017453293 }
+            let s = bloodshot.edu.Scene3.new()
+            s.axes(o)
+            // A Gaussian bump, scaled by two.
+            s.surface(o, { x, y => bloodshot.edu.p3(2.0 * x, 2.0 * y, 2.0 * std.f32.exp(-(x * x + y * y) / 0.32)) },
+                (-2.0, 2.0), (-2.0, 2.0), 24, 24, bloodshot.edu.ORANGE, bloodshot.edu.BLUE, 0.5, bloodshot.edu.GREEN, 0.8)
+            s.draw(mut v, "scene")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("3D Surface Plot", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

@@ -39,6 +39,7 @@ with the same code as the film (`lib/design.blood`); only the text animation is 
 | `Create`, `Transform`, `FadeIn` | `.create(p)`, `.morph(to, p)`, `.fade_in(p)` |
 | `rate_func` | `bloodshot.edu.run(t, start, dur, bloodshot.edu.Rate.Smooth)` |
 
+Every example in Manim's gallery is ported as `lessons/manim_*`, with videos in `examples/`.
 `lessons/shapes`, `integral` and `fields` show these. [PORTING.md](PORTING.md) lists what is ported and what
 is still to do.
 
@@ -47,7 +48,8 @@ rendered alone.
 
 ## Limits
 
-- No LaTeX. Equations are Unicode text (`y = sin θ`, `x²`, `vₓ`), so no stacked fractions or integrals.
+- No LaTeX. Equations are Unicode text (`y = sin θ`, `x²`, `vₓ`). `lib/math.blood` stacks
+  fractions and sums, but there is no general equation layout.
 - One sketch holds 384 strokes and drops the rest. A plotted curve uses 120. Use a second sketch
   and a second `strokes` key when a scene needs more.
 - Lessons are silent. See the `bloodshot` skill's sound reference to add narration or effects.
@@ -58,3 +60,8 @@ rendered alone.
 Use `bloodshot.edu.film_3d` (1080p30) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place
 2D labels on 3D points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has
 `brackets`, `fixed2` and `complex` for vectors and matrices. A frame takes about a second to render on an M4.
+
+## Credits
+
+The Manim ports are based on [Manim Community](https://github.com/ManimCommunity/manim) (MIT); see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

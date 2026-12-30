@@ -1,0 +1,35 @@
+/// Fixed In Frame Text. Ported from the `FixedInFrameMObjectTest` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_fixed_in_frame
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let o = bloodshot.edu.Orbit { phi: 75.0 * 0.017453293, theta: -45.0 * 0.017453293 }
+            let s = bloodshot.edu.Scene3.new()
+            s.axes(o)
+            s.draw(mut v, "scene")
+            bloodshot.edu.text_at(mut v, mut stage, "title", "This is a 3D text", bloodshot.edu.pt(180.0, 56.0), 32.0)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Fixed In Frame Text", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

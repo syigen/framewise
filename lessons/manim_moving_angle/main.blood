@@ -1,0 +1,40 @@
+/// Moving Angle. Ported from the `MovingAngle` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_moving_angle
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let deg = if t < 2.0 { bloodshot.edu.lerp(110.0, 40.0, bloodshot.edu.run(t, 1.0, 1.0)) }
+                else if t < 3.5 { bloodshot.edu.lerp(40.0, 180.0, bloodshot.edu.run(t, 2.0, 1.0)) }
+                else { bloodshot.edu.lerp(180.0, 350.0, bloodshot.edu.run(t, 3.5, 1.0)) }
+            let a = deg * 0.017453293
+            let c = bloodshot.edu.mp(-1.0, 0.0)
+            bloodshot.edu.Mobject.line(c, bloodshot.edu.mp(1.0, 0.0)).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "fixed")
+            bloodshot.edu.Mobject.line(c, bloodshot.edu.mp(1.0, 0.0)).rotate_about(c, a).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "moving")
+            bloodshot.edu.Mobject.arc(c, 0.5 * bloodshot.edu.UNIT, 0.0, a).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "angle")
+            let ink = bloodshot.mix_color(bloodshot.edu.INK, bloodshot.edu.RED, bloodshot.edu.run(t, 3.0, 0.5))
+            bloodshot.edu.text_at(mut v, mut stage, "theta", "θ", bloodshot.edu.polar(c, 0.82 * bloodshot.edu.UNIT, a / 2.0), 30.0, ink, 1.0, ui.FACE_REGULAR, 1.0)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Moving Angle", 5, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

@@ -1,0 +1,51 @@
+/// Heat Diagram Plot. Ported from the `HeatDiagramPlot` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_heat_diagram
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let a = bloodshot.edu.Axes { x: 176.0, y: 67.5, w: 607.5, h: 405.0, x_min: 0.0, x_max: 40.0, y_min: -8.0, y_max: 32.0 }
+            a.cross().draw(mut v, "axes")
+            let across: [str; 8] = ["0", "5", "10", "15", "20", "25", "30", "35"]
+            let up: [str; 8] = ["-5", "0", "5", "10", "15", "20", "25", "30"]
+            let ticks = bloodshot.ShapePath.new()
+            for i in 0..8u64 {
+                let q = a.at(i.to_f32() * 5.0, 0.0)
+                ticks.move_to(bloodshot.edu.pt(q.x, q.y - 6.0))
+                ticks.line_to(bloodshot.edu.pt(q.x, q.y + 6.0))
+                if i > 0 { bloodshot.edu.text_at(mut v, mut stage, "x$i", across[i], bloodshot.edu.pt(q.x, q.y + 24.0), 20.0) }
+                let s = a.at(0.0, i.to_f32() * 5.0 - 5.0)
+                ticks.move_to(bloodshot.edu.pt(s.x - 6.0, s.y))
+                ticks.line_to(bloodshot.edu.pt(s.x + 6.0, s.y))
+                bloodshot.edu.text_at(mut v, mut stage, "y$i", up[i], bloodshot.edu.pt(s.x - 30.0, s.y), 20.0)
+            }
+            bloodshot.edu.Mobject.of(move ticks).stroked(bloodshot.edu.AXIS, 2.0).draw(mut v, "ticks")
+            let pts: [ui.canvas.Pt; 4] = [a.at(0.0, 20.0), a.at(8.0, 0.0), a.at(38.0, 0.0), a.at(39.0, -5.0)]
+            bloodshot.edu.Mobject.polygon(pts, true).stroked(bloodshot.edu.YELLOW, 4.0).draw(mut v, "line")
+            for i in 0..4u64 { bloodshot.edu.Mobject.point(pts[i], 5.4).colored(bloodshot.edu.YELLOW).draw(mut v, "p$i") }
+            bloodshot.edu.text_at(mut v, mut stage, "dq", "ΔQ", bloodshot.edu.pt(a.x + a.w + 34.0, a.at(0.0, 0.0).y), 28.0)
+            bloodshot.edu.text_at(mut v, mut stage, "temp", "T [°C]", bloodshot.edu.pt(a.x + 56.0, a.y), 28.0)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Heat Diagram Plot", 3, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}
