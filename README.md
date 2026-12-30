@@ -35,6 +35,12 @@ with the same code as the film (`lib/design.blood`); only the text animation is 
 | `Axes`, `axes.plot` | `bloodshot.edu.Axes`, `.grid`, `.plot` |
 | `Arrow`, `Dot` | `axes.vector`, `bloodshot.edu.dot` |
 | `Text`, `Write` | `bloodshot.edu.label` |
+| `Circle`, `Square`, `Star`, ... | `bloodshot.edu.Mobject.circle(...)`, then `.draw(mut v, key)` |
+| `Create`, `Transform`, `FadeIn` | `.create(p)`, `.morph(to, p)`, `.fade_in(p)` |
+| `rate_func` | `bloodshot.edu.run(t, start, dur, bloodshot.edu.Rate.Smooth)` |
+
+`lessons/shapes`, `integral` and `fields` show these. [PORTING.md](PORTING.md) lists what is ported and what
+is still to do.
 
 There is no timeline of `play` calls: you describe the picture at time `t`, so any frame can be
 rendered alone.

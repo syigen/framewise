@@ -1,0 +1,108 @@
+/// Manim's rate functions (manim/utils/rate_functions.py). `Rate.at` maps progress 0..1.
+namespace bloodshot.edu
+
+priv const RATE_PI: f32 = 3.1415927
+
+@derive(Copy)
+pub enum Rate {
+    Linear, Smooth, SmoothStep, SmootherStep, SmootherErStep, RushInto, RushFrom, SlowInto, DoubleSmooth
+    ThereAndBack, ThereAndBackWithPause, RunningStart, Wiggle, Lingering, ExponentialDecay
+    EaseInSine, EaseOutSine, EaseInOutSine, EaseInQuad, EaseOutQuad, EaseInOutQuad
+    EaseInCubic, EaseOutCubic, EaseInOutCubic, EaseInQuart, EaseOutQuart, EaseInOutQuart
+    EaseInQuint, EaseOutQuint, EaseInOutQuint, EaseInExpo, EaseOutExpo, EaseInOutExpo
+    EaseInCirc, EaseOutCirc, EaseInOutCirc, EaseInBack, EaseOutBack, EaseInOutBack
+    EaseInElastic, EaseOutElastic, EaseInOutElastic, EaseInBounce, EaseOutBounce, EaseInOutBounce
+}
+
+priv fn pow(x: f32, n: f32) -> f32 { std.f32.pow(x, n) }
+
+priv fn sigmoid(x: f32) -> f32 { 1.0 / (1.0 + std.f32.exp(-x)) }
+
+priv fn smooth(t: f32) -> f32 {
+    let err = sigmoid(-5.0)
+    std.f32.min(std.f32.max((sigmoid(10.0 * (t - 0.5)) - err) / (1.0 - 2.0 * err), 0.0), 1.0)
+}
+
+priv fn bounce_out(t: f32) -> f32 {
+    let n = 7.5625f32
+    let d = 2.75f32
+    if t < 1.0 / d { return n * t * t }
+    if t < 2.0 / d { return n * (t - 1.5 / d) * (t - 1.5 / d) + 0.75 }
+    if t < 2.5 / d { return n * (t - 2.25 / d) * (t - 2.25 / d) + 0.9375 }
+    n * (t - 2.625 / d) * (t - 2.625 / d) + 0.984375
+}
+
+/// The eased value at `t`, with `t` clamped to 0..1.
+pub fn Rate.at(r: Rate, t: f32) -> f32 {
+    let t = std.f32.min(std.f32.max(t, 0.0), 1.0)
+    let u = 1.0 - t
+    let c1 = 1.70158f32
+    let c3 = c1 + 1.0
+    let c2 = c1 * 1.525
+    match r {
+        .Linear => t
+        .Smooth => smooth(t)
+        .SmoothStep => t * t * (3.0 - 2.0 * t)
+        .SmootherStep => t * t * t * (t * (6.0 * t - 15.0) + 10.0)
+        .SmootherErStep => pow(t, 4.0) * (35.0 - 84.0 * t + 70.0 * t * t - 20.0 * t * t * t)
+        .RushInto => 2.0 * smooth(t / 2.0)
+        .RushFrom => 2.0 * smooth(t / 2.0 + 0.5) - 1.0
+        .SlowInto => std.f32.sqrt(1.0 - u * u)
+        .DoubleSmooth => if t < 0.5 { 0.5 * smooth(2.0 * t) } else { 0.5 * (1.0 + smooth(2.0 * t - 1.0)) }
+        .ThereAndBack => smooth(if t < 0.5 { 2.0 * t } else { 2.0 * u })
+        .ThereAndBackWithPause => {
+            let a = 3.0f32
+            if t < 1.0 / 3.0 { smooth(a * t) } else if t < 2.0 / 3.0 { 1.0 } else { smooth(a - a * t) }
+        }
+        // The Bezier with control values 0, 0, -0.5, -0.5, 1, 1, 1.
+        .RunningStart => -0.5 * 15.0 * t * t * u * u * u * u - 0.5 * 20.0 * pow(t, 3.0) * u * u * u
+            + 15.0 * pow(t, 4.0) * u * u + 6.0 * pow(t, 5.0) * u + pow(t, 6.0)
+        .Wiggle => smooth(if t < 0.5 { 2.0 * t } else { 2.0 * u }) * std.f32.sin(2.0 * RATE_PI * t)
+        .Lingering => std.f32.min(t / 0.8, 1.0)
+        .ExponentialDecay => 1.0 - std.f32.exp(-t / 0.1)
+        .EaseInSine => 1.0 - std.f32.cos(t * RATE_PI / 2.0)
+        .EaseOutSine => std.f32.sin(t * RATE_PI / 2.0)
+        .EaseInOutSine => -(std.f32.cos(RATE_PI * t) - 1.0) / 2.0
+        .EaseInQuad => t * t
+        .EaseOutQuad => 1.0 - u * u
+        .EaseInOutQuad => if t < 0.5 { 2.0 * t * t } else { 1.0 - pow(2.0 * u, 2.0) / 2.0 }
+        .EaseInCubic => t * t * t
+        .EaseOutCubic => 1.0 - u * u * u
+        .EaseInOutCubic => if t < 0.5 { 4.0 * t * t * t } else { 1.0 - pow(2.0 * u, 3.0) / 2.0 }
+        .EaseInQuart => pow(t, 4.0)
+        .EaseOutQuart => 1.0 - pow(u, 4.0)
+        .EaseInOutQuart => if t < 0.5 { 8.0 * pow(t, 4.0) } else { 1.0 - pow(2.0 * u, 4.0) / 2.0 }
+        .EaseInQuint => pow(t, 5.0)
+        .EaseOutQuint => 1.0 - pow(u, 5.0)
+        .EaseInOutQuint => if t < 0.5 { 16.0 * pow(t, 5.0) } else { 1.0 - pow(2.0 * u, 5.0) / 2.0 }
+        .EaseInExpo => if t == 0.0 { 0.0 } else { pow(2.0, 10.0 * t - 10.0) }
+        .EaseOutExpo => if t == 1.0 { 1.0 } else { 1.0 - pow(2.0, -10.0 * t) }
+        .EaseInOutExpo => if t == 0.0 || t == 1.0 { t }
+            else if t < 0.5 { pow(2.0, 20.0 * t - 10.0) / 2.0 }
+            else { (2.0 - pow(2.0, -20.0 * t + 10.0)) / 2.0 }
+        .EaseInCirc => 1.0 - std.f32.sqrt(1.0 - t * t)
+        .EaseOutCirc => std.f32.sqrt(1.0 - u * u)
+        .EaseInOutCirc => if t < 0.5 { (1.0 - std.f32.sqrt(1.0 - 4.0 * t * t)) / 2.0 }
+            else { (std.f32.sqrt(1.0 - 4.0 * u * u) + 1.0) / 2.0 }
+        .EaseInBack => c3 * t * t * t - c1 * t * t
+        .EaseOutBack => 1.0 - c3 * u * u * u + c1 * u * u
+        .EaseInOutBack => if t < 0.5 { 4.0 * t * t * ((c2 + 1.0) * 2.0 * t - c2) / 2.0 }
+            else { (pow(2.0 * t - 2.0, 2.0) * ((c2 + 1.0) * (t * 2.0 - 2.0) + c2) + 2.0) / 2.0 }
+        .EaseInElastic => if t == 0.0 || t == 1.0 { t }
+            else { -pow(2.0, 10.0 * t - 10.0) * std.f32.sin((t * 10.0 - 10.75) * (2.0 * RATE_PI / 3.0)) }
+        .EaseOutElastic => if t == 0.0 || t == 1.0 { t }
+            else { pow(2.0, -10.0 * t) * std.f32.sin((t * 10.0 - 0.75) * (2.0 * RATE_PI / 3.0)) + 1.0 }
+        .EaseInOutElastic => if t == 0.0 || t == 1.0 { t } else {
+            let s = std.f32.sin((20.0 * t - 11.125) * (2.0 * RATE_PI / 4.5))
+            if t < 0.5 { -(pow(2.0, 20.0 * t - 10.0) * s) / 2.0 }
+            else { pow(2.0, -20.0 * t + 10.0) * s / 2.0 + 1.0 }
+        }
+        .EaseInBounce => 1.0 - bounce_out(u)
+        .EaseOutBounce => bounce_out(t)
+        .EaseInOutBounce => if t < 0.5 { (1.0 - bounce_out(1.0 - 2.0 * t)) / 2.0 }
+            else { (1.0 + bounce_out(2.0 * t - 1.0)) / 2.0 }
+    }
+}
+
+/// Progress of an animation running over `[start, start + dur]`, shaped by `r`.
+pub fn run(t: f32, start: f32, dur: f32, r: Rate = Rate.Smooth) -> f32 { r.at(linear(t, start, dur)) }

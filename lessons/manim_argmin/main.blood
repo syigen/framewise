@@ -1,0 +1,47 @@
+/// Arg Min. Ported from the `ArgMinExample` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_argmin
+/// Manim's `2 (x - 5)^2`.
+priv fn f(x: f32) -> f32 { 2.0 * (x - 5.0) * (x - 5.0) }
+
+priv fn axes() -> bloodshot.edu.Axes {
+    bloodshot.edu.Axes { x: 110.0, y: 70.0, w: 740.0, h: 400.0, x_min: 0.0, x_max: 10.0, y_min: 0.0, y_max: 100.0 }
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let a = axes()
+            a.cross().draw(mut v, "axes")
+            a.number_ticks(1.0, 10.0).draw(mut v, "ticks")
+            a.graph({ x => f(x) }, 0.0, 10.0).stroked(bloodshot.edu.MAROON, 4.0).draw(mut v, "graph")
+            // The ValueTracker: x slides to the minimum.
+            let x = 5.0 * bloodshot.edu.run(t, 1.0, 2.0)
+            bloodshot.edu.Mobject.point(a.at(x, f(x)), 7.0).draw(mut v, "dot")
+
+            let ink = bloodshot.TextSpec { x: 866.0, y: 454.0, size_pt: 26.0, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "x", "x", ink)
+            bloodshot.edu.label(mut v, mut stage, "fx", "f(x)", bloodshot.TextSpec { x: 124.0, y: 46.0, ..ink })
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Arg Min", 5, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

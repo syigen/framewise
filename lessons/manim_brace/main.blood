@@ -1,0 +1,51 @@
+/// Brace Annotation. Ported from the `BraceAnnotation` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_brace
+
+priv const UNIT: f32 = 67.5
+
+/// Manim's coordinates: the origin in the middle, y up, a frame 8 units tall.
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(480.0 + x * UNIT, 270.0 - y * UNIT) }
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let a = at(-2.0, -1.0)
+            let b = at(2.0, 1.0)
+            let shown = bloodshot.edu.run(t, 0.3, 1.0)
+            bloodshot.edu.Mobject.line(a, b).stroked(bloodshot.edu.ORANGE, 4.0).create(shown).draw(mut v, "line")
+            bloodshot.edu.Mobject.point(a, 6.0).grow(shown).draw(mut v, "a")
+            bloodshot.edu.Mobject.point(b, 6.0).grow(shown).draw(mut v, "b")
+
+            // One brace under the horizontal extent, one along the line's upper side.
+            bloodshot.edu.Mobject.brace(bloodshot.edu.pt(a.x, a.y + 12.0), bloodshot.edu.pt(b.x, a.y + 12.0))
+                .create(bloodshot.edu.run(t, 1.5, 0.8)).draw(mut v, "under")
+            bloodshot.edu.Mobject.brace(bloodshot.edu.pt(b.x - 5.0, b.y - 10.0), bloodshot.edu.pt(a.x - 5.0, a.y - 10.0))
+                .create(bloodshot.edu.run(t, 2.8, 0.8)).draw(mut v, "along")
+
+            let ink = bloodshot.TextSpec { x: 370.0, y: 376.0, size_pt: 28.0, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "h", "Horizontal distance", ink, bloodshot.edu.anim(t, 2.1, 0.6))
+            bloodshot.edu.label(mut v, mut stage, "d", "x − x₁", bloodshot.TextSpec { x: 370.0, y: 196.0, ..ink }, bloodshot.edu.anim(t, 3.4, 0.6))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Brace Annotation", 6, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

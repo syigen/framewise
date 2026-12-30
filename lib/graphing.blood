@@ -1,0 +1,142 @@
+/// Manim's graphing mobjects, placed in an `Axes`. Each is a Mobject, so every animation applies.
+namespace bloodshot.edu
+
+priv const CURVE_SAMPLES: u64 = 96
+
+priv fn divisions(lo: f32, hi: f32, step: f32) -> u64 {
+    if step <= 0.0 { return 0 }
+    std.f32.floor((hi - lo) / step + 0.001).to_u64()
+}
+
+/// A horizontal line with a tick every `step` from `lo` to `hi`.
+pub fn Mobject.number_line(left: ui.canvas.Pt, width: f32, lo: f32, hi: f32, step: f32) -> Mobject {
+    let p = bloodshot.ShapePath.new()
+    p.move_to(left)
+    p.line_to(pt(left.x + width, left.y))
+    for i in 0..divisions(lo, hi, step) + 1 {
+        let x = left.x + width * (i.to_f32() * step) / (hi - lo)
+        p.move_to(pt(x, left.y - 7.0))
+        p.line_to(pt(x, left.y + 7.0))
+    }
+    Mobject.of(move p).stroked(AXIS, 2.0)
+}
+
+/// Grid lines every step, without the axes. Draw it first, then `Axes.cross`.
+pub fn Axes.lines(a: Axes, step_x: f32, step_y: f32) -> Mobject {
+    let p = bloodshot.ShapePath.new()
+    for i in 0..divisions(a.x_min, a.x_max, step_x) + 1 {
+        let x = a.x_min + i.to_f32() * step_x
+        p.move_to(a.at(x, a.y_min))
+        p.line_to(a.at(x, a.y_max))
+    }
+    for i in 0..divisions(a.y_min, a.y_max, step_y) + 1 {
+        let y = a.y_min + i.to_f32() * step_y
+        p.move_to(a.at(a.x_min, y))
+        p.line_to(a.at(a.x_max, y))
+    }
+    Mobject.of(move p).stroked(GRID, 1.0)
+}
+
+/// The two axes through zero, or along the edge when zero is out of range.
+pub fn Axes.cross(a: Axes) -> Mobject {
+    let x = std.f32.min(std.f32.max(0.0, a.x_min), a.x_max)
+    let y = std.f32.min(std.f32.max(0.0, a.y_min), a.y_max)
+    let m = Mobject.line(a.at(a.x_min, y), a.at(a.x_max, y))
+    let up = Mobject.line(a.at(x, a.y_min), a.at(x, a.y_max))
+    m.add(up).stroked(AXIS, 2.0)
+}
+
+/// A short mark every `step_x` and `step_y` along the bottom and left edges.
+pub fn Axes.number_ticks(a: Axes, step_x: f32, step_y: f32) -> Mobject {
+    let p = bloodshot.ShapePath.new()
+    for i in 1..divisions(a.x_min, a.x_max, step_x) + 1 {
+        let q = a.at(a.x_min + i.to_f32() * step_x, a.y_min)
+        p.move_to(pt(q.x, q.y - 6.0))
+        p.line_to(pt(q.x, q.y + 6.0))
+    }
+    for i in 1..divisions(a.y_min, a.y_max, step_y) + 1 {
+        let q = a.at(a.x_min, a.y_min + i.to_f32() * step_y)
+        p.move_to(pt(q.x - 6.0, q.y))
+        p.line_to(pt(q.x + 6.0, q.y))
+    }
+    Mobject.of(move p).stroked(AXIS, 2.0)
+}
+
+/// The graph of `f` over `[from, to]`, held inside the y range.
+pub fn Axes.graph(a: Axes, f: f32 -> f32, from: f32, to: f32) -> Mobject {
+    let pts: Vec<ui.canvas.Pt> = []
+    for i in 0..CURVE_SAMPLES + 1 {
+        let x = from + (to - from) * i.to_f32() / CURVE_SAMPLES.to_f32()
+        pts.push(a.at(x, std.f32.min(std.f32.max(f(x), a.y_min), a.y_max)))
+    }
+    Mobject.polygon(pts.view_of(), true).stroked(BLUE)
+}
+
+/// Manim's ParametricFunction: the curve `(x(s), y(s))` for `s` over `[from, to]`.
+pub fn Axes.parametric(a: Axes, f: f32 -> (f32, f32), from: f32, to: f32) -> Mobject {
+    let pts: Vec<ui.canvas.Pt> = []
+    for i in 0..CURVE_SAMPLES + 1 {
+        let q = f(from + (to - from) * i.to_f32() / CURVE_SAMPLES.to_f32())
+        pts.push(a.at(q.0, q.1))
+    }
+    Mobject.polygon(pts.view_of(), true).stroked(YELLOW)
+}
+
+/// The region between the graph of `f` and `y = 0` over `[from, to]`.
+pub fn Axes.area(a: Axes, f: f32 -> f32, from: f32, to: f32) -> Mobject {
+    let pts: Vec<ui.canvas.Pt> = []
+    pts.push(a.at(from, 0.0))
+    for i in 0..CURVE_SAMPLES / 2 + 1 {
+        let x = from + (to - from) * i.to_f32() / (CURVE_SAMPLES / 2).to_f32()
+        pts.push(a.at(x, f(x)))
+    }
+    pts.push(a.at(to, 0.0))
+    Mobject.polygon(pts.view_of()).stroked(BLUE, 0.0).filled(BLUE, 0.35)
+}
+
+/// Rectangles of width `dx` under `f`, each as tall as `f` at its left edge.
+pub fn Axes.riemann(a: Axes, f: f32 -> f32, from: f32, to: f32, dx: f32) -> Mobject {
+    let p = bloodshot.ShapePath.new()
+    for i in 0..divisions(from, to, dx) {
+        let x = from + i.to_f32() * dx
+        let y = f(x)
+        let corners: [ui.canvas.Pt; 4] = [a.at(x, 0.0), a.at(x, y), a.at(x + dx, y), a.at(x + dx, 0.0)]
+        p.add_points(corners, true)
+    }
+    Mobject.of(move p).stroked(INK, 1.0).filled(TEAL, 0.5)
+}
+
+/// Bar `i` of `n`, `value` tall, in an Axes whose x range is `0..n`. Animate by scaling `value`.
+pub fn Axes.bar(a: Axes, i: u64, value: f32, ink: ui.Color) -> Mobject {
+    let lo = a.at(i.to_f32() + 0.15, 0.0)
+    let hi = a.at(i.to_f32() + 0.85, value)
+    Mobject.rectangle(pt((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0), hi.x - lo.x, std.f32.abs(lo.y - hi.y))
+        .stroked(ink, 2.0).filled(ink, 0.6)
+}
+
+/// Manim's ArrowVectorField: an arrow at every grid point, lengths squeezed to fit a cell.
+pub fn Axes.field(a: Axes, f: (f32, f32) -> (f32, f32), step_x: f32, step_y: f32) -> Mobject {
+    let p = bloodshot.ShapePath.new()
+    let origin = a.at(0.0, 0.0)
+    let cell = a.at(step_x, step_y)
+    let reach = std.f32.min(cell.x - origin.x, origin.y - cell.y) * 0.8
+    for i in 0..divisions(a.x_min, a.x_max, step_x) + 1 {
+        for j in 0..divisions(a.y_min, a.y_max, step_y) + 1 {
+            let x = a.x_min + i.to_f32() * step_x
+            let y = a.y_min + j.to_f32() * step_y
+            let v = f(x, y)
+            let len = std.f32.sqrt(v.0 * v.0 + v.1 * v.1)
+            if len < 0.0001 { continue }
+            let k = reach * (len / (1.0 + len)) / len
+            let c = a.at(x, y)
+            let from = pt(c.x - v.0 * k / 2.0, c.y + v.1 * k / 2.0)
+            let to = pt(c.x + v.0 * k / 2.0, c.y - v.1 * k / 2.0)
+            let arrow = Mobject.arrow(from, to, 7.0)
+            for contour in arrow.path.contours {
+                p.move_to(contour.start)
+                for s in contour.first..contour.first + contour.count { p.line_to(arrow.path.segments[s].curve.p1) }
+            }
+        }
+    }
+    Mobject.of(move p).stroked(TEAL, 2.0)
+}

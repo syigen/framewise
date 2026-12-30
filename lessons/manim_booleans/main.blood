@@ -1,0 +1,62 @@
+/// Boolean Operations. Ported from the `BooleanOperations` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_booleans
+
+priv fn oval(x: f32, ink: ui.Color) -> bloodshot.edu.Mobject {
+    bloodshot.edu.Mobject.ellipse(bloodshot.edu.pt(x, 300.0), 270.0, 336.0).stroked(ink, 7.0).filled(ink, 0.5)
+}
+
+/// The combined shape, shrunk from between the two ellipses to its place on the right.
+priv fn result(mode: bloodshot.MergeMode, ink: ui.Color, to: ui.canvas.Pt, k: f32, p: f32) -> bloodshot.edu.Mobject {
+    let m = oval(210.0, ink).merge(oval(345.0, ink), mode)
+    let from = m.center()
+    let now = bloodshot.edu.pt(bloodshot.edu.lerp(from.x, to.x, p), bloodshot.edu.lerp(from.y, to.y, p))
+    m.scale(bloodshot.edu.lerp(1.0, k, p)).move_to(now).faded(if p > 0.0 { 1.0 } else { 0.0 })
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let fade = bloodshot.edu.run(t, 0.3, 0.8)
+            oval(210.0, bloodshot.edu.BLUE).faded(fade).draw(mut v, "left")
+            oval(345.0, bloodshot.edu.RED).faded(fade).draw(mut v, "right")
+
+            result(.Intersection, bloodshot.edu.GREEN, bloodshot.edu.pt(815.0, 115.0), 0.25, bloodshot.edu.run(t, 1.5, 1.0))
+                .draw(mut v, "intersection")
+            result(.Union, bloodshot.edu.ORANGE, bloodshot.edu.pt(815.0, 265.0), 0.3, bloodshot.edu.run(t, 3.0, 1.0))
+                .draw(mut v, "union")
+            result(.Xor, bloodshot.edu.YELLOW, bloodshot.edu.pt(815.0, 440.0), 0.3, bloodshot.edu.run(t, 4.5, 1.0))
+                .draw(mut v, "exclusion")
+            result(.Difference, bloodshot.edu.PINK, bloodshot.edu.pt(620.0, 265.0), 0.3, bloodshot.edu.run(t, 6.0, 1.0))
+                .draw(mut v, "difference")
+
+            let title = bloodshot.TextSpec { x: 130.0, y: 60.0, size_pt: 32.0, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "Boolean Operation", title, fade)
+            let ink = bloodshot.TextSpec { x: 762.0, y: 40.0, size_pt: 20.0, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "i", "Intersection", ink, bloodshot.edu.anim(t, 2.5, 0.5))
+            bloodshot.edu.label(mut v, mut stage, "u", "Union", bloodshot.TextSpec { x: 788.0, y: 180.0, ..ink }, bloodshot.edu.anim(t, 4.0, 0.5))
+            bloodshot.edu.label(mut v, mut stage, "e", "Exclusion", bloodshot.TextSpec { x: 772.0, y: 355.0, ..ink }, bloodshot.edu.anim(t, 5.5, 0.5))
+            bloodshot.edu.label(mut v, mut stage, "f", "Difference", bloodshot.TextSpec { x: 572.0, y: 180.0, ..ink }, bloodshot.edu.anim(t, 7.0, 0.5))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Boolean Operations", 9, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

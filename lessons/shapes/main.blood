@@ -1,0 +1,74 @@
+/// Shapes. A tour of the mobjects and animations ported from Manim.
+namespace bloodshot.shapes
+
+priv const TAU: f32 = 6.2831855
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+
+            // Top row: Create, DrawBorderThenFill, GrowFromCenter, SpinIn, FadeIn.
+            let circle = bloodshot.edu.Mobject.circle(bloodshot.edu.pt(140.0, 190.0), 62.0)
+                .stroked(bloodshot.edu.BLUE, 4.0).filled(bloodshot.edu.BLUE, 0.35)
+            circle.create(bloodshot.edu.run(t, 0.5, 1.2)).draw(mut v, "circle")
+            let star = bloodshot.edu.Mobject.star(bloodshot.edu.pt(310.0, 190.0), 68.0, 30.0)
+                .stroked(bloodshot.edu.YELLOW).filled(bloodshot.edu.YELLOW, 0.8)
+            star.draw_then_fill(bloodshot.edu.run(t, 0.9, 1.6)).draw(mut v, "star")
+            let ring = bloodshot.edu.Mobject.annulus(bloodshot.edu.pt(480.0, 190.0), 34.0, 62.0)
+                .stroked(bloodshot.edu.GREEN).filled(bloodshot.edu.GREEN, 0.5)
+            ring.grow(bloodshot.edu.run(t, 1.3, 1.0, bloodshot.edu.Rate.EaseOutBack)).draw(mut v, "ring")
+            let hexagon = bloodshot.edu.Mobject.regular_polygon(bloodshot.edu.pt(650.0, 190.0), 66.0, 6)
+                .stroked(bloodshot.edu.PURPLE).filled(bloodshot.edu.PURPLE, 0.5)
+            hexagon.spin_in(bloodshot.edu.run(t, 1.7, 1.0)).draw(mut v, "hexagon")
+            let pie = bloodshot.edu.Mobject.sector(bloodshot.edu.pt(820.0, 190.0), 0.0, 66.0, 0.0, TAU * 0.72)
+                .stroked(bloodshot.edu.ORANGE).filled(bloodshot.edu.ORANGE, 0.6)
+            pie.fade_in(bloodshot.edu.run(t, 2.1, 1.0), 0.0, -40.0).draw(mut v, "pie")
+
+            // Bottom: a square turns into a circle, then a triangle.
+            let at = bloodshot.edu.pt(220.0, 390.0)
+            let square = bloodshot.edu.Mobject.square(at, 120.0).stroked(bloodshot.edu.RED, 4.0).filled(bloodshot.edu.RED, 0.4)
+            let round = bloodshot.edu.Mobject.circle(at, 70.0).stroked(bloodshot.edu.TEAL, 4.0).filled(bloodshot.edu.TEAL, 0.4)
+            let tri = bloodshot.edu.Mobject.triangle(at, 84.0).stroked(bloodshot.edu.GOLD, 4.0).filled(bloodshot.edu.GOLD, 0.4)
+            let first = bloodshot.edu.run(t, 4.0, 1.2)
+            let second = bloodshot.edu.run(t, 6.0, 1.2)
+            let morphed = if second > 0.0 { round.morph(tri, second) } else { square.morph(round, first) }
+            morphed.create(bloodshot.edu.run(t, 2.5, 1.0)).draw(mut v, "morph")
+
+            let arrow = bloodshot.edu.Mobject.arrow(bloodshot.edu.pt(340.0, 390.0), bloodshot.edu.pt(500.0, 390.0))
+                .stroked(bloodshot.edu.INK, 4.0)
+            arrow.grow_from(bloodshot.edu.pt(340.0, 390.0), bloodshot.edu.run(t, 3.0, 0.8)).draw(mut v, "arrow")
+            let brace = bloodshot.edu.Mobject.brace(bloodshot.edu.pt(560.0, 420.0), bloodshot.edu.pt(880.0, 420.0))
+            brace.create(bloodshot.edu.run(t, 3.4, 0.8)).draw(mut v, "brace")
+            let bar = bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt(720.0, 370.0), 320.0, 56.0, 12.0)
+                .stroked(bloodshot.edu.PINK).filled(bloodshot.edu.PINK, 0.3)
+            bar.create(bloodshot.edu.run(t, 3.4, 1.0))
+                .wave(bloodshot.edu.run(t, 5.0, 1.5, bloodshot.edu.Rate.Linear))
+                .indicate(bloodshot.edu.run(t, 7.2, 1.0, bloodshot.edu.Rate.Linear))
+                .draw(mut v, "bar")
+
+            let title = bloodshot.TextSpec { x: 80.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "Shapes in motion", title, bloodshot.edu.anim(t, 0.0, 0.8))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Shapes", 9, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

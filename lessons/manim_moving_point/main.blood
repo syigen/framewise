@@ -1,0 +1,48 @@
+/// Point Moving On Shapes. Ported from the `PointMovingOnShapes` example in Manim Community's gallery (MIT).
+namespace bloodshot.manim_moving_point
+
+priv const UNIT: f32 = 67.5
+
+/// Manim's coordinates: the origin in the middle, y up, a frame 8 units tall.
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(480.0 + x * UNIT, 270.0 - y * UNIT) }
+
+priv const TAU: f32 = 6.2831855
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let circle = bloodshot.edu.Mobject.circle(at(0.0, 0.0), UNIT).stroked(bloodshot.edu.BLUE, 4.0)
+            circle.grow(bloodshot.edu.run(t, 0.5, 1.0)).draw(mut v, "circle")
+            bloodshot.edu.Mobject.line(at(3.0, 0.0), at(5.0, 0.0)).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "line")
+
+            // Transform to the right, move round the circle, then turn about (2, 0).
+            let start = at(bloodshot.edu.run(t, 1.5, 1.0), 0.0)
+            let angle = TAU * bloodshot.edu.run(t, 2.5, 2.0, bloodshot.edu.Rate.Linear)
+            let on_circle = if t < 2.5 { start } else { bloodshot.edu.polar(at(0.0, 0.0), UNIT, angle) }
+            bloodshot.edu.Mobject.point(on_circle, 6.0)
+                .rotate_about(at(2.0, 0.0), TAU * bloodshot.edu.run(t, 4.5, 1.5))
+                .draw(mut v, "dot")
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Point Moving On Shapes", 7, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}
