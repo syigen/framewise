@@ -1,0 +1,59 @@
+/// Images. A picture from a file and one made from numbers: Manim's `ImageMobject`.
+namespace bloodshot.assets_images
+
+pub struct Lesson {
+    pub photo: bloodshot.edu.Picture
+    pub ramp: bloodshot.edu.Picture
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "A picture is a grid of numbers", title, bloodshot.edu.anim(t, 0.0, 0.8))
+
+            let split = bloodshot.edu.anim(t, 2.2, 1.0)
+            let left = bloodshot.edu.pt(bloodshot.edu.lerp(480.0, 280.0, split), 280.0)
+            r.photo.draw(mut stage, left, bloodshot.edu.lerp(280.0, 220.0, split), bloodshot.edu.anim(t, 0.6, 0.8))
+            let right = bloodshot.edu.pt(690.0, 280.0)
+            r.ramp.draw(mut stage, right, 220.0, bloodshot.edu.anim(t, 3.4, 0.8))
+            let frame = r.ramp.rect(right, 220.0)
+            bloodshot.edu.Mobject.rectangle(right, frame.w + 12.0, frame.h + 12.0)
+                .stroked(bloodshot.edu.GREEN, 4.0).create(bloodshot.edu.anim(t, 4.0, 0.8)).draw(mut v, "frame")
+
+            bloodshot.edu.text_at(mut v, mut stage, "file", "loaded from dusk.png", bloodshot.edu.pt(280.0, 430.0), 22.0,
+                bloodshot.edu.AXIS, bloodshot.edu.anim(t, 3.0, 0.6))
+            bloodshot.edu.text_at(mut v, mut stage, "array", "pixel (x, y) = grey x", bloodshot.edu.pt(690.0, 430.0), 22.0,
+                bloodshot.edu.AXIS, bloodshot.edu.anim(t, 4.2, 0.6))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+    let (photo, photo_file) = bloodshot.edu.Picture.load(1u32, bloodshot.edu.asset("assets_images", "dusk.png"))?
+    // 256 columns of grey, from black to white.
+    let pixels: Vec<u8> = []
+    for _ in 0..256u64 {
+        for x in 0..256u64 {
+            for _ in 0..3u64 { pixels.push(x.to_u8()) }
+            pixels.push(255u8)
+        }
+    }
+    let (ramp, ramp_file) = bloodshot.edu.Picture.from_pixels(
+        2u32, bloodshot.edu.asset("assets_images", "ramp.generated.png"), 256u32, 256u32, pixels.view_of())?
+    bloodshot.edu.film_with("A picture is a grid of numbers", 6, Lesson { photo, ramp },
+        bloodshot.edu.Media { images: [photo_file, ramp_file] })?
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.edu.show(film()?) } catch {
+            e => {
+                std.sys.Stdio.eprintln("${e.detail}")
+                1u8
+            }
+        }
+    }
+}

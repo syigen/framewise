@@ -108,10 +108,14 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Magnifying part of the picture | `Zoom { at, w, h, to, zoom }`, then `.draw(mut v, key, group, p)` | `zoom` |
 | Vectors and matrices on a plane | `Plane`, `Linear`, `LinearScene` | `vectors` |
 | Probability as areas | `SampleSpace.new`, `.divide_vertically`, `.area`, `.braced` | `probability` |
+| SVG drawings | `svg_file(path, centre, height)` gives a `VGroup` | `svg` |
+| Pictures | `Picture.load`, `.from_pixels`, `.draw(mut stage, centre, height, alpha)` | `image` |
+| Sound and sections | `add_sound`, `Section`, then `film_with(..., Media { ... })` | `sound`, `film` |
+| A lesson's own files | `asset("<lesson>", "file")`, kept in `lessons/<lesson>/` | `image` |
 | Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
 | Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `theme` |
 
-Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*`, `space_*` and `manim_*`.
+Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*`, `space_*`, `assets_*` and `manim_*`.
 
 ## Rules and limits
 
@@ -124,6 +128,8 @@ Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `field
   with its own `strokes` key when you need more.
 - No real LaTeX. `tex` lays out a subset (listed at the top of `lib/tex.blood`); plain text takes
   Unicode (`x²`, `θ`, `vₓ`).
-- Lessons are silent.
+- Lessons are silent unless given sounds. `./anim render <name> --beat <section>` renders one section.
+- A lesson that reads or writes files can't use `run_parametric_cli`, whose builder may not. Build the
+  film in `main` and pass it to `show`, as `lessons/assets_svg` does.
 - Don't edit `vendor/bloodshot`. For engine APIs see `vendor/bloodshot/skills/bloodshot`.
 - The engine pins its own Blood version. Trust the compiler over newer language docs.

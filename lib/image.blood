@@ -1,0 +1,44 @@
+/// Manim's ImageMobject. A picture is loaded once, into a numbered slot listed in the film's
+/// `images`, and drawn by its slot. Images are drawn upright: no rotation. They cover the fills of
+/// shapes, while outlines and text stay on top.
+namespace bloodshot.edu
+
+/// Where lesson `lesson` finds its own file `name` while the film runs.
+pub fn asset(lesson: str, name: str) -> str { "src/examples/studies/$lesson/$name" }
+
+@derive(Copy)
+pub struct Picture {
+    /// 1 to 64, different for each picture in a film.
+    pub slot: u32
+    pub width: u32
+    pub height: u32
+}
+
+/// A PNG, JPEG, WebP or HEIC file, with the entry for the film's `images`.
+pub fn Picture.load(slot: u32, path: str) -> (Picture, bloodshot.ImageSpec) needs { bloodshot.Host } fails { bloodshot.Error } {
+    let decoded = bloodshot.decode_image_rgba(path)?
+    (Picture { slot, width: decoded.width, height: decoded.height }, bloodshot.ImageSpec { slot, path: path.clone() })
+}
+
+/// Manim's ImageMobject of an array: `rgba` holds four bytes a pixel, rows from the top. Writes it
+/// as a PNG at `path` for the film to load.
+pub fn Picture.from_pixels(slot: u32, path: str, width: u32, height: u32, rgba: [u8])
+    -> (Picture, bloodshot.ImageSpec) needs { std.sys.Fs } fails { bloodshot.Error }
+{
+    let png = bloodshot.measure.encode_png_rgba(width, height, rgba)
+    try { std.sys.Fs.write(path, png)? } catch {
+        std.sys.IoError { .. } => fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot write image '$path'")
+    }
+    (Picture { slot, width, height }, bloodshot.ImageSpec { slot, path: path.clone() })
+}
+
+/// The box it fills when `height` points tall and centred on `centre`, keeping its shape.
+pub fn Picture.rect(p: Picture, centre: ui.canvas.Pt, height: f32) -> ui.Rect {
+    let width = height * p.width.to_f32() / std.f32.max(p.height.to_f32(), 1.0)
+    ui.Rect.new(centre.x - width / 2.0, centre.y - height / 2.0, width, height)
+}
+
+/// Draw it. Animate by changing `centre`, `height` and `alpha`.
+pub fn Picture.draw(p: Picture, mut stage: bloodshot.Stage, centre: ui.canvas.Pt, height: f32, alpha: f32 = 1.0) {
+    stage.image(p.slot, p.rect(centre, height), alpha)
+}

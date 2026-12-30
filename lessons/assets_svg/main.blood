@@ -1,0 +1,43 @@
+/// SVG. A drawing loaded from a file, traced, filled and launched: Manim's `SVGMobject`.
+namespace bloodshot.assets_svg
+
+pub struct Lesson { pub rocket: bloodshot.edu.VGroup }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "A drawing from a file", title, bloodshot.edu.anim(t, 0.0, 0.8))
+
+            let lift = bloodshot.edu.anim(t, 4.6, 1.8)
+            // Shape 3 is the window: items come in the order the file lists them.
+            let look = bloodshot.edu.linear(t, 3.3, 1.2)
+            r.rocket.draw_then_fill(bloodshot.edu.linear(t, 0.8, 2.4), 0.25)
+                .each({ m, i => if i == 3 { m.indicate(look) } else { m } })
+                .shift(0.0, -520.0 * lift * lift)
+                .draw(mut v, "rocket")
+
+            let note = bloodshot.TextSpec { x: 70.0, y: 470.0, size_pt: 22.0, ink: bloodshot.edu.AXIS }
+            bloodshot.edu.label(mut v, mut stage, "note", "rocket.svg: seven shapes, each one a Mobject", note, bloodshot.edu.anim(t, 2.8, 0.6))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let path = bloodshot.edu.asset("assets_svg", "rocket.svg")
+    let rocket = bloodshot.edu.svg_file(path, bloodshot.edu.pt(480.0, 285.0), 320.0)?
+    bloodshot.edu.film("A drawing from a file", 7, Lesson { rocket: move rocket })?
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        try { bloodshot.edu.show(film()?) } catch {
+            e => {
+                std.sys.Stdio.eprintln("${e.detail}")
+                1u8
+            }
+        }
+    }
+}

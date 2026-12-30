@@ -1,14 +1,55 @@
-/// Lesson boilerplate: a silent 1080p60 film of a given length.
+/// Lesson boilerplate: a 1080p60 film of a given length.
 namespace bloodshot.edu
 
-/// Wrap a lesson's painter as a film lasting `seconds`, with no soundtrack.
+/// What a film carries besides its picture: sounds made with `add_sound`, the files of its
+/// pictures, and named sections in time order.
+pub struct Media {
+    pub audio: Vec<bloodshot.AudioClip> = []
+    pub images: Vec<bloodshot.ImageSpec> = []
+    pub sections: Vec<Section> = []
+}
+
+/// Wrap a lesson's painter as a silent film lasting `seconds`.
 pub fn film<T: bloodshot.Painter>(title: str, seconds: u64, move rig: T) -> bloodshot.Scene<T> fails { bloodshot.Error } {
+    film_with(title, seconds, move rig, Media {})?
+}
+
+/// `film` with sound, pictures or sections.
+pub fn film_with<T: bloodshot.Painter>(
+    title: str, seconds: u64, move rig: T, move media: Media,
+) -> bloodshot.Scene<T> fails { bloodshot.Error } {
     let seq = bloodshot.Seq.new()
-    let _ = seq.beat("Start")
+    if media.sections.is_empty() { let _ = seq.beat("Start") }
+    for i in 0..media.sections.len() {
+        seq.seek(bloodshot.ms((media.sections[i].at * 1000.0 + 0.5).to_u64()))
+        let _ = seq.beat(media.sections[i].name)
+    }
     seq.seek(bloodshot.ms(seconds * 1000))
+    let audio: Vec<bloodshot.AudioClip> = []
+    for clip in media.audio { audio.push(clip.clone()) }
+    let images: Vec<bloodshot.ImageSpec> = []
+    for image in media.images { images.push(bloodshot.ImageSpec { slot: image.slot, path: image.path.clone() }) }
     bloodshot.Scene<T> {
         title: title.clone(), duration_ns: bloodshot.ms(seconds * 1000), rig: move rig
-        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
+        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: move audio, images: move images
+    }
+}
+
+/// Run a film that was built in `main`. A lesson that reads files does this, because the builder
+/// passed to `run_parametric_cli` may not touch any.
+pub fn show<T: bloodshot.Painter>(scene: bloodshot.Scene<T>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock, ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(std.os.args())? } catch { usage => return cli.report(usage) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(options) = params.finish()? else { return 0u8 }
+        bloodshot.run_scene_cli(scene, options)
+    } catch {
+        e => {
+            std.sys.Stdio.eprintln("framewise: ${e.detail}")
+            1u8
+        }
     }
 }
 

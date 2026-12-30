@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
-#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME | ui
+#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME [--beat SECTION] | ui
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -79,7 +79,14 @@ case "$cmd" in
   render)
     need "${1:-}"; sync_sources; mkdir -p "$OUT"
     name="$1"; shift
-    engine render "$name" "$OUT/$name.mp4" "$@"
+    # A single section (--beat NAME) gets its own file, so it does not replace the whole film.
+    out="$name"
+    prev=""
+    for arg in "$@"; do
+      [[ "$prev" != --beat ]] || out="$name-$arg"
+      prev="$arg"
+    done
+    engine render "$name" "$OUT/$out.mp4" "$@"
     ;;
   *)
     sed -n '2,3s/^# //p' "$0"

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A rocket drawn for this lesson. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180">
+  <title>Rocket</title>
+  <path d="M42 120 L18 150 L18 164 L46 146 Z" fill="#fc6255"/>
+  <path d="M78 120 L102 150 L102 164 L74 146 Z" fill="#fc6255"/>
+  <path d="M60 8 C84 30 88 70 80 140 L40 140 C32 70 36 30 60 8 Z" fill="#ece6e2"/>
+  <circle cx="60" cy="62" r="15" fill="#58c4dd" stroke="#236b8e" stroke-width="4"/>
+  <rect x="44" y="140" width="32" height="10" fill="#888888"/>
+  <g transform="translate(60 150)">
+    <path d="M-13 0 Q-6 18 0 28 Q6 18 13 0 Z" fill="#ff862f"/>
+    <path d="M-6 0 Q-3 9 0 15 Q3 9 6 0 Z" fill="#ffff00"/>
+  </g>
+</svg>

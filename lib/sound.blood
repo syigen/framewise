@@ -1,0 +1,16 @@
+/// Manim's `add_sound` and `next_section`. Both belong to the whole film, so they are lists built
+/// with it and handed to `film`.
+namespace bloodshot.edu
+
+/// Play the WAV file at `path` from `at` seconds, `gain_db` louder (negative is quieter).
+pub fn add_sound(mut sounds: Vec<bloodshot.AudioClip>, path: str, at: f32, gain_db: f32 = 0.0) {
+    let id = bloodshot.ClipId { raw: sounds.len().to_u32() }
+    let start_ns = bloodshot.ms((std.f32.max(at, 0.0) * 1000.0 + 0.5).to_u64())
+    sounds.push(bloodshot.AudioClip { id, path: path.clone(), start_ns, gain_db })
+}
+
+/// A named stretch of the film, from `at` seconds to the next section.
+pub struct Section {
+    pub name: str
+    pub at: f32
+}

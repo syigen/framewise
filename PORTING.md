@@ -39,6 +39,10 @@ lesson has exercised it yet.
 | `SampleSpace` with braces and labels (bar charts are above) | `SampleSpace` (`lib/probability.blood`) | scenes_zoom |
 | `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus` | `Scene3.sphere`, `.cube`, `.cylinder`, `.cone`, `.torus` (`lib/solids.blood`) | space_solids |
 | `ThreeDAxes` with any ranges, and `add_coordinates` | `Space`, `Scene3.space`, `Space.numbers` (`lib/space.blood`) | space_surfaces |
+| `SVGMobject` | `svg_file`, `svg_shapes` (`lib/svg.blood`): a `VGroup`, one item per shape | assets_svg |
+| `ImageMobject`, from a file or an array | `Picture.load`, `Picture.from_pixels` (`lib/image.blood`) | assets_images, manim_gradient_image |
+| `add_sound` | `add_sound`, then `film_with` (`lib/sound.blood`, `lib/film.blood`) | assets_sound |
+| `next_section` and saving sections | `Section`, then `./anim render NAME --beat SECTION` | assets_sound |
 | Surfaces and solids that pass through each other | `Scene3.draw` cuts them (`lib/three.blood`, `lib/depth.blood`) | space_surfaces, space_solids |
 
 Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellipse`, `Line`, `Dot`,
@@ -47,14 +51,11 @@ Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellips
 
 All 27 examples in [Manim's gallery](https://docs.manim.community/en/stable/examples.html) are ported,
 one `lessons/manim_*` each, and rendered into `examples/`. Some are approximations: the zoomed view and
-the images are drawn as grids of rectangles, `ImageMobject` itself is not ported, and formulas are
-Unicode text.
+its image are drawn as grids of rectangles, and formulas are Unicode text.
 
 ## To do
 
-| Stage | Contents |
-|---|---|
-| 8. Assets and sound | `SVGMobject`, `ImageMobject`, `add_sound`, sections |
+Every planned stage is ported.
 
 Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by `./anim` and Bloodshot.
 
@@ -76,7 +77,12 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
   widest parts it may pick the other one.
 - `Graph` has no Kamada-Kawai, spectral, shell, planar or random layout, and does not draw an edge
   from a vertex to itself. `spring` starts from a circle, so it will not match Manim's positions.
-- `Zoom` magnifies mobjects, not text.
+- `Zoom` magnifies mobjects, not text or images.
+- The SVG parser reads shapes, groups and transforms with flat fills and strokes. Text, gradients, CSS
+  classes and `defs` are refused. Fills are even-odd, so overlapping loops in one path leave a hole.
+- Images cannot rotate, and cover the fills of shapes; outlines and text stay on top.
+- Sounds are WAV files. Sections are render ranges: each is rendered when asked for, by name.
+- A lesson that reads or writes files builds its film in `main` and runs it with `show`.
 - `Scene3.draw` compares every pair of faces that overlap on screen, so its cost grows with the square
   of the face count. Keep meshes coarse: cut faces and outlines also count towards the 4096 triangles.
 - Faces of one surface or solid are not cut against each other, so a surface that passes through

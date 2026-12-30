@@ -145,6 +145,12 @@ Good lessons to read first: `sine_wave` (the basics), `shapes`, `integral`, `fie
 Every example in Manim's gallery is ported as `lessons/manim_*`. [PORTING.md](PORTING.md) lists what is
 ported and what is still to do.
 
+## Drawings, pictures and sound
+
+A lesson can load its own files from its folder: an [SVG drawing](examples/assets_svg.mp4), a
+[picture](examples/assets_images.mp4) and [WAV sounds, in named sections](examples/assets_sound.mp4).
+`./anim render assets_sound --beat bounces` renders one section.
+
 ## 3D lessons
 
 For graphs and solids, use `bloodshot.edu.Scene3`: it draws spheres, cubes, cylinders, cones, tori,
@@ -167,7 +173,7 @@ and `complex` for vectors and matrices. A frame takes about a second to render o
   fractions and sums, but there is no general equation layout.
 - **Lines per drawing layer.** One sketch holds 384 strokes and drops the rest; a plotted curve uses 120.
   Use a second sketch with its own `strokes` key when a scene needs more.
-- **No sound.** See the `bloodshot` skill's sound reference to add narration or effects.
+- **Sound** is WAV files placed by time with `add_sound`; there is no text to speech.
 
 ## License
 

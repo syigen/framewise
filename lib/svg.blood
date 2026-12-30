@@ -1,0 +1,108 @@
+/// Manim's SVGMobject: an SVG drawing as a `VGroup`, one item per shape, in document order, so it
+/// takes every group animation. Read it while building the film, not while drawing a frame.
+///
+/// The engine's parser reads `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`
+/// and `polygon` with transforms, flat fills and strokes. Text, gradients, CSS classes and `defs`
+/// are refused. Fills use the even-odd rule.
+namespace bloodshot.edu
+
+/// Drop what editors write and the parser refuses: the XML declaration, the doctype, comments,
+/// and `title`, `desc` and `metadata` elements.
+fn tidy_svg(src: str) -> str {
+    let out = cut_spans(src, "<!--", "-->")
+    out = cut_spans(out, "<?", "?>")
+    out = cut_spans(out, "<!DOCTYPE", ">")
+    out = cut_spans(out, "<title", "</title>")
+    out = cut_spans(out, "<desc", "</desc>")
+    cut_spans(out, "<metadata", "</metadata>")
+}
+
+priv fn found(s: str, i: u64, what: str) -> bool {
+    if i + what.len() > s.len() { return false }
+    for k in 0..what.len() {
+        if s.byte(i + k) != what.byte(k) { return false }
+    }
+    true
+}
+
+/// `s` without every run from `open` to the next `close`.
+priv fn cut_spans(s: str, open: str, close: str) -> str {
+    let kept: Vec<u8> = []
+    let skipping = false
+    let i: u64 = 0
+    while i < s.len() {
+        if skipping {
+            if found(s, i, close) {
+                skipping = false
+                i += close.len()
+            } else {
+                i += 1
+            }
+        } else if found(s, i, open) {
+            skipping = true
+            i += open.len()
+        } else {
+            kept.push(s.byte(i))
+            i += 1
+        }
+    }
+    std.text.from_utf8(kept) ?? ""
+}
+
+/// From the drawing's own units to the stage.
+@derive(Copy)
+priv struct SvgFrame {
+    centre: ui.canvas.Pt
+    k: f64
+    mid_x: f64
+    mid_y: f64
+}
+
+/// `(x, y)` through the element's transform `t`, then onto the stage.
+priv fn SvgFrame.at(f: SvgFrame, t: bloodshot.SvgTransform, x: f64, y: f64) -> ui.canvas.Pt {
+    pt(f.centre.x + ((t.a * x + t.c * y + t.e - f.mid_x) * f.k).to_f32(),
+       f.centre.y + ((t.b * x + t.d * y + t.f - f.mid_y) * f.k).to_f32())
+}
+
+/// The drawing in `src`, `height` points tall and centred on `centre`.
+pub fn svg_shapes(src: str, centre: ui.canvas.Pt, height: f32) -> VGroup fails { bloodshot.Error } {
+    let doc = bloodshot.parse_svg(tidy_svg(src))?
+    let vb = doc.view_box
+    let k = height.to_f64() / vb.height
+    let mid_x = vb.min_x + vb.width / 2.0
+    let mid_y = vb.min_y + vb.height / 2.0
+    let frame = SvgFrame { centre, k, mid_x, mid_y }
+    let group = VGroup.new()
+    for shape in doc.paths {
+        let t = shape.transform
+        let path = bloodshot.ShapePath.new()
+        for command in shape.commands {
+            match command {
+                .MoveTo { x, y } => path.move_to(frame.at(t, x, y))
+                .LineTo { x, y } => path.line_to(frame.at(t, x, y))
+                .CubicTo { x1, y1, x2, y2, x, y } => path.cubic_to(frame.at(t, x1, y1), frame.at(t, x2, y2), frame.at(t, x, y))
+                .Close => path.close()
+            }
+        }
+        let m = Mobject.of(move path)
+        // A filled shape with no stroke keeps a fine outline in its own colour, for `create`.
+        match shape.fill {
+            .Some(ink) => { m = m.filled(ink, ink.a).stroked(ink, 1.0) }
+            .None => { m = m.stroked(INK, 0.0) }
+        }
+        if shape.stroke is .Some(ink) {
+            let det = std.f64.abs(t.a * t.d - t.b * t.c)
+            m = m.stroked(ink, (shape.stroke_width * std.f64.sqrt(det) * k).to_f32())
+        }
+        group.push(move m)
+    }
+    group
+}
+
+/// The drawing in the file at `path`. See `asset` for the path of a lesson's own file.
+pub fn svg_file(path: str, centre: ui.canvas.Pt, height: f32) -> VGroup needs { std.sys.Fs } fails { bloodshot.Error } {
+    let text = try { std.sys.Fs.read_text(path)? } catch {
+        _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot read SVG file '$path'")
+    }
+    svg_shapes(text, centre, height)?
+}
