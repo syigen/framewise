@@ -1,0 +1,180 @@
+/// Indication effects, matching shapes, homotopies and colour shades.
+namespace bloodshot.geometry_effects
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(x, y) }
+
+priv fn caption(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, alpha: f32) {
+    bloodshot.edu.text_at(mut v, mut stage, key, text, bloodshot.edu.pt(x, y), 24.0, bloodshot.edu.INK, alpha)
+}
+
+/// Four ways to say "look here".
+priv fn indications(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let dot = at(150.0, 270.0)
+    bloodshot.edu.Mobject.point(dot, 9.0).colored(bloodshot.edu.BLUE).draw(mut v, "dot")
+    bloodshot.edu.VGroup.flash(dot, bloodshot.edu.linear(t, 1.2, 1.0), bloodshot.edu.PURE_YELLOW, 34.0, 18.0).draw(mut v, "flash")
+    caption(mut v, mut stage, "c1", "Flash", 150.0, 390.0, bloodshot.edu.anim(t, 1.0, 0.4))
+
+    let square = bloodshot.edu.Mobject.square(at(370.0, 270.0), 80.0).stroked(bloodshot.edu.GREEN, 4.0)
+    let round = square.bounds()
+    square.draw(mut v, "square")
+    bloodshot.edu.Mobject.circumscribe(round, bloodshot.edu.linear(t, 2.4, 1.2)).draw(mut v, "ring1")
+    bloodshot.edu.Mobject.circumscribe(round, bloodshot.edu.linear(t, 3.8, 1.2), true, false, true).draw(mut v, "ring2")
+    caption(mut v, mut stage, "c2", "Circumscribe", 370.0, 390.0, bloodshot.edu.anim(t, 2.2, 0.4))
+
+    let star = at(590.0, 270.0)
+    bloodshot.edu.Mobject.star(star, 34.0, 15.0).stroked(bloodshot.edu.YELLOW, 3.0).draw(mut v, "star")
+    bloodshot.edu.Mobject.focus_on(star, bloodshot.edu.linear(t, 5.2, 1.6), bloodshot.edu.GRAY_C, 0.2).draw(mut v, "focus")
+    caption(mut v, mut stage, "c3", "FocusOn", 590.0, 390.0, bloodshot.edu.anim(t, 5.0, 0.4))
+
+    let hexagon = bloodshot.edu.Mobject.regular_polygon(at(810.0, 270.0), 62.0, 6)
+    hexagon.map({ q => q }).stroked(bloodshot.edu.GRAY_D, 5.0).draw(mut v, "hexagon")
+    let lap = bloodshot.edu.linear(t, 6.8, 1.8)
+    hexagon.stroked(bloodshot.edu.BLUE, 6.0).passing_flash(lap, 0.3).draw(mut v, "lap")
+    caption(mut v, mut stage, "c4", "ShowPassingFlash", 810.0, 390.0, bloodshot.edu.anim(t, 6.6, 0.4))
+}
+
+/// Five shapes; `order` says where each stands and `last` is a shape the other side lacks.
+priv fn row(y: f32, scale: f32, order: [u64; 5], last: bool) -> bloodshot.edu.VGroup {
+    let g = bloodshot.edu.VGroup.new()
+    for i in 0..5u64 {
+        let c = at(240.0 + 120.0 * order[i].to_f32(), y)
+        let m = match i {
+            0 => bloodshot.edu.Mobject.circle(c, 34.0 * scale).stroked(bloodshot.edu.BLUE, 4.0)
+            1 => bloodshot.edu.Mobject.square(c, 62.0 * scale).stroked(bloodshot.edu.GREEN, 4.0)
+            2 => bloodshot.edu.Mobject.triangle(c, 40.0 * scale).stroked(bloodshot.edu.YELLOW, 4.0)
+            3 => bloodshot.edu.Mobject.star(c, 40.0 * scale, 18.0 * scale).stroked(bloodshot.edu.RED, 4.0)
+            _ => {
+                if last { bloodshot.edu.Mobject.regular_polygon(c, 36.0 * scale, 6).stroked(bloodshot.edu.PURPLE, 4.0) }
+                else { bloodshot.edu.Mobject.rectangle(c, 72.0 * scale, 40.0 * scale, 18.0 * scale).stroked(bloodshot.edu.TEAL, 4.0) }
+            }
+        }
+        g.push(m)
+    }
+    g
+}
+
+priv fn matching(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let here: [u64; 5] = [0, 1, 2, 3, 4]
+    let there: [u64; 5] = [3, 0, 4, 1, 2]
+    let from = row(200.0, 1.0, here, false)
+    let to = row(350.0, 1.3, there, true)
+    from.morph_matching(to, bloodshot.edu.linear(t, 10.4, 2.0), 1.5707964).draw(mut v, "match")
+    caption(mut v, mut stage, "c5", "same shapes travel, the others fade", 480.0, 460.0, bloodshot.edu.anim(t, 9.8, 0.5))
+}
+
+/// Grids bent by a homotopy, by the complex map z → z², and carried along a flow.
+priv fn lattice(c: ui.canvas.Pt, half: f32) -> bloodshot.edu.Mobject {
+    let m = bloodshot.edu.Mobject.square(c, half * 2.0)
+    for i in 1..4u64 {
+        let d = half * (i.to_f32() / 2.0 - 1.0)
+        m = m.add(bloodshot.edu.Mobject.line(at(c.x + d, c.y - half), at(c.x + d, c.y + half)))
+        m = m.add(bloodshot.edu.Mobject.line(at(c.x - half, c.y + d), at(c.x + half, c.y + d)))
+    }
+    m
+}
+
+priv fn bending(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let shown = bloodshot.edu.linear(t, 13.8, 1.0)
+    let p = bloodshot.edu.linear(t, 15.0, 2.5)
+
+    let flag = lattice(at(180.0, 270.0), 90.0).stroked(bloodshot.edu.BLUE, 2.5)
+    let waved = flag.homotopy({ q, s => at(q.x, q.y + 28.0 * std.f32.sin(3.1415927 * s) * std.f32.sin((q.x - 90.0) / 28.0 + 9.0 * s)) }, p)
+    waved.create(shown).draw(mut v, "wave")
+    caption(mut v, mut stage, "c6", "Homotopy", 180.0, 440.0, shown)
+
+    // The upper right quarter of the plane round (0, 0), squared.
+    let quarter = lattice(bloodshot.edu.mp(0.8, -0.2), 54.0).stroked(bloodshot.edu.GREEN, 2.5)
+    let squared = quarter.complex_homotopy({ re, im, s =>
+        let x = re - 0.0
+        let y = im + 1.0
+        let u = x * x - y * y
+        let w = 2.0 * x * y
+        (x + (u - x) * s * 0.55, y + (w - y) * s * 0.55 - 1.0)
+    }, bloodshot.edu.anim(t, 15.0, 2.5))
+    squared.create(shown).draw(mut v, "complex")
+    caption(mut v, mut stage, "c7", "ComplexHomotopy", 500.0, 440.0, shown)
+
+    // A swirl about the grid's own centre, faster near the middle.
+    let swirl = lattice(at(780.0, 270.0), 90.0).stroked(bloodshot.edu.GOLD, 2.5)
+    let flowed = swirl.phase_flow({ x, y =>
+        let dx = x - 4.4444
+        let spin = 1.4 / (0.6 + dx * dx + y * y)
+        (-y * spin, dx * spin)
+    }, 2.0 * bloodshot.edu.anim(t, 15.0, 2.5))
+    flowed.create(shown).draw(mut v, "flow")
+    caption(mut v, mut stage, "c8", "PhaseFlow", 780.0, 440.0, shown)
+}
+
+priv fn swatches(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
+    let inks: [ui.Color; 40] = [
+        bloodshot.edu.BLUE_A, bloodshot.edu.BLUE_B, bloodshot.edu.BLUE_C, bloodshot.edu.BLUE_D, bloodshot.edu.BLUE_E
+        bloodshot.edu.TEAL_A, bloodshot.edu.TEAL_B, bloodshot.edu.TEAL_C, bloodshot.edu.TEAL_D, bloodshot.edu.TEAL_E
+        bloodshot.edu.GREEN_A, bloodshot.edu.GREEN_B, bloodshot.edu.GREEN_C, bloodshot.edu.GREEN_D, bloodshot.edu.GREEN_E
+        bloodshot.edu.YELLOW_A, bloodshot.edu.YELLOW_B, bloodshot.edu.YELLOW_C, bloodshot.edu.YELLOW_D, bloodshot.edu.YELLOW_E
+        bloodshot.edu.GOLD_A, bloodshot.edu.GOLD_B, bloodshot.edu.GOLD_C, bloodshot.edu.GOLD_D, bloodshot.edu.GOLD_E
+        bloodshot.edu.RED_A, bloodshot.edu.RED_B, bloodshot.edu.RED_C, bloodshot.edu.RED_D, bloodshot.edu.RED_E
+        bloodshot.edu.MAROON_A, bloodshot.edu.MAROON_B, bloodshot.edu.MAROON_C, bloodshot.edu.MAROON_D, bloodshot.edu.MAROON_E
+        bloodshot.edu.PURPLE_A, bloodshot.edu.PURPLE_B, bloodshot.edu.PURPLE_C, bloodshot.edu.PURPLE_D, bloodshot.edu.PURPLE_E
+    ]
+    let names: [str; 8] = ["BLUE", "TEAL", "GREEN", "YELLOW", "GOLD", "RED", "MAROON", "PURPLE"]
+    let letters: [str; 5] = ["A", "B", "C", "D", "E"]
+    for col in 0..8u64 {
+        let x = 200.0 + 90.0 * col.to_f32()
+        let q = bloodshot.edu.anim(t, 19.0 + 0.1 * col.to_f32(), 0.6)
+        for row in 0..5u64 {
+            let y = 150.0 + 60.0 * row.to_f32()
+            bloodshot.edu.Mobject.rectangle(at(x, y), 74.0, 48.0, 8.0).stroked(bloodshot.edu.INK, 0.0).filled(inks[col * 5 + row]).grow(q).draw(mut v, "sw$col.$row")
+        }
+        bloodshot.edu.text_at(mut v, mut stage, "hue$col", names[col], at(x, 458.0), 17.0, bloodshot.edu.INK, q)
+    }
+    for row in 0..5u64 {
+        bloodshot.edu.text_at(mut v, mut stage, "letter$row", letters[row], at(120.0, 150.0 + 60.0 * row.to_f32()), 22.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 19.0, 0.6))
+    }
+}
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            if t < 9.4 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 9.0, 0.4))
+                bloodshot.edu.title(mut v, mut stage, "t1", "Look here", bloodshot.edu.linear(t, 0.1, 1.0))
+                indications(t, mut v, mut stage)
+                bloodshot.edu.fade_end(v, mut stage)
+            } else if t < 13.6 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 13.2, 0.4))
+                bloodshot.edu.title(mut v, mut stage, "t2", "Matching shapes", bloodshot.edu.linear(t, 9.4, 1.0))
+                matching(t, mut v, mut stage)
+                bloodshot.edu.fade_end(v, mut stage)
+            } else if t < 18.6 {
+                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 18.2, 0.4))
+                bloodshot.edu.title(mut v, mut stage, "t3", "Bending space", bloodshot.edu.linear(t, 13.6, 1.0))
+                bending(t, mut v, mut stage)
+                bloodshot.edu.fade_end(v, mut stage)
+            } else {
+                bloodshot.edu.title(mut v, mut stage, "t4", "Every shade", bloodshot.edu.linear(t, 18.6, 1.0))
+                swatches(t, mut v, mut stage)
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Effects and shades", 22, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

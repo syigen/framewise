@@ -92,13 +92,17 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Fading a whole section | `fade_begin(v, mut stage, presence(t, start, end))` ... `fade_end(v, mut stage)` | `text` |
 | Shapes | `Mobject.circle`, `.square`, `.polygon`, `.arrow`, `.brace`, ... then `.stroked`, `.filled`, `.draw(mut v, key)` | `mobject` |
 | Shape animation | `.create(p)`, `.fade_in(p)`, `.grow(p)`, `.morph(to, p)`, `.indicate(p)` | `mobject` |
+| Angles and tips | `Mobject.angle(seg(a, b), seg(c, d))`, `.right_angle`, `angle_value`, `.tipped(.Stealth)` | `geometry` |
+| Labels on shapes | `boxed_label`, `labeled_line`, `labeled_arrow`, `labeled_shape` | `geometry` |
+| Drawing the eye | `VGroup.flash(at, p)`, `Mobject.circumscribe(m.bounds(), p)`, `.focus_on`, `.passing_flash` | `effects` |
+| Matching and bending | `VGroup.morph_matching`, `.homotopy`, `.complex_homotopy`, `.phase_flow` | `effects` |
 | Groups and layout | `VGroup.new()`, `.push`, `.arrange(dx, dy, buff)`, `.arrange_in_grid(cols)`, `.create(p, lag)`, `.draw` | `group` |
 | Order of animations | `lagged(p, i, n, lag)`, `Play.at(t).play(dur)`, `.also`, `.wait` | `compose` |
 | Changing values | `Tracker.new(v).to(v2, start, dur)`, `Mobject.traced(f, from, to)`, `integrate(rate, from, to)` | `compose` |
 | Manim coordinates | `mp(x, y)`, `UNIT`, `Camera` | `stage` |
 | 3D without an engine | `Scene3`, `Orbit`, `p3` | `three` |
 | Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
-| Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD` | `theme` |
+| Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `theme` |
 
 Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, and `compose_groups`, `compose_tracker`, `manim_*`.
 

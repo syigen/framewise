@@ -26,6 +26,12 @@ lesson has exercised it yet.
 | Manim's coordinates and frame, `Dot`, filled arrow tip, centred `Text`, `MovingCameraScene` zoom and pan | `lib/stage.blood` | gallery |
 | `MathTex` fractions and sums, as Unicode (no LaTeX) | `lib/math.blood` | manim_frame_box, manim_opening |
 | `ThreeDScene` camera, `ThreeDAxes`, `Surface` with checkerboard and a light | `lib/three.blood` (painted far to near, no 3D engine) | manim_light_source, manim_surface_plot |
+| `Angle`, `RightAngle`, the seven arrow tips and `add_tip` | `angle`, `right_angle`, `angle_abc`, `tip`, `tipped` (`lib/geometry.blood`) | geometry_marks |
+| `Label`, `LabeledLine`, `LabeledArrow`, `LabeledPolygram` | `boxed_label`, `labeled_line`, `labeled_arrow`, `labeled_shape` (`lib/geometry.blood`) | geometry_marks |
+| `Flash`, `Circumscribe`, `FocusOn`, `ShowPassingFlash` | `VGroup.flash`, `circumscribe`, `focus_on`, `passing_flash` (`lib/effects.blood`) | geometry_effects |
+| `TransformMatchingShapes` with `path_arc` | `VGroup.morph_matching` | geometry_effects |
+| `Homotopy`, `ComplexHomotopy`, `PhaseFlow` | `homotopy`, `complex_homotopy`, `phase_flow` | geometry_effects |
+| Colour shades `BLUE_A` to `PURPLE_E`, greys and pure colours | `lib/theme.blood` | geometry_effects |
 
 Written, not yet exercised: the other rate functions (`lib/rate.blood`), `Ellipse`, `Line`, `Dot`,
 `Polygon`, `Arc`, `DoubleArrow`, `DashedLine`, `Wiggle`, and `shift`, `move_to`, `next_to`, `stretch`,
@@ -40,7 +46,6 @@ Unicode text.
 
 | Stage | Contents |
 |---|---|
-| 5. Remaining geometry and effects | `Angle`, `RightAngle`, tips, labelled shapes, `Flash`, `Circumscribe`, `FocusOn`, `ShowPassingFlash`, `TransformMatchingShapes`, homotopies, full colour shades |
 | 6. Graphs and scenes | `Graph` and `DiGraph` layouts, `Polyhedron`, a reusable `ZoomedScene`, `VectorScene`, `LinearTransformationScene`, sampling space and probability |
 | 7. 3D | `Sphere`, `Cube`, `Cylinder`, `Cone`, `Torus`, numbered 3D axes, surfaces that cross cleanly |
 | 8. Assets and sound | `SVGMobject`, `ImageMobject`, `add_sound`, sections |
@@ -59,4 +64,8 @@ Manim's CLI, config, plugins, OpenGL/Cairo renderers and caching are replaced by
 - A frame holds 4096 triangles, shared by every fill. A canvas holds 128 triangles and 256 strokes, and
   `./anim check` does not report what a full one drops, so look at stills of busy scenes.
 - `morph` pairs contours in order and draws the in-between outline as 96 straight segments each.
+- Text has no outlines, so `morph_matching` matches shapes only; use `retype` for letters.
+- `tipped` is for one open curve. `circumscribe` takes `bounds()`, so text needs its box worked out.
+- `pole` searches a grid rather than running Manim's polylabel, so on a shape with two nearly equal
+  widest parts it may pick the other one.
 - Curve joints in thick outlines can show faint ticks.

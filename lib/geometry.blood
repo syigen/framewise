@@ -1,0 +1,296 @@
+/// Manim's geometry helpers: Angle and RightAngle, arrow tips, and labelled shapes. Positions are
+/// stage points; Manim's sizes are converted at `UNIT` points per unit.
+namespace bloodshot.edu
+
+priv const GEO_PI: f32 = 3.1415927
+priv const GEO_TAU: f32 = 6.2831855
+
+// ---- Angles -----------------------------------------------------------------------------------
+
+/// A straight line from `a` to `b`: what an angle is measured between.
+@derive(Copy)
+pub struct Segment {
+    pub a: ui.canvas.Pt
+    pub b: ui.canvas.Pt
+}
+
+pub fn seg(a: ui.canvas.Pt, b: ui.canvas.Pt) -> Segment { Segment { a, b } }
+
+/// The corner two lines make: where they cross, a unit step along each arm and the arm lengths.
+@derive(Copy)
+priv struct Corner {
+    at: ui.canvas.Pt
+    u: ui.canvas.Pt
+    v: ui.canvas.Pt
+    reach: f32
+    ok: bool
+}
+
+/// `q1` and `q2` pick the arm of each line, as Manim's `quadrant`: 1 runs towards the line's end
+/// and -1 towards its start. Parallel lines make no corner.
+priv fn corner(one: Segment, two: Segment, q1: f32, q2: f32) -> Corner {
+    let dx1 = one.b.x - one.a.x
+    let dy1 = one.b.y - one.a.y
+    let dx2 = two.b.x - two.a.x
+    let dy2 = two.b.y - two.a.y
+    let len1 = std.f32.sqrt(dx1 * dx1 + dy1 * dy1)
+    let len2 = std.f32.sqrt(dx2 * dx2 + dy2 * dy2)
+    let cross = dx1 * dy2 - dy1 * dx2
+    let none = pt(0.0, 0.0)
+    if std.f32.abs(cross) <= 0.0001 * len1 * len2 || len1 == 0.0 || len2 == 0.0 {
+        return Corner { at: none, u: none, v: none, reach: 0.0, ok: false }
+    }
+    let s = ((two.a.x - one.a.x) * dy2 - (two.a.y - one.a.y) * dx2) / cross
+    let at = pt(one.a.x + dx1 * s, one.a.y + dy1 * s)
+    let end1 = if q1 > 0.0 { one.b } else { one.a }
+    let end2 = if q2 > 0.0 { two.b } else { two.a }
+    Corner {
+        at
+        u: pt(q1 * dx1 / len1, q1 * dy1 / len1)
+        v: pt(q2 * dx2 / len2, q2 * dy2 / len2)
+        reach: std.f32.min(ui.canvas.Pt.dist(at, end1), ui.canvas.Pt.dist(at, end2))
+        ok: true
+    }
+}
+
+/// Manim's default: 0.4 units, less when the arms are short.
+priv fn angle_radius(c: Corner, radius: f32) -> f32 {
+    if radius > 0.0 { radius } else if c.reach < 0.6 * UNIT { c.reach * 2.0 / 3.0 } else { 0.4 * UNIT }
+}
+
+/// The direction of a stage vector, anticlockwise on screen.
+priv fn heading(v: ui.canvas.Pt) -> f32 { std.f32.atan2(-v.y, v.x) }
+
+/// Start angle and signed sweep from the first arm to the second.
+priv fn sweep_of(c: Corner, other: bool) -> (f32, f32) {
+    let from = heading(c.u)
+    let sweep = heading(c.v) - from
+    if sweep < 0.0 { sweep += GEO_TAU }
+    if other { sweep -= GEO_TAU }
+    (from, sweep)
+}
+
+/// The angle in radians that `Mobject.angle` draws, negative when `other` takes the way round
+/// clockwise. 0 for parallel lines.
+pub fn angle_value(one: Segment, two: Segment, q1: f32 = 1.0, q2: f32 = 1.0, other: bool = false) -> f32 {
+    let c = corner(one, two, q1, q2)
+    if !c.ok { return 0.0 }
+    sweep_of(c, other).1
+}
+
+/// A point on the angle's bisector, `distance` radii out: for its dot or its value.
+pub fn angle_point(
+    one: Segment, two: Segment, radius: f32 = 0.0, distance: f32 = 0.55, q1: f32 = 1.0, q2: f32 = 1.0,
+    other: bool = false,
+) -> ui.canvas.Pt {
+    let c = corner(one, two, q1, q2)
+    if !c.ok { return one.a }
+    let turn = sweep_of(c, other)
+    polar(c.at, angle_radius(c, radius) * distance, turn.0 + turn.1 / 2.0)
+}
+
+/// Manim's Angle: the arc from one line round to the other.
+pub fn Mobject.angle(
+    one: Segment, two: Segment, radius: f32 = 0.0, q1: f32 = 1.0, q2: f32 = 1.0, other: bool = false,
+) -> Mobject {
+    let c = corner(one, two, q1, q2)
+    if !c.ok { return Mobject.of(bloodshot.ShapePath.new()) }
+    let turn = sweep_of(c, other)
+    Mobject.arc(c.at, angle_radius(c, radius), turn.0, turn.1)
+}
+
+/// Manim's Angle.from_three_points: the angle at `b` from `a` round to `c`.
+pub fn Mobject.angle_abc(a: ui.canvas.Pt, b: ui.canvas.Pt, c: ui.canvas.Pt, radius: f32 = 0.0, other: bool = false) -> Mobject {
+    Mobject.angle(seg(b, a), seg(b, c), radius, 1.0, 1.0, other)
+}
+
+/// Manim's RightAngle: the two far sides of a square in the corner.
+pub fn Mobject.right_angle(one: Segment, two: Segment, length: f32 = 0.0, q1: f32 = 1.0, q2: f32 = 1.0) -> Mobject {
+    let c = corner(one, two, q1, q2)
+    if !c.ok { return Mobject.of(bloodshot.ShapePath.new()) }
+    let r = angle_radius(c, length)
+    let pts: [ui.canvas.Pt; 3] = [
+        pt(c.at.x + c.u.x * r, c.at.y + c.u.y * r)
+        pt(c.at.x + (c.u.x + c.v.x) * r, c.at.y + (c.u.y + c.v.y) * r)
+        pt(c.at.x + c.v.x * r, c.at.y + c.v.y * r)
+    ]
+    Mobject.polygon(pts, true)
+}
+
+// ---- Tips -------------------------------------------------------------------------------------
+
+/// Manim's arrow tip shapes.
+@derive(Copy)
+pub enum Tip { Triangle, TriangleFilled, Circle, CircleFilled, Square, SquareFilled, Stealth }
+
+/// How far back from its point a tip of `size` reaches along the shaft.
+priv fn tip_depth(shape: Tip, size: f32) -> f32 {
+    match shape {
+        .Stealth => size * 0.5
+        _ => size
+    }
+}
+
+/// A tip of `size` points whose point is at `at`, heading `angle`.
+pub fn Mobject.tip(shape: Tip, at: ui.canvas.Pt, angle: f32, size: f32 = 23.6, ink: ui.Color = INK) -> Mobject {
+    let back = polar(at, size, angle + GEO_PI)
+    let across = angle + GEO_PI / 2.0
+    let half = size / 2.0
+    let m = match shape {
+        .Circle => Mobject.circle(polar(at, half, angle + GEO_PI), half)
+        .CircleFilled => Mobject.circle(polar(at, half, angle + GEO_PI), half)
+        .Triangle | .TriangleFilled => {
+            let pts: [ui.canvas.Pt; 3] = [at, polar(back, half, across), polar(back, -half, across)]
+            Mobject.polygon(pts)
+        }
+        .Square | .SquareFilled => {
+            let pts: [ui.canvas.Pt; 4] = [polar(at, half, across), polar(back, half, across), polar(back, -half, across), polar(at, -half, across)]
+            Mobject.polygon(pts)
+        }
+        .Stealth => {
+            let wing = polar(at, size * 0.8, angle + GEO_PI)
+            let pts: [ui.canvas.Pt; 4] = [at, polar(wing, size * 0.45, across), polar(at, size * 0.5, angle + GEO_PI), polar(wing, -size * 0.45, across)]
+            Mobject.polygon(pts)
+        }
+    }
+    let solid = match shape {
+        .TriangleFilled | .CircleFilled | .SquareFilled | .Stealth => true
+        _ => false
+    }
+    m.stroked(ink, 3.0).filled(ink, if solid { 1.0 } else { 0.0 })
+}
+
+/// The point at the start or end of the outline.
+priv fn outline_end(m: Mobject, at_start: bool) -> ui.canvas.Pt {
+    let n = m.path.segments.len()
+    if at_start { m.path.segments[0].curve.p0 } else { m.path.segments[n - 1].curve.p1 }
+}
+
+/// Manim's add_tip: the group of the shaft, shortened to make room, and the tip on its end. Meant
+/// for one open curve such as a line or an arc.
+pub fn Mobject.tipped(m: Mobject, shape: Tip, size: f32 = 23.6, at_start: bool = false) -> VGroup {
+    let out = VGroup.new()
+    let total = m.path.length().to_f32()
+    if m.path.segments.len() == 0 || total <= 0.0 {
+        out.push(m.map({ q => q }))
+        return out
+    }
+    let depth = std.f32.min(tip_depth(shape, size), total * 0.5)
+    let cut = 100.0 * depth / total
+    let trim = if at_start { bloodshot.TrimPaths { start: cut } } else { bloodshot.TrimPaths { end: 100.0 - cut } }
+    let shaft = m.map({ q => q })
+    shaft.path = m.path.trim_paths(trim)
+    let point = outline_end(m, at_start)
+    let base = if shaft.path.segments.len() == 0 { outline_end(m, !at_start) } else { outline_end(shaft, at_start) }
+    let angle = heading(pt(point.x - base.x, point.y - base.y))
+    out.push(shaft)
+    out.push(Mobject.tip(shape, point, angle, size, m.stroke).faded(m.opacity))
+    out
+}
+
+// ---- Labels -----------------------------------------------------------------------------------
+
+/// Manim's Label: `text` centred on `c` on a panel of the background colour inside a frame, so
+/// that it can sit on a line or a shape. `p` fades it in.
+pub fn boxed_label(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, c: ui.canvas.Pt,
+    p: f32 = 1.0, size: f32 = 22.0, ink: ui.Color = INK, frame: ui.Color = INK,
+) {
+    if p <= 0.01 { return }
+    let w = bloodshot.text_w(text, size, ui.FACE_REGULAR) + size * 0.5
+    let h = size * 1.45
+    Mobject.rectangle(c, w, h).stroked(frame, 1.5).filled(BG, 1.0).faded(p).draw(mut v, "$key.box")
+    text_at(mut v, mut stage, "$key.text", text, c, size, ink, p)
+}
+
+/// Manim's LabeledLine: the line is traced by `p`, then its label appears `position` of the way
+/// from `a` to `b`.
+pub fn labeled_line(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, a: ui.canvas.Pt,
+    b: ui.canvas.Pt, text: str, p: f32 = 1.0, position: f32 = 0.5, ink: ui.Color = INK,
+) {
+    if p <= 0.0 { return }
+    Mobject.line(a, b).stroked(ink, 3.0).create(p * 1.5).draw(mut v, "$key.line")
+    let at = pt(lerp(a.x, b.x, position), lerp(a.y, b.y, position))
+    boxed_label(mut v, mut stage, "$key.label", text, at, p * 3.0 - 2.0, 22.0, ink, ink)
+}
+
+/// Manim's LabeledArrow.
+pub fn labeled_arrow(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, a: ui.canvas.Pt,
+    b: ui.canvas.Pt, text: str, p: f32 = 1.0, position: f32 = 0.5, ink: ui.Color = INK,
+) {
+    if p <= 0.0 { return }
+    Mobject.vector(a, b, ink).grow_from(a, p * 1.5).draw(mut v, "$key.arrow")
+    let at = pt(lerp(a.x, b.x, position), lerp(a.y, b.y, position))
+    boxed_label(mut v, mut stage, "$key.label", text, at, p * 3.0 - 2.0, 22.0, ink, ink)
+}
+
+/// The point inside a shape furthest from its outline, and that distance.
+@derive(Copy)
+pub struct Pole {
+    pub at: ui.canvas.Pt
+    pub radius: f32
+}
+
+/// Distance from `q` to the nearest edge, negative outside (even-odd, so holes are outside).
+priv fn inside_distance(from: [ui.canvas.Pt], to: [ui.canvas.Pt], q: ui.canvas.Pt) -> f32 {
+    let nearest = std.f32.MAX
+    let inside = false
+    for i in 0..from.len {
+        let a = from[i]
+        let b = to[i]
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let square = dx * dx + dy * dy
+        let u = if square > 0.0 { std.f32.min(std.f32.max(((q.x - a.x) * dx + (q.y - a.y) * dy) / square, 0.0), 1.0) } else { 0.0 }
+        nearest = std.f32.min(nearest, ui.canvas.Pt.dist(q, pt(a.x + dx * u, a.y + dy * u)))
+        if (a.y > q.y) != (b.y > q.y) && q.x < a.x + dx * (q.y - a.y) / dy { inside = !inside }
+    }
+    if inside { nearest } else { -nearest }
+}
+
+/// The pole of inaccessibility, where a label has most room. Found on a grid that closes in on
+/// the best cell.
+pub fn Mobject.pole(m: Mobject) -> Pole {
+    let from: Vec<ui.canvas.Pt> = []
+    let to: Vec<ui.canvas.Pt> = []
+    for ix in 0..m.path.contours.len() {
+        let pts = flatten(m, ix)
+        for i in 0..pts.len() {
+            from.push(pts[i])
+            to.push(pts[(i + 1) % pts.len()])
+        }
+    }
+    let b = m.bounds()
+    let best = Pole { at: m.center(), radius: -std.f32.MAX }
+    let mid = m.center()
+    let w = b.w
+    let h = b.h
+    for _ in 0..5 {
+        for i in 0..21u64 {
+            for j in 0..21u64 {
+                let q = pt(mid.x + w * (i.to_f32() / 20.0 - 0.5), mid.y + h * (j.to_f32() / 20.0 - 0.5))
+                let d = inside_distance(from.view_of(), to.view_of(), q)
+                if d > best.radius { best = Pole { at: q, radius: d } }
+            }
+        }
+        mid = best.at
+        w = w / 6.0
+        h = h / 6.0
+    }
+    best
+}
+
+/// Manim's LabeledPolygram: the shape is drawn by `p`, then labelled at its pole. Holes are
+/// further contours, added with `add`.
+pub fn labeled_shape(
+    move m: Mobject, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str,
+    text: str, p: f32 = 1.0,
+) {
+    if p <= 0.0 { return }
+    let pole = m.pole()
+    let ink = m.stroke
+    m.draw_then_fill(p * 1.5).draw(mut v, "$key.shape")
+    boxed_label(mut v, mut stage, "$key.label", text, pole.at, p * 3.0 - 2.0, 22.0, INK, ink)
+}

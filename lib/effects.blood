@@ -1,0 +1,215 @@
+/// Manim's indication effects, TransformMatchingShapes and homotopies. Those that play once take
+/// linear progress 0..1 and apply Manim's rate themselves; at 0 and at 1 nothing extra is left.
+namespace bloodshot.edu
+
+priv const FX_PI: f32 = 3.1415927
+priv const FX_TAU: f32 = 6.2831855
+
+priv fn nothing() -> Mobject { Mobject.of(bloodshot.ShapePath.new()) }
+
+// ---- Flashes ----------------------------------------------------------------------------------
+
+/// Manim's ShowPassingFlash: only a sliver of the outline, `time_width` of its length, travelling
+/// from one end to the other. `p` is used as it is.
+pub fn Mobject.passing_flash(m: Mobject, p: f32, time_width: f32 = 0.1) -> Mobject {
+    let upper = std.f32.max(p, 0.0) * (1.0 + time_width)
+    let lower = std.f32.max(upper - time_width, 0.0)
+    let top = std.f32.min(upper, 1.0)
+    if top - lower <= 0.0001 { return nothing() }
+    let out = m.map({ q => q })
+    out.path = m.path.trim_paths(bloodshot.TrimPaths { start: lower * 100.0, end: top * 100.0 })
+    out.fill_opacity = 0.0
+    out
+}
+
+/// Manim's Flash: `lines` short strokes thrown outwards from `at`.
+pub fn VGroup.flash(
+    at: ui.canvas.Pt, p: f32, ink: ui.Color = PURE_YELLOW, length: f32 = 13.5, radius: f32 = 6.75,
+    lines: u64 = 12, width: f32 = 3.0, time_width: f32 = 1.0,
+) -> VGroup {
+    let out = VGroup.new()
+    let u = Rate.Smooth.at(p)
+    for i in 0..lines {
+        let a = FX_TAU * i.to_f32() / lines.to_f32()
+        let ray = Mobject.line(polar(at, radius, a), polar(at, radius + length, a)).stroked(ink, width)
+        out.push(ray.passing_flash(u, time_width))
+    }
+    out
+}
+
+/// Manim's Circumscribe: a passing outline round `area` (the `bounds()` of a mobject or group).
+/// `circle` rounds it; `fade_in` and `fade_out` replace the drawing or undrawing with a fade.
+pub fn Mobject.circumscribe(
+    area: ui.Rect, p: f32, circle: bool = false, fade_in: bool = false, fade_out: bool = false,
+    ink: ui.Color = PURE_YELLOW, buff: f32 = 6.75, time_width: f32 = 0.3,
+) -> Mobject {
+    if p <= 0.0 || p >= 1.0 { return nothing() }
+    let c = pt(area.x + area.w / 2.0, area.y + area.h / 2.0)
+    let frame = if circle {
+        Mobject.circle(c, std.f32.sqrt(area.w * area.w + area.h * area.h) / 2.0 + buff)
+    } else {
+        Mobject.rectangle(c, area.w + buff * 2.0, area.h + buff * 2.0)
+    }
+    let shape = frame.stroked(ink, 4.0)
+    let first = Rate.Smooth.at(p * 2.0)
+    let last = Rate.Smooth.at(p * 2.0 - 1.0)
+    if fade_in && fade_out { return shape.faded(if p < 0.5 { first } else { 1.0 - last }) }
+    if fade_in { return if p < 0.5 { shape.faded(first) } else { shape.create(1.0 - last) } }
+    if fade_out { return if p < 0.5 { shape.create(first) } else { shape.faded(1.0 - last) } }
+    shape.passing_flash(Rate.Smooth.at(p), time_width)
+}
+
+/// Manim's FocusOn: a spotlight as big as the frame closing onto `at`.
+pub fn Mobject.focus_on(at: ui.canvas.Pt, p: f32, ink: ui.Color = GRAY_C, opacity: f32 = 0.2) -> Mobject {
+    if p <= 0.0 || p >= 1.0 { return nothing() }
+    let u = Rate.Smooth.at(p)
+    // Manim's frame half-width plus half-height, in points.
+    Mobject.circle(at, 750.0 * (1.0 - u)).stroked(ink, 0.0).filled(ink, opacity * u)
+}
+
+// ---- Matching shapes --------------------------------------------------------------------------
+
+/// Whether `p` and `q` sit at the same place in their own shapes, given each centre and scale.
+priv fn alike(p: ui.canvas.Pt, ca: ui.canvas.Pt, ka: f32, q: ui.canvas.Pt, cb: ui.canvas.Pt, kb: f32) -> bool {
+    std.f32.abs((p.x - ca.x) * ka - (q.x - cb.x) * kb) < 0.02 && std.f32.abs((p.y - ca.y) * ka - (q.y - cb.y) * kb) < 0.02
+}
+
+/// Whether two mobjects are the same outline, wherever they are and however large.
+priv fn same_shape(a: Mobject, b: Mobject) -> bool {
+    let n = a.path.segments.len()
+    if n != b.path.segments.len() || a.path.contours.len() != b.path.contours.len() || n == 0 { return false }
+    let ca = a.center()
+    let cb = b.center()
+    let ra = a.bounds()
+    let rb = b.bounds()
+    let ka = 1.0 / std.f32.max(std.f32.max(ra.w, ra.h), 0.001)
+    let kb = 1.0 / std.f32.max(std.f32.max(rb.w, rb.h), 0.001)
+    for i in 0..n {
+        let x = a.path.segments[i].curve
+        let y = b.path.segments[i].curve
+        if !alike(x.p0, ca, ka, y.p0, cb, kb) || !alike(x.c1, ca, ka, y.c1, cb, kb) { return false }
+        if !alike(x.c2, ca, ka, y.c2, cb, kb) || !alike(x.p1, ca, ka, y.p1, cb, kb) { return false }
+    }
+    true
+}
+
+/// `u` of the way from `a` to `b` along an arc that turns through `arc` radians.
+priv fn along_arc(a: ui.canvas.Pt, b: ui.canvas.Pt, u: f32, arc: f32) -> ui.canvas.Pt {
+    if std.f32.abs(arc) < 0.001 { return pt(lerp(a.x, b.x, u), lerp(a.y, b.y, u)) }
+    let k = std.f32.cos(arc / 2.0) / (2.0 * std.f32.sin(arc / 2.0))
+    let centre = pt((a.x + b.x) / 2.0 + (b.y - a.y) * k, (a.y + b.y) / 2.0 - (b.x - a.x) * k)
+    let x = a.x - centre.x
+    let y = a.y - centre.y
+    let cos = std.f32.cos(arc * u)
+    let sin = std.f32.sin(arc * u)
+    pt(centre.x + x * cos + y * sin, centre.y - x * sin + y * cos)
+}
+
+/// Manim's TransformMatchingShapes: items whose outlines also appear in `to` travel there, turning
+/// through `path_arc` radians on the way. The others fade out, and the new ones fade in.
+pub fn VGroup.morph_matching(g: VGroup, to: VGroup, p: f32, path_arc: f32 = 0.0) -> VGroup {
+    let out = VGroup.new()
+    let u = Rate.Smooth.at(p)
+    let used: Vec<bool> = []
+    for _ in 0..to.len() { used.push(false) }
+    for i in 0..g.len() {
+        let a = g.get(i)
+        let found: u64 = to.len()
+        for j in 0..to.len() {
+            if !used[j] && same_shape(a, to.items[j]) {
+                found = j
+                break
+            }
+        }
+        if found == to.len() {
+            out.push(a.faded(1.0 - u))
+            continue
+        }
+        used[found] = true
+        let b = to.get(found)
+        let ra = a.bounds()
+        let rb = b.bounds()
+        let size = std.f32.max(std.f32.max(ra.w, ra.h), 0.001)
+        let grown = lerp(1.0, std.f32.max(rb.w, rb.h) / size, u)
+        let moved = a.scale(grown).move_to(along_arc(a.center(), b.center(), u, path_arc))
+        moved.stroke = bloodshot.mix_color(a.stroke, b.stroke, u)
+        moved.fill = bloodshot.mix_color(a.fill, b.fill, u)
+        moved.fill_opacity = lerp(a.fill_opacity, b.fill_opacity, u)
+        moved.width = lerp(a.width, b.width, u)
+        moved.opacity = lerp(a.opacity, b.opacity, u)
+        out.push(moved)
+    }
+    for j in 0..to.len() {
+        if !used[j] { out.push(to.get(j).faded(u)) }
+    }
+    out
+}
+
+// ---- Homotopies -------------------------------------------------------------------------------
+
+priv fn part(a: ui.canvas.Pt, b: ui.canvas.Pt, u: f32) -> ui.canvas.Pt { pt(lerp(a.x, b.x, u), lerp(a.y, b.y, u)) }
+
+/// The same outline cut into curves no longer than about `every` points, so that bending the
+/// control points bends straight edges too (Manim's insert_n_curves).
+pub fn Mobject.subdivided(m: Mobject, every: f32 = 16.0) -> Mobject {
+    let path = bloodshot.ShapePath.new()
+    for c in m.path.contours {
+        path.move_to(c.start)
+        for i in c.first..c.first + c.count {
+            let s = m.path.segments[i].curve
+            let net = ui.canvas.Pt.dist(s.p0, s.c1) + ui.canvas.Pt.dist(s.c1, s.c2) + ui.canvas.Pt.dist(s.c2, s.p1)
+            let pieces = std.num.min<u64>(std.f32.ceil(net / std.f32.max(every, 1.0)).to_u64() + 1, 64)
+            let p0 = s.p0
+            let c1 = s.c1
+            let c2 = s.c2
+            for k in 0..pieces {
+                // De Casteljau: split off the next of the remaining equal pieces.
+                let u = 1.0 / (pieces - k).to_f32()
+                let ab = part(p0, c1, u)
+                let bc = part(c1, c2, u)
+                let cd = part(c2, s.p1, u)
+                let abc = part(ab, bc, u)
+                let bcd = part(bc, cd, u)
+                let mid = part(abc, bcd, u)
+                path.cubic_to(ab, abc, mid)
+                p0 = mid
+                c1 = bcd
+                c2 = cd
+            }
+        }
+        if c.closed { path.close() }
+    }
+    Mobject { path: move path, stroke: m.stroke, width: m.width, fill: m.fill, fill_opacity: m.fill_opacity, opacity: m.opacity }
+}
+
+/// Manim's Homotopy: every point `q` of the outline moved to `f(q, p)`.
+pub fn Mobject.homotopy(m: Mobject, f: (ui.canvas.Pt, f32) -> ui.canvas.Pt, p: f32) -> Mobject {
+    m.subdivided().map({ q => f(q, p) })
+}
+
+/// Manim's ComplexHomotopy: `f` takes a point of the plane, in Manim units as `(re, im)`, and the
+/// progress, and gives the point it has moved to.
+pub fn Mobject.complex_homotopy(m: Mobject, f: (f32, f32, f32) -> (f32, f32), p: f32) -> Mobject {
+    m.subdivided().map({ q =>
+        let z = f((q.x - 480.0) / UNIT, (270.0 - q.y) / UNIT, p)
+        mp(z.0, z.1)
+    })
+}
+
+/// Manim's PhaseFlow: every point carried along the vector field `f`, in Manim units, for
+/// `time` of the field's own time.
+pub fn Mobject.phase_flow(m: Mobject, f: (f32, f32) -> (f32, f32), time: f32) -> Mobject {
+    let steps = std.num.min<u64>(std.f32.ceil(std.f32.abs(time) * 30.0).to_u64(), 600)
+    let h = if steps == 0 { 0.0 } else { time / steps.to_f32() }
+    m.subdivided().map({ q =>
+        let x = (q.x - 480.0) / UNIT
+        let y = (270.0 - q.y) / UNIT
+        for _ in 0..steps {
+            let k = f(x, y)
+            let half = f(x + k.0 * h / 2.0, y + k.1 * h / 2.0)
+            x += half.0 * h
+            y += half.1 * h
+        }
+        mp(x, y)
+    })
+}
