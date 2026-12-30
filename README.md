@@ -16,6 +16,12 @@ Needs macOS 15+ on Apple Silicon with Xcode Command Line Tools, and `ffmpeg` for
 
 The first build takes a few minutes.
 
+## Use it with AI tools
+
+[skills/framewise/SKILL.md](skills/framewise/SKILL.md) teaches a coding agent to make lessons. Claude Code
+loads it from `.claude/skills/`; tools that read `AGENTS.md` are pointed to it. With any other assistant,
+give it that file. Then ask for a lesson, such as "make a lesson on why the sky is blue".
+
 ## Studio
 
 `./anim ui` opens Lesson Studio, a native window written in Blood (`studio/`). Make a lesson, add steps

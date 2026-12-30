@@ -1,0 +1,106 @@
+---
+name: framewise
+description: Make animated maths and science lesson videos as code with Framewise (Blood + Bloodshot). Use when asked to create, edit, check or render a lesson, explain a concept as an animation, or port a Manim scene in this repository.
+---
+
+# Framewise
+
+One lesson is one film: `lessons/<name>/main.blood`. A frame is a pure function of time, so there is
+no timeline of `play` calls. You describe the picture at time `t`.
+
+## Setup
+
+Needs macOS 15+ on Apple Silicon, Xcode Command Line Tools, and `ffmpeg`.
+
+```sh
+git clone <this repository> framewise && cd framewise
+./anim setup        # fetches the engine; the first build takes a few minutes
+```
+
+## Workflow
+
+1. Plan the lesson: the one question it answers, then 3 to 5 beats with start times in seconds.
+2. `./anim new <name>` (lower_snake_case). It copies `lessons/sine_wave`.
+3. Edit `lessons/<name>/main.blood`.
+4. `./anim check <name>` and fix every finding until it prints `CLEAN`.
+5. `./anim still <name> <frame>` (frame = seconds × 60) and **look at the PNG** in `out/`. Check several
+   beats: `CLEAN` does not prove the picture is right. `./anim strip <name>` gives an overview.
+6. `./anim render <name>` writes `out/<name>.mp4`.
+
+`./anim list` shows all lessons. `./anim ui` opens a visual editor.
+
+## A complete lesson
+
+Replace the whole file with this shape. Change the namespace to `bloodshot.<name>`, the title, the
+duration and the body of `draw`; keep the rest.
+
+```blood
+/// Parabola. The graph of y = x² draws itself.
+namespace bloodshot.parabola
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let ax = bloodshot.edu.Axes { x: 280.0, y: 130.0, w: 400.0, h: 340.0, x_min: -3.0, x_max: 3.0, y_min: -1.0, y_max: 9.0 }
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let sk = bloodshot.Sketch.new()
+            ax.grid(mut sk, 1.0, 1.0, bloodshot.edu.anim(t, 0.3, 1.0))
+            ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu.YELLOW)
+            bloodshot.edu.strokes(mut v, "strokes", sk)
+
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
+            bloodshot.edu.label(mut v, mut stage, "title", "What does y = x² look like?", title, bloodshot.edu.anim(t, 0.0, 0.8))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Parabola", 6, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}
+```
+
+## Library
+
+Everything is in `lib/` under `bloodshot.edu`. Read the file before using something not listed here.
+
+| Need | Use | File |
+|---|---|---|
+| Progress 0..1 | `anim(t, start, dur)` eased, `linear(...)`, `run(..., Rate.Smooth)`, `lerp` | `timing`, `rate` |
+| Axes and graphs | `Axes.at`, `.grid`, `.plot`, `.vector`, `.graph`, `.area`, `.riemann`, `.field`, `.bar` | `axes`, `graphing` |
+| Text | `label` (top-left, rises in), `text_at` (centred, fades), `formula` with `Piece.frac` | `draw`, `stage`, `math` |
+| Shapes | `Mobject.circle`, `.square`, `.polygon`, `.arrow`, `.brace`, ... then `.stroked`, `.filled`, `.draw(mut v, key)` | `mobject` |
+| Shape animation | `.create(p)`, `.fade_in(p)`, `.grow(p)`, `.morph(to, p)`, `.indicate(p)` | `mobject` |
+| Manim coordinates | `mp(x, y)`, `UNIT`, `Camera` | `stage` |
+| 3D without an engine | `Scene3`, `Orbit`, `p3` | `three` |
+| Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
+| Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD` | `theme` |
+
+Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, and `manim_*`.
+
+## Rules and limits
+
+- No wall clock, randomness or state carried between frames.
+- The stage is 960×540 points, y down (`Axes` flips it so maths y is up). Output is 1080p60.
+- Every `key` passed to a drawing call must be unique within a frame.
+- One `Sketch` holds 384 strokes and drops the rest; a plotted curve uses 120. Use a second sketch
+  with its own `strokes` key when you need more.
+- No LaTeX. Write equations in Unicode (`x²`, `θ`, `vₓ`) or use `formula`.
+- Lessons are silent.
+- Don't edit `vendor/bloodshot`. For engine APIs see `vendor/bloodshot/skills/bloodshot`.
+- The engine pins its own Blood version. Trust the compiler over newer language docs.
