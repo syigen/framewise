@@ -1,4 +1,4 @@
-# Education animation
+# Framewise
 
 Maths and science lessons as code, in Blood, rendered by Bloodshot (`vendor/bloodshot`, a submodule).
 

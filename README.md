@@ -1,4 +1,4 @@
-# Education animation
+# Framewise
 
 Manim-style maths and science animations, written in [Blood](https://github.com/anomalyco/blood)
 and rendered with [Bloodshot](https://github.com/anomalyco/bloodshot).
@@ -60,6 +60,11 @@ rendered alone.
 Use `bloodshot.edu.film_3d` (1080p30) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place
 2D labels on 3D points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has
 `brackets`, `fixed2` and `complex` for vectors and matrices. A frame takes about a second to render on an M4.
+
+## License
+
+Framewise is under the [Apache License 2.0](LICENSE). Bloodshot, in `vendor/bloodshot`, keeps its own
+MIT license.
 
 ## Credits
 
