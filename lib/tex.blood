@@ -200,7 +200,13 @@ priv fn TexParser.word(mut p: TexParser) -> str {
 }
 
 priv fn TexParser.at_right(mut p: TexParser) -> bool {
-    p.peek() == '\\' && p.at + 6 <= p.src.len() && p.src[p.at..p.at + 6] == "\\right"
+    if p.peek() != '\\' || p.at + 6 > p.src.len() { return false }
+    // Byte by byte: a slice six bytes long could end inside a Greek letter.
+    let word = "\\right"
+    for i in 0..6u64 {
+        if p.src.byte(p.at + i) != word.byte(i) { return false }
+    }
+    true
 }
 
 /// Pieces side by side, up to a `}`, a `]` when `bracket` is set, a `\right` or the end.

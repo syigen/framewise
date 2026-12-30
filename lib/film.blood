@@ -57,12 +57,17 @@ pub fn show<T: bloodshot.Painter>(scene: bloodshot.Scene<T>) -> u8 needs {
 pub fn film_3d<T: bloodshot.Painter>(
     title: str, seconds: u64, move rig: T, move geometry: bloodshot.Geometry3D,
 ) -> bloodshot.Scene<T> fails { bloodshot.Error } {
-    let seq = bloodshot.Seq.new()
-    let _ = seq.beat("Start")
-    seq.seek(bloodshot.ms(seconds * 1000))
+    film_3d_with(title, seconds, move rig, move geometry, Media {})?
+}
+
+/// `film_3d` with sound, pictures or sections.
+pub fn film_3d_with<T: bloodshot.Painter>(
+    title: str, seconds: u64, move rig: T, move geometry: bloodshot.Geometry3D, move media: Media,
+) -> bloodshot.Scene<T> fails { bloodshot.Error } {
+    let scene = film_with(title, seconds, move rig, move media)?
     bloodshot.Scene<T> {
-        title: title.clone(), duration_ns: bloodshot.ms(seconds * 1000), rig: move rig, geometry: move geometry
+        geometry: move geometry
         spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(30u32), ..bloodshot.CanvasSpec.hd1080p60() }
-        tl: seq.compile_timeline()?, audio: []
+        ..scene
     }
 }

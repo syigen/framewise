@@ -112,7 +112,7 @@ Everything is in `lib/` under `bloodshot.edu`. Read the file before using someth
 | Pictures | `Picture.load`, `.from_pixels`, `.draw(mut stage, centre, height, alpha)` | `image` |
 | Sound and sections | `add_sound`, `Section`, then `film_with(..., Media { ... })` | `sound`, `film` |
 | A lesson's own files | `asset("<lesson>", "file")`, kept in `lessons/<lesson>/` | `image` |
-| Path-traced 3D | `film_3d` (see `lessons/qubit`) | `film` |
+| Path-traced 3D | `film_3d`, or `film_3d_with` for sound and sections (see `lessons/qubit`) | `film` |
 | Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `theme` |
 
 Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*`, `space_*`, `assets_*` and `manim_*`.

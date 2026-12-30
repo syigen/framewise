@@ -15,6 +15,7 @@
   h1 { font-size:clamp(36px, 7vw, 60px); line-height:1.1; }
   h2 { font-size:24px; margin:56px 0 16px; border-bottom:1px solid var(--line); padding-bottom:8px; }
   h3 { font-size:16px; }
+  .built { margin-bottom:20px; }
   #ai h3 { margin:24px 0 6px; }
   #ai pre { margin-bottom:16px; }
   a { color:var(--blue); }
@@ -43,6 +44,7 @@
 <header>
   <h1>Framewise</h1>
   <p class="lead">Maths and science lessons, written as code and rendered as video. You write a small program that says what the screen shows, and Framewise turns it into an MP4.</p>
+  <p class="built">Built with the <a href="https://blood-lang.org">Blood</a> programming language and the <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a> film engine.</p>
   <a class="button" href="#examples">See the examples</a> &nbsp; <a href="#ai">Use it with AI</a> &nbsp; <a href="{{REPO}}">View on GitHub</a>
   <video class="hero" autoplay muted loop playsinline controls poster="posters/{{HERO}}.jpg" src="videos/{{HERO}}.mp4" aria-label="A sine curve traced from the unit circle"></video>
 </header>
@@ -64,6 +66,11 @@ ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu
 ./anim setup               # once: fetches and prepares the engine
 ./anim list                # see the available lessons
 ./anim render sine_wave    # make out/sine_wave.mp4</code></pre>
+</section>
+<section id="blood">
+  <h2>Built with Blood</h2>
+  <p>Framewise is written in <a href="https://github.com/anomalyco/blood">Blood</a>, a general-purpose language that compiles to native code, and it renders with <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>, a code-first film studio written in Blood. The lessons, the shared library and Lesson Studio are all Blood code, so the examples below also show what you can build with the language.</p>
+  <p>Blood and Bloodshot are early and change quickly. Framewise uses the Blood version that Bloodshot pins, and <code>./anim setup</code> fetches it for you.</p>
 </section>
 <section id="ai">
   <h2>Make lessons with AI</h2>
@@ -99,7 +106,7 @@ Animate a ball thrown at 45 degrees and show its horizontal and vertical velocit
 {{GALLERY}}
 </main>
 <footer>
-  <p>Apache License 2.0. The Manim ports are based on <a href="https://github.com/ManimCommunity/manim">Manim Community</a> (MIT); see <a href="{{REPO}}/blob/main/THIRD_PARTY_NOTICES.md">third party notices</a>.</p>
+  <p>Built with <a href="https://blood-lang.org">Blood</a> and <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>. Apache License 2.0. The Manim ports are based on <a href="https://github.com/ManimCommunity/manim">Manim Community</a> (MIT); see <a href="{{REPO}}/blob/main/THIRD_PARTY_NOTICES.md">third party notices</a>.</p>
 </footer>
 <script>
   const buttons = document.querySelectorAll('nav button');

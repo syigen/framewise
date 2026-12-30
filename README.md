@@ -2,6 +2,9 @@
 
 **Maths and science lessons, written as code and rendered as video.**
 
+Built with the [Blood](https://github.com/anomalyco/blood) programming language and the
+[Bloodshot](https://github.com/anomalyco/bloodshot) film engine.
+
 Framewise is for teachers, students and creators who want clear animated explanations, in the style
 of [Manim](https://github.com/ManimCommunity/manim). You write a small program that says what the screen
 shows, and Framewise turns it into an MP4. You can also ask an AI tool to write it for you.
@@ -161,9 +164,9 @@ surfaces and numbered axes at 60 fps, including ones that pass through each othe
 
 For lit, photographic 3D:
 
-`lessons/qubit` shows a Bloch sphere with a state vector, gate matrices and measurement odds, rendered
-with path tracing (a method that simulates light). To make your own, use `bloodshot.edu.film_3d`
-(1080p, 30 fps) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place 2D labels on 3D
+`lessons/qubit` goes from the ket to the density matrix, builds the Bloch ball from it and compares
+pure with mixed states, with sound, rendered with path tracing (a method that simulates light). To make your own, use `bloodshot.edu.film_3d`
+(1080p, 30 fps; `film_3d_with` adds sound and sections) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place 2D labels on 3D
 points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has `brackets`, `fixed2`
 and `complex` for vectors and matrices. A frame takes about a second to render on an M4.
 
