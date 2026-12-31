@@ -1,0 +1,38 @@
+/// Sinhala. Sinhala text written letter by letter, and inside a formula.
+namespace bloodshot.sinhala
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            bloodshot.edu.background(mut v)
+            let title = "වෘත්තයක වර්ගඵලය කොපමණද?"
+            bloodshot.edu.write(mut v, mut stage, "title", title, ui.canvas.Pt { x: 480.0, y: 100.0 }, 40.0, bloodshot.edu.linear(t, 0.3, 3.0))
+            bloodshot.edu.write(mut v, mut stage, "words", "ශ්‍රී ලංකා · ක්‍රමය · විද්‍යාව · කෝණය · කෛලාස", ui.canvas.Pt { x: 480.0, y: 200.0 }, 30.0, bloodshot.edu.linear(t, 2.0, 3.0))
+            let was = "අරය දන්නවා නම්"
+            let now = "වර්ගඵලය සොයාගත හැකියි"
+            let at = ui.canvas.Pt { x: 480.0, y: 300.0 }
+            bloodshot.edu.retype(mut v, mut stage, "swap", was, now, at, 30.0, bloodshot.edu.linear(t, 5.5, 1.0))
+            bloodshot.edu.tex(mut v, mut stage, "eq", "\\text{වර්ගඵලය} = \\pi r^2", ui.canvas.Pt { x: 480.0, y: 420.0 }, 40.0, bloodshot.edu.linear(t, 7.0, 1.0))
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    bloodshot.edu.film("Sinhala", 9, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

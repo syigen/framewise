@@ -43,7 +43,7 @@ priv fn place_box(mut into: TexBox, from: TexBox, dx: f32, dy: f32) {
 }
 
 priv fn glyphs(text: str, size: f32, face: u8, ink: ui.Color) -> TexBox {
-    let out = TexBox { w: bloodshot.sf_advance(text, 0, text.len(), size, face), up: size * 0.55, down: size * 0.55 }
+    let out = TexBox { w: bloodshot.edu.width(text, size, face), up: size * 0.55, down: size * 0.55 }
     out.runs.push(Run { text: text.clone(), x: 0.0, y: 0.0, size, face, ink })
     out
 }

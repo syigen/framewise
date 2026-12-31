@@ -216,6 +216,9 @@ and `complex` for vectors and matrices. A frame takes about a second to render o
   fractions and sums, but there is no general equation layout.
 - **Lines per drawing layer.** One sketch holds 384 strokes and drops the rest; a plotted curve uses 120.
   Use a second sketch with its own `strokes` key when a scene needs more.
+- **Sinhala and other shaped scripts.** `write` uncovers the line from left to right and `retype` fades one
+  line into the next, so letters keep their shapes (see `lessons/sinhala`). Centring is measured for Sinhala
+  and is rough for Tamil and Hindi. A right-to-left line fades in.
 - **Sound** is WAV files placed by time with `add_sound`; there is no text to speech.
 
 ## License

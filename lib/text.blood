@@ -100,18 +100,135 @@ pub struct Glyph {
     pub ink: ui.Color = INK
 }
 
-pub fn letter_count(text: str) -> u64 { bloodshot.utf8_codepoint_count(text) }
+// A "letter" is what a reader sees as one: a consonant with its vowel signs and joined consonants,
+// not one code point. A right-to-left line is a single letter, because its letters join up.
 
-priv fn advance(text: str, size: f32, face: u8) -> f32 { bloodshot.sf_advance(text, 0, text.len(), size, face) }
+priv fn is_rtl(cp: u32) -> bool { (cp >= 0x0590u32 && cp <= 0x08FFu32) || (cp >= 0xFB1Du32 && cp <= 0xFEFCu32) }
+
+/// Scripts whose letters change shape with their neighbours, so they cannot be drawn one at a time.
+priv fn is_shaped(text: str) -> bool {
+    let i: u64 = 0
+    while i < text.len() {
+        let (cp, n) = bloodshot.utf8_decode(text, i, text.len())
+        if is_rtl(cp) || (cp >= 0x0900u32 && cp <= 0x0DFFu32) { return true }
+        i += n
+    }
+    false
+}
+
+/// Whether `cp`, coming after `prev`, belongs to the same letter.
+priv fn joins(prev: u32, cp: u32) -> bool {
+    // Zero-width joiners, combining accents and emoji variation selectors.
+    if cp == 0x200Cu32 || cp == 0x200Du32 || prev == 0x200Du32 || cp == 0xFE0Fu32 { return true }
+    if cp >= 0x0300u32 && cp <= 0x036Fu32 { return true }
+    // Sinhala vowel signs and marks.
+    if cp >= 0x0D80u32 && cp <= 0x0DFFu32 {
+        return (cp >= 0x0D81u32 && cp <= 0x0D83u32) || (cp >= 0x0DCAu32 && cp <= 0x0DDFu32) || (cp >= 0x0DF2u32 && cp <= 0x0DF3u32)
+    }
+    // Devanagari to Malayalam lay their blocks out alike.
+    if cp >= 0x0900u32 && cp <= 0x0D7Fu32 {
+        // A virama joins the next consonant, except in Tamil.
+        if (prev & 0x7Fu32) == 0x4Du32 && prev >= 0x0900u32 && prev != 0x0BCDu32 { return true }
+        let k = cp & 0x7Fu32
+        return k <= 3u32 || (k >= 0x3Au32 && k <= 0x4Du32 && k != 0x3Du32) || (k >= 0x51u32 && k <= 0x57u32) || k == 0x62u32 || k == 0x63u32
+    }
+    false
+}
+
+/// The byte where each letter starts, then the length of the text.
+priv fn breaks(text: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let prev = 0u32
+    let i: u64 = 0
+    while i < text.len() {
+        let (cp, n) = bloodshot.utf8_decode(text, i, text.len())
+        if i == 0 || !(joins(prev, cp) || (is_rtl(prev) && (is_rtl(cp) || cp == 32u32)) || (prev == 32u32 && is_rtl(cp))) {
+            out.push(i)
+        }
+        prev = cp
+        i += n
+    }
+    out.push(text.len())
+    out
+}
+
+pub fn letter_count(text: str) -> u64 { breaks(text).len() - 1 }
+
+/// Hundredths of an em for the Sinhala consonants, U+0D9A to U+0DC6.
+priv const SINHALA_CONSONANT: [u8; 45] = [74, 70, 66, 59, 67, 79, 63, 56, 55, 118, 107, 98, 65, 59, 63, 68, 65, 89, 81, 69, 60, 51, 66, 68, 110, 65, 55, 64, 67, 77, 67, 66, 62, 55, 110, 62, 110, 110, 61, 69, 55, 64, 74, 67, 63]
+
+/// Hundredths of an em for the Devanagari block.
+priv const DEVANAGARI: [u8; 128] = [0, 0, 0, 24, 70, 70, 94, 51, 51, 49, 77, 78, 67, 54, 54, 54, 54, 94, 94, 94, 94, 79, 75, 52, 59, 58, 60, 68, 67, 73, 68, 50, 53, 51, 54, 72, 52, 65, 51, 61, 52, 52, 56, 78, 55, 56, 57, 59, 37, 40, 66, 73, 73, 54, 66, 57, 64, 51, 0, 23, 0, 54, 23, 23, 23, 0, 0, 0, 0, 0, 0, 0, 0, 23, 23, 23, 23, 0, 84, 84, 95, 0, 0, 0, 0, 0, 0, 0, 79, 75, 52, 67, 51, 54, 78, 59, 78, 67, 0, 0, 46, 66, 54, 44, 51, 49, 48, 53, 47, 66, 48, 43, 37, 33, 70, 70, 94, 94, 70, 70, 52, 67, 60, 54, 67, 54, 51, 55]
+
+/// Hundredths of an em for the Tamil block.
+priv const TAMIL: [u8; 128] = [110, 110, 0, 64, 110, 90, 104, 90, 59, 79, 124, 110, 110, 110, 65, 66, 75, 110, 72, 72, 159, 66, 110, 110, 110, 84, 61, 110, 75, 110, 103, 62, 110, 110, 110, 134, 66, 110, 110, 110, 65, 98, 61, 110, 110, 110, 72, 79, 48, 68, 84, 87, 72, 85, 88, 111, 106, 132, 110, 110, 110, 110, 47, 19, 0, 19, 34, 110, 110, 110, 76, 61, 95, 110, 124, 109, 164, 0, 110, 110, 93, 110, 110, 110, 110, 110, 110, 88, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 37, 54, 49, 66, 76, 77, 67, 92, 88, 65, 87, 88, 68, 68, 96, 76, 72, 195, 82, 114, 170, 105, 65, 110, 110, 110, 110, 110]
+
+/// Width of a Sinhala code point in ems. The engine's table has no Sinhala and counts each mark as a
+/// whole letter. These are close to the macOS system font.
+priv fn sinhala_em(prev: u32, cp: u32) -> f32 {
+    // After a joiner, ra and ya shrink into a mark under or beside the letter.
+    if prev == 0x200Du32 && cp == 0x0DBBu32 { return 0.0 }
+    if prev == 0x200Du32 && cp == 0x0DBAu32 { return 0.53 }
+    if cp >= 0x0D85u32 && cp <= 0x0D96u32 { return 0.81 }
+    if cp == 0x0D82u32 { return 0.42 }
+    if cp == 0x0D83u32 || cp == 0x0DCFu32 { return 0.28 }
+    if cp >= 0x0DD0u32 && cp <= 0x0DD1u32 { return 0.30 }
+    if cp == 0x0DCAu32 || (cp >= 0x0DD2u32 && cp <= 0x0DD6u32) { return 0.0 }
+    if cp == 0x0DD8u32 { return 0.38 }
+    if cp >= 0x0DD9u32 && cp <= 0x0DDAu32 { return 0.50 }
+    if cp == 0x0DDBu32 { return 0.99 }
+    if cp >= 0x0DDCu32 && cp <= 0x0DDDu32 { return 0.78 }
+    if cp == 0x0DDEu32 { return 0.93 }
+    if cp == 0x0DDFu32 { return 0.44 }
+    if cp >= 0x0D9Au32 && cp <= 0x0DC6u32 { return SINHALA_CONSONANT[(cp - 0x0D9Au32).to_u64()].to_f32() / 100.0 }
+    0.72
+}
+
+/// Width of `text` on one line, in points.
+pub fn width(text: str, size: f32, face: u8 = ui.FACE_REGULAR) -> f32 {
+    let total: f32 = 0.0
+    let prev = 0u32
+    let i: u64 = 0
+    while i < text.len() {
+        let (cp, n) = bloodshot.utf8_decode(text, i, text.len())
+        total += if cp >= 0x0D80u32 && cp <= 0x0DFFu32 {
+            sinhala_em(prev, cp) * size
+        } else if cp == 0x094Du32 && i + n < text.len() {
+            // A virama joins two consonants into a shape narrower than the pair.
+            -0.45 * size
+        } else if cp >= 0x0900u32 && cp <= 0x097Fu32 {
+            DEVANAGARI[(cp - 0x0900u32).to_u64()].to_f32() / 100.0 * size
+        } else if cp >= 0x0B80u32 && cp <= 0x0BFFu32 {
+            TAMIL[(cp - 0x0B80u32).to_u64()].to_f32() / 100.0 * size
+        } else if (cp >= 0x064Bu32 && cp <= 0x065Fu32) {
+            // Arabic vowel marks sit above or below a letter.
+            0.0
+        } else if cp >= 0x0620u32 && cp <= 0x06FFu32 {
+            // An average: Arabic letters change width with their place in a word.
+            0.50 * size
+        } else if (cp >= 0x2E80u32 && cp <= 0x9FFFu32) || (cp >= 0xFF00u32 && cp <= 0xFF60u32) {
+            // Chinese and Japanese characters and their punctuation are square.
+            size
+        } else if cp == 0x200Cu32 || cp == 0x200Du32 {
+            0.0
+        } else {
+            bloodshot.sf_advance(text, i, n, size, face)
+        }
+        prev = cp
+        i += n
+    }
+    total
+}
 
 priv fn letter(text: str, i: u64) -> str {
-    text[bloodshot.utf8_codepoint_byte(text, i)..bloodshot.utf8_codepoint_byte(text, i + 1)].clone()
+    let at = breaks(text)
+    text[at[i]..at[i + 1]].clone()
 }
 
 /// The seat of letter `i` when `text` is centred on `c`: its left edge and the line's middle.
 pub fn letter_at(text: str, i: u64, c: ui.canvas.Pt, size: f32, face: u8 = ui.FACE_REGULAR) -> ui.canvas.Pt {
-    let before = text[0..bloodshot.utf8_codepoint_byte(text, i)].clone()
-    pt(c.x - advance(text, size, face) / 2.0 + advance(before, size, face), c.y)
+    let before = text[0..breaks(text)[i]].clone()
+    pt(c.x - width(text, size, face) / 2.0 + width(before, size, face), c.y)
 }
 
 priv fn put_letter(
@@ -125,11 +242,65 @@ priv fn put_letter(
     })
 }
 
+/// One line of a shaped script, its top left at `x`, `y`, showing the share `shown` of it from the
+/// left. It is drawn once, whole, so the system shapes it, and a clip uncovers it.
+priv fn shaped_line(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    x: f32, y: f32, size: f32, face: u8, ink: ui.Color, shown: f32 = 1.0,
+) {
+    if ink.a <= 0.004 || shown <= 0.0 { return }
+    let w = width(text, size, face)
+    let h = bloodshot.line_height(size)
+    let bits = 0u64
+    if shown < 1.0 {
+        // Some spare width, because `width` is an estimate.
+        let edge = std.f32.min(std.f32.max(x + w * 1.1 * shown, 0.0), 960.0)
+        let g = stage.place_at(mut v, "${key}_m", ui.Rect.new(0.0, std.f32.max(y - size * 0.5, 0.0), edge, h + size))
+        let mask = v.open_col("m", ui.Box { w: ui.Sizing.Fixed { pt: edge }, h: ui.Sizing.Fixed { pt: h + size }, gap: 0.0 })
+        bits = bloodshot.last_node_bits(v)
+        v.end(move mask)
+        v.end(move g)
+    }
+    // The engine sizes a text box from its own table, far too wide for these scripts, and `check`
+    // would report that box as leaving the frame. So it may cross the edge when the text does not.
+    let fits = x >= 0.0 && x + w <= 960.0
+    if fits { stage.bleed_begin(v) }
+    bloodshot.draw_text(mut v, mut stage, key, text, bloodshot.TextSpec { x, y, size_pt: size, face: face, ink: ink, loose: 1.0, mask_bits: bits })
+    if fits { stage.bleed_end(v) }
+}
+
+/// `letters` for shaped scripts, which cannot be drawn one letter at a time: the line is uncovered
+/// as far as its letters have appeared. A right-to-left line fades in. Offsets `dx` and `dy` are ignored.
+priv fn whole(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    c: ui.canvas.Pt, size: f32, f: (u64, u64) -> Glyph, face: u8,
+) {
+    let n = letter_count(text)
+    if n == 0 { return }
+    let shown: f32 = 0.0
+    for i in 0..n { shown += std.f32.min(std.f32.max(f(i, n).alpha, 0.0), 1.0) }
+    shown = shown / n.to_f32()
+    let x = c.x - width(text, size, face) / 2.0
+    let y = c.y - bloodshot.line_height(size) / 2.0
+    let ink = f(0, n).ink
+    let (cp, _) = bloodshot.utf8_decode(text, 0, text.len())
+    if is_rtl(cp) {
+        shaped_line(mut v, mut stage, key, text, x, y, size, face, bloodshot.with_alpha(ink, shown))
+    } else {
+        // A short fade as the first letter appears.
+        shaped_line(mut v, mut stage, key, text, x, y, size, face, bloodshot.with_alpha(ink, std.f32.min(shown * 8.0, 1.0)), shown)
+    }
+}
+
 /// Text centred on `c` with `f(i, n)` deciding how each of its `n` letters looks.
 pub fn letters(
     mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
     c: ui.canvas.Pt, size: f32, f: (u64, u64) -> Glyph, face: u8 = ui.FACE_REGULAR,
 ) {
+    if is_shaped(text) {
+        whole(mut v, mut stage, key, text, c, size, f, face)
+        return
+    }
     let n = letter_count(text)
     for i in 0..n {
         put_letter(mut v, mut stage, "$key.$i", letter(text, i), letter_at(text, i, c, size, face), size, face, f(i, n))
@@ -160,6 +331,14 @@ pub fn retype(
     mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, from: str, to: str,
     c: ui.canvas.Pt, size: f32, p: f32, ink: ui.Color = INK, face: u8 = ui.FACE_REGULAR,
 ) {
+    // Letters of shaped scripts cannot fly apart, so one line fades into the other.
+    if is_shaped(from) || is_shaped(to) {
+        // The old line is gone before the new one shows, so they never overlap.
+        let y = c.y - bloodshot.line_height(size) / 2.0
+        shaped_line(mut v, mut stage, "$key.from", from, c.x - width(from, size, face) / 2.0, y, size, face, bloodshot.with_alpha(ink, std.f32.max(1.0 - p * 2.0, 0.0)))
+        shaped_line(mut v, mut stage, "$key.to", to, c.x - width(to, size, face) / 2.0, y, size, face, bloodshot.with_alpha(ink, std.f32.max(p * 2.0 - 1.0, 0.0)))
+        return
+    }
     let nf = letter_count(from)
     let nt = letter_count(to)
     let used: Vec<bool> = []
@@ -309,7 +488,7 @@ pub fn code(
     left: f32, top: f32, size: f32, p: f32 = 1.0, mark: f32 = -1.0,
 ) {
     if p <= 0.0 { return }
-    let cell = advance("m", size, ui.FACE_MONO)
+    let cell = width("m", size, ui.FACE_MONO)
     let row = size * 1.6
     let widest: u64 = 0
     let total: u64 = 0
@@ -346,7 +525,7 @@ pub fn code(
             if column >= left_to_type { break }
             let part = line[token.from..token.to].clone()
             let room = left_to_type - column
-            if letter_count(part) > room { part = part[0..bloodshot.utf8_codepoint_byte(part, room)].clone() }
+            if letter_count(part) > room { part = part[0..breaks(part)[room]].clone() }
             bloodshot.draw_text(mut v, mut stage, "$key.l$i.$k", part, bloodshot.TextSpec {
                 x: x + cell * column.to_f32(), y: y - bloodshot.line_height(size) / 2.0, size_pt: size, face: ui.FACE_MONO
                 ink: bloodshot.with_alpha(token.ink, std.f32.min(std.f32.max((typed - (before - n - 1 + column).to_f32()) / 4.0, 0.0), 1.0))

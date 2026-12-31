@@ -1,0 +1,444 @@
+/// Shared parts for the linear regression lessons: the students, the colours, and the graph.
+namespace bloodshot.edu
+
+// ---- Colours: the same thing has the same colour in every film ---------------------------------
+
+pub const DATA_COLOR: ui.Color = BLUE
+pub const LINE_COLOR: ui.Color = YELLOW
+pub const ERROR_COLOR: ui.Color = RED
+pub const B_COLOR: ui.Color = ORANGE
+pub const BEST_COLOR: ui.Color = GREEN
+
+/// The grid of every graph: brighter than the theme's grid, but dimmer than the axes.
+priv const GRAPH_GRID: ui.Color = ui.Color.srgb(74u8, 85u8, 102u8, 1.0)
+
+// ---- The five students, A to E -----------------------------------------------------------------
+
+pub const STUDENT_COUNT: u64 = 5
+pub const HOURS: [f32; 5] = [1.0, 2.0, 3.0, 4.0, 5.0]
+pub const MARKS: [f32; 5] = [52.0, 55.0, 61.0, 64.0, 70.0]
+
+/// The model: marks = w × hours + b.
+pub fn guess_marks(w: f32, b: f32, hours: f32) -> f32 { w * hours + b }
+
+/// Mean squared error of the line over the five students.
+pub fn loss_of(w: f32, b: f32) -> f32 {
+    let total: f32 = 0.0
+    for i in 0..STUDENT_COUNT {
+        let error = MARKS[i] - guess_marks(w, b, HOURS[i])
+        total += error * error
+    }
+    total / STUDENT_COUNT.to_f32()
+}
+
+// ---- Scenes ------------------------------------------------------------------------------------
+
+/// Which scene is on screen at `t`. `starts` holds the start of each scene, then the end of the film.
+pub fn scene_at(t: f32, starts: [f32]) -> u64 {
+    let scene: u64 = 0
+    while scene + 2 < starts.len && t >= starts[scene + 1] { scene += 1 }
+    scene
+}
+
+/// One subtitle: its scene (from 0), when it starts and ends in seconds, and its words.
+pub struct Subtitle { pub scene: u64, pub start: f32, pub end: f32, pub text: str }
+
+/// Draws the subtitle for `film_time`, on one line or two.
+pub fn draw_subtitle(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, subtitles: [Subtitle], film_time: f32) {
+    for i in 0..subtitles.len {
+        if film_time < subtitles[i].start || film_time >= subtitles[i].end { continue }
+        let text = subtitles[i].text.clone()
+        let alpha = presence(film_time, subtitles[i].start, subtitles[i].end, 0.15)
+        if bloodshot.text_w(text, 26.0, ui.FACE_REGULAR) < 820.0 {
+            text_at(mut v, mut stage, "subtitle$i", text, pt(480.0, 484.0), 26.0, INK, alpha)
+        } else {
+            let cut = middle_space(text)
+            text_at(mut v, mut stage, "subtitle$i.1", text[0..cut].clone(), pt(480.0, 466.0), 26.0, INK, alpha)
+            text_at(mut v, mut stage, "subtitle$i.2", text[cut + 1..text.len()].clone(), pt(480.0, 502.0), 26.0, INK, alpha)
+        }
+    }
+}
+
+/// Where to break a long subtitle: the space closest to its middle.
+priv fn middle_space(text: str) -> u64 {
+    let half = text.len() / 2
+    let best: u64 = 0
+    for i in 0..text.len() {
+        if text.byte(i) != ' ' { continue }
+        let distance = if i > half { i - half } else { half - i }
+        let best_distance = if best > half { best - half } else { half - best }
+        if distance < best_distance { best = i }
+    }
+    best
+}
+
+// ---- Timing ------------------------------------------------------------------------------------
+
+/// The time inside one scene. Every movement is timed by a subtitle, so that it happens while its
+/// words are on screen. Subtitles are counted from 0, and every movement is eased.
+pub struct Clock {
+    /// Seconds since the scene began.
+    pub t: f32
+    /// When each subtitle of the scene starts.
+    pub cues: Vec<f32>
+    /// When the link to the next scene starts.
+    pub link_at: f32
+}
+
+pub fn clock(subtitles: [Subtitle], starts: [f32], scene: u64, t: f32) -> Clock {
+    let cues: Vec<f32> = []
+    for i in 0..subtitles.len {
+        if subtitles[i].scene == scene { cues.push(subtitles[i].start - starts[scene]) }
+    }
+    // The last scene of a film has no link.
+    let is_last = scene + 2 == starts.len
+    let link_at = if is_last { 9999.0 } else { cues[cues.len() - 1] }
+    Clock { t, cues: move cues, link_at }
+}
+
+/// When subtitle `n` starts.
+pub fn Clock.at(c: Clock, n: u64) -> f32 { c.cues[n] }
+
+/// Goes from 0 to 1 when subtitle `n` starts, or `delay` seconds later.
+pub fn Clock.on(c: Clock, n: u64, delay: f32 = 0.0, seconds: f32 = 0.8) -> f32 { anim(c.t, c.cues[n] + delay, seconds) }
+
+/// Goes from 1 to 0 as the link starts: for things that do not stay for the next scene.
+pub fn Clock.leave(c: Clock) -> f32 { 1.0 - anim(c.t, c.link_at, 0.7) }
+
+/// Fades in with subtitle `n`, and leaves at the link.
+pub fn Clock.show(c: Clock, n: u64, delay: f32 = 0.0) -> f32 { c.on(n, delay) * c.leave() }
+
+/// Fades in with subtitle `n`, and out before subtitle `m`.
+pub fn Clock.between(c: Clock, n: u64, m: u64) -> f32 { presence(c.t, c.cues[n], c.cues[m], 0.5) }
+
+/// The main movement of the link: goes from 0 to 1 while the old picture becomes the new one.
+pub fn Clock.link(c: Clock) -> f32 { anim(c.t, c.link_at + 0.4, 1.4) }
+
+/// The end of the link: fades in what the next scene starts with.
+pub fn Clock.arrive(c: Clock) -> f32 { anim(c.t, c.link_at + 1.6, 0.9) }
+
+/// The name of the scene, over a rule. The name fades between scenes and the rule stays.
+pub fn scene_title(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, c: Clock, text: str) {
+    let alpha = anim(c.t, 0.0, 0.6) * c.leave()
+    text_at(mut v, mut stage, "title", text, pt(480.0, 48.0), 30.0, INK, alpha, ui.FACE_SEMIBOLD)
+    Mobject.line(pt(100.0, 80.0), pt(860.0, 80.0)).stroked(AXIS, 2.0).draw(mut v, "title.rule")
+}
+
+// ---- Moving shapes -----------------------------------------------------------------------------
+
+/// The point `p` of the way from `a` to `b`.
+pub fn glide(a: ui.canvas.Pt, b: ui.canvas.Pt, p: f32) -> ui.canvas.Pt { pt(lerp(a.x, b.x, p), lerp(a.y, b.y, p)) }
+
+/// A rectangle by its middle, width and height.
+@derive(Copy)
+pub struct Block { pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
+
+/// The block `p` of the way from `a` to `b`.
+pub fn Block.glide(a: Block, b: Block, p: f32) -> Block {
+    Block { x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), w: lerp(a.w, b.w, p), h: lerp(a.h, b.h, p) }
+}
+
+/// The block as a solid bar.
+pub fn Block.solid(a: Block, mut v: ui.View<bloodshot.PreviewMsg>, key: str, ink: ui.Color, alpha: f32 = 1.0) {
+    if alpha <= 0.0 { return }
+    Mobject.rectangle(pt(a.x, a.y), a.w, a.h).stroked(ink, 0.0).filled(ink).faded(alpha).draw(mut v, key)
+}
+
+/// The block as an outline.
+pub fn Block.outline(a: Block, mut v: ui.View<bloodshot.PreviewMsg>, key: str, ink: ui.Color, alpha: f32 = 1.0) {
+    if alpha <= 0.0 { return }
+    Mobject.rectangle(pt(a.x, a.y), a.w, a.h, 8.0).stroked(ink, 3.0).faded(alpha).draw(mut v, key)
+}
+
+/// Fades the whole film in at its start and out at its end, with a curtain over the picture. Draw it
+/// last, so that it covers everything.
+pub fn draw_curtain(mut v: ui.View<bloodshot.PreviewMsg>, t: f32, film_end: f32) {
+    let closed = 1.0 - presence(t, 0.0, film_end - 0.05, 0.8)
+    if closed <= 0.0 { return }
+    Mobject.rectangle(pt(480.0, 270.0), 980.0, 560.0).stroked(BG, 0.0).filled(BG, closed).draw(mut v, "curtain")
+}
+
+// ---- Words and bars beside the picture ---------------------------------------------------------
+
+/// The middle and the left edge of the space to the right of a graph.
+pub const SIDE: f32 = 748.0
+pub const SIDE_LEFT: f32 = 640.0
+
+/// Text with its middle at `(x, y)`.
+pub fn words(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    x: f32, y: f32, size: f32, ink: ui.Color, alpha: f32 = 1.0,
+) {
+    // `loose: 1.0` lets the text move smoothly.
+    text_at(mut v, mut stage, key, text, pt(x, y), size, ink, alpha, ui.FACE_REGULAR, 1.0)
+}
+
+/// Text that starts at `x`.
+pub fn words_left(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    x: f32, y: f32, size: f32, ink: ui.Color, alpha: f32 = 1.0,
+) {
+    let half = bloodshot.text_w(text, size, ui.FACE_REGULAR) / 2.0
+    words(mut v, mut stage, key, text, x + half, y, size, ink, alpha)
+}
+
+/// A solid bar that starts at `x`.
+pub fn bar(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, length: f32, ink: ui.Color) {
+    if length <= 0.5 { return }
+    Mobject.rectangle(pt(x + length / 2.0, y), length, 16.0).stroked(ink, 0.0).filled(ink).draw(mut v, key)
+}
+
+/// A box with a word in it.
+pub fn word_box(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str,
+    x: f32, y: f32, w: f32, h: f32, size: f32, frame: ui.Color, ink: ui.Color, alpha: f32,
+) {
+    if alpha <= 0.0 { return }
+    Mobject.rectangle(pt(x, y), w, h, 8.0).stroked(frame, 3.0).filled(BG).faded(alpha).draw(mut v, "$key.box")
+    words(mut v, mut stage, "$key.text", text, x, y, size, ink, alpha)
+}
+
+/// Where the bar of `loss_bar` is, for one that is `length` long.
+pub fn loss_block(y: f32, length: f32) -> Block { Block { x: SIDE_LEFT + length / 2.0, y: y + 22.0, w: length, h: 16.0 } }
+
+/// A bar beside a graph, with its name above it and its value after it. The longest bar is for `most`.
+/// `grown` goes from 0 to 1 as the bar grows. `named` fades the words, and `alpha` fades the bar.
+pub fn loss_bar(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, name: str,
+    value: f32, value_text: str, most: f32, y: f32, ink: ui.Color, grown: f32, named: f32, alpha: f32,
+) {
+    if grown <= 0.0 { return }
+    let length = std.f32.max(4.0, value / most * 160.0) * grown
+    loss_block(y, length).solid(mut v, "$key.bar", ink, alpha)
+    words_left(mut v, mut stage, "$key.name", name, SIDE_LEFT, y, 20.0, INK, named)
+    words_left(mut v, mut stage, "$key.value", value_text, SIDE_LEFT + length + 10.0, y + 22.0, 20.0, ink, named)
+}
+
+// ---- The table ---------------------------------------------------------------------------------
+
+/// Where student `i`'s mark is written in the table.
+pub fn table_mark_at(i: u64) -> ui.canvas.Pt { pt(490.0, 178.0 + 40.0 * i.to_f32()) }
+
+/// The first `rows` students. A fraction fades the next row in. The sixth row is F, the new student.
+pub fn draw_student_table(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, rows: f32, alpha: f32) {
+    let names: [str; 6] = ["A", "B", "C", "D", "E", "F"]
+    words(mut v, mut stage, "table.student", "Student", 230.0, 135.0, 22.0, AXIS, alpha)
+    words(mut v, mut stage, "table.hours", "Hours", 365.0, 135.0, 22.0, AXIS, alpha)
+    words(mut v, mut stage, "table.marks", "Marks", 490.0, 135.0, 22.0, AXIS, alpha)
+    Mobject.line(pt(175.0, 153.0), pt(545.0, 153.0)).stroked(AXIS, 2.0).faded(alpha).draw(mut v, "table.rule")
+    for i in 0..6u64 {
+        let shown = alpha * linear(rows, i.to_f32(), 1.0)
+        let mark_at = table_mark_at(i)
+        let is_new = i == STUDENT_COUNT
+        let ink = if is_new { LINE_COLOR } else { INK }
+        words(mut v, mut stage, "table.name$i", names[i], 230.0, mark_at.y, 26.0, ink, shown)
+        words(mut v, mut stage, "table.hour$i", "${i + 1}", 365.0, mark_at.y, 26.0, ink, shown)
+        let mark = if is_new { "?" } else { decimal(MARKS[i], 0) }
+        words(mut v, mut stage, "table.mark$i", mark, mark_at.x, mark_at.y, 26.0, if is_new { LINE_COLOR } else { DATA_COLOR }, shown)
+    }
+}
+
+// ---- The graph ---------------------------------------------------------------------------------
+
+/// A graph of marks, from `low` to `high`, against hours, from 0 to 7.
+pub fn marks_graph(low: f32 = 40.0, high: f32 = 80.0) -> Axes {
+    Axes { x: 184.0, y: 145.0, w: 410.0, h: 220.0, x_min: 0.0, x_max: 7.0, y_min: low, y_max: high }
+}
+
+/// The same graph, looking only at hours `x_min` to `x_max` and marks `y_min` to `y_max`.
+pub fn Axes.close_up(a: Axes, x_min: f32, x_max: f32, y_min: f32, y_max: f32) -> Axes {
+    Axes { x: a.x, y: a.y, w: a.w, h: a.h, x_min, x_max, y_min, y_max }
+}
+
+/// The view `p` of the way from one graph to another. An eased `p` makes a smooth zoom.
+pub fn Axes.zoom_to(a: Axes, b: Axes, p: f32) -> Axes {
+    let across = zoom_share(a.x_max - a.x_min, b.x_max - b.x_min, p)
+    let up = zoom_share(a.y_max - a.y_min, b.y_max - b.y_min, p)
+    a.close_up(
+        lerp(a.x_min, b.x_min, across), lerp(a.x_max, b.x_max, across), lerp(a.y_min, b.y_min, up), lerp(a.y_max, b.y_max, up))
+}
+
+/// How far to move the edges when the view goes from one size to another. The picture then grows by
+/// the same share in every frame, so the zoom does not speed up at its end.
+priv fn zoom_share(from: f32, to: f32, p: f32) -> f32 {
+    let ratio = to / from
+    if std.f32.abs(ratio - 1.0) < 0.01 { return p }
+    (std.f32.exp(p * std.f32.ln(ratio)) - 1.0) / (ratio - 1.0)
+}
+
+/// The graph's outline.
+pub fn Axes.block(a: Axes) -> Block { Block { x: a.x + a.w / 2.0, y: a.y + a.h / 2.0, w: a.w, h: a.h } }
+
+/// The part of the screen that the graph covers. Lines are cut off at its edge.
+pub fn Axes.window(a: Axes) -> ui.Rect { ui.Rect.new(a.x, a.y, a.w, a.h) }
+
+/// 1 for a point inside the view. Just outside the edge it fades to 0, so nothing vanishes suddenly
+/// when the view zooms.
+pub fn Axes.inside(a: Axes, hours: f32, marks: f32) -> f32 {
+    let at = a.at(hours, marks)
+    let past_side = std.f32.max(a.x - at.x, at.x - a.x - a.w)
+    let past_end = std.f32.max(a.y - at.y, at.y - a.y - a.h)
+    1.0 - anim(std.f32.max(past_side, past_end), 0.5, 30.0)
+}
+
+/// Grid lines up the page, with a number under each.
+pub fn Axes.grid_up(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, step: f32, alpha: f32) {
+    if alpha <= 0.0 { return }
+    for i in 0..101u64 {
+        let value = step * i.to_f32()
+        let shown = alpha * a.inside(value, a.y_min)
+        if shown <= 0.0 { continue }
+        let x = a.at(value, a.y_min).x
+        Mobject.line(pt(x, a.y), pt(x, a.y + a.h)).stroked(GRAPH_GRID, 1.5).faded(shown).draw(mut v, "$key.up$i")
+        words(mut v, mut stage, "$key.up.text$i", decimal(value, 0), x, a.y + a.h + 18.0, 18.0, AXIS, shown)
+    }
+}
+
+/// Grid lines across the page, with a number beside each.
+pub fn Axes.grid_across(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, step: f32, alpha: f32) {
+    if alpha <= 0.0 { return }
+    for i in 0..101u64 {
+        let value = step * i.to_f32()
+        let shown = alpha * a.inside(a.x_min, value)
+        if shown <= 0.0 { continue }
+        let y = a.at(a.x_min, value).y
+        Mobject.line(pt(a.x, y), pt(a.x + a.w, y)).stroked(GRAPH_GRID, 1.5).faded(shown).draw(mut v, "$key.across$i")
+        words(mut v, mut stage, "$key.across.text$i", decimal(value, 0), a.x - 22.0, y, 18.0, AXIS, shown)
+    }
+}
+
+/// The two axis lines, along the left and the bottom, with their names.
+pub fn Axes.edges(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, across: str, up: str, alpha: f32) {
+    let corner = pt(a.x, a.y + a.h)
+    Mobject.line(pt(a.x, a.y - 6.0), corner).stroked(AXIS, 3.0).faded(alpha).draw(mut v, "graph.up")
+    Mobject.line(corner, pt(a.x + a.w, a.y + a.h)).stroked(AXIS, 3.0).faded(alpha).draw(mut v, "graph.across")
+    words(mut v, mut stage, "graph.across.name", across, a.x + a.w / 2.0, a.y + a.h + 42.0, 18.0, AXIS, alpha)
+    words(mut v, mut stage, "graph.up.name", up, a.x, a.y - 20.0, 18.0, AXIS, alpha)
+}
+
+/// The grid, the numbers and the two axes of a marks graph. `step` is the marks between two lines.
+pub fn Axes.draw_frame(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, step: f32 = 10.0, alpha: f32 = 1.0) {
+    if alpha <= 0.0 { return }
+    a.grid_up(mut v, mut stage, "graph", 1.0, alpha)
+    a.grid_across(mut v, mut stage, "graph", step, alpha)
+    a.edges(mut v, mut stage, "hours", "marks", alpha)
+}
+
+/// The five students as dots.
+pub fn Axes.draw_students(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, alpha: f32 = 1.0) {
+    for i in 0..STUDENT_COUNT { a.draw_dot(mut v, "student$i", HOURS[i], MARKS[i], DATA_COLOR, alpha) }
+}
+
+/// One dot. It fades at the edge of the view.
+pub fn Axes.draw_dot(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, key: str, hours: f32, marks: f32, ink: ui.Color, alpha: f32) {
+    let at = a.at(hours, marks)
+    // It is gone before it reaches the numbers under the graph.
+    let above = anim(a.y + a.h - at.y, -2.0, 20.0)
+    let shown = alpha * above * a.inside(hours, marks)
+    if shown <= 0.0 { return }
+    Mobject.point(at, 7.5).colored(ink).faded(shown).draw(mut v, key)
+}
+
+/// The line w × hours + b from hour 0 to hour `last`.
+pub fn Axes.draw_line(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, key: str, w: f32, b: f32, last: f32 = 6.6, alpha: f32 = 1.0) {
+    if last <= 0.0 || alpha <= 0.0 { return }
+    Mobject.line(a.at(0.0, b), a.at(last, guess_marks(w, b, last))).stroked(LINE_COLOR, 4.0).faded(alpha).draw(mut v, key, a.window())
+}
+
+/// The same line, dashed and grey: a line we tried before.
+pub fn Axes.draw_old_line(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, key: str, w: f32, b: f32, last: f32 = 6.6, alpha: f32 = 1.0) {
+    if alpha <= 0.0 { return }
+    Mobject.dashed_line(a.at(0.0, b), a.at(last, guess_marks(w, b, last)), 8.0).stroked(AXIS, 2.5).faded(alpha).draw(mut v, key, a.window())
+}
+
+/// Student `i`'s error: a red bar that grows from the line to the real mark.
+pub fn Axes.draw_error(a: Axes, mut v: ui.View<bloodshot.PreviewMsg>, i: u64, w: f32, b: f32, p: f32, alpha: f32 = 1.0) {
+    let shown = alpha * a.inside(HOURS[i], MARKS[i])
+    if p <= 0.0 || shown <= 0.0 { return }
+    let guess = guess_marks(w, b, HOURS[i])
+    Mobject.line(a.at(HOURS[i], guess), a.at(HOURS[i], lerp(guess, MARKS[i], p))).stroked(ERROR_COLOR, 5.0).faded(shown).draw(mut v, "error$i", a.window())
+}
+
+/// The same graph, narrower, to make room for maths beside it. `p` goes from 0 to 1 as it shrinks.
+pub fn Axes.make_room(a: Axes, p: f32 = 1.0) -> Axes {
+    Axes { x: lerp(a.x, 140.0, p), y: a.y, w: lerp(a.w, 280.0, p), h: a.h, x_min: a.x_min, x_max: a.x_max, y_min: a.y_min, y_max: a.y_max }
+}
+
+// ---- Equations ---------------------------------------------------------------------------------
+
+/// The middle of the space beside a graph that has made room.
+pub const MATHS: f32 = 655.0
+
+/// One equation as an SVG drawing. tools/equations.py makes these from LaTeX.
+pub struct EquationSource { pub name: str, pub svg: str }
+
+/// All the equations of a lesson, with one shape for each letter.
+pub struct EquationBook { pub names: Vec<str>, pub shapes: Vec<VGroup> }
+
+/// Reads the drawings. Do this once, before the first frame.
+pub fn load_equations(sources: [EquationSource]) -> EquationBook fails { bloodshot.Error } {
+    let names: Vec<str> = []
+    let shapes: Vec<VGroup> = []
+    for i in 0..sources.len {
+        names.push(sources[i].name.clone())
+        // The drawings are 60 points tall, for letters of 10 points.
+        shapes.push(svg_shapes(sources[i].svg, pt(0.0, 0.0), 60.0)?)
+    }
+    EquationBook { names: move names, shapes: move shapes }
+}
+
+/// An equation with its middle at `(x, y)`. `size` is the size of its letters.
+pub fn EquationBook.place(book: EquationBook, name: str, x: f32, y: f32, size: f32) -> VGroup {
+    for i in 0..book.names.len() {
+        if book.names[i] == name { return book.shapes[i].each({ m, _ => m.scale_about(pt(0.0, 0.0), size / 10.0).shift(x, y) }) }
+    }
+    assert(false) // No equation has this name.
+    VGroup.new()
+}
+
+/// One line of maths at one moment: from `at` seconds on, it reads as the equation `name`.
+pub struct MathStep { pub at: f32, pub name: str, pub x: f32, pub y: f32, pub size: f32 }
+
+/// A line of maths. The first step writes itself, letter by letter. At each later step, the letters
+/// that stay slide to their new places, and the others fade. `arc` bends their way. At `glow_at`
+/// seconds the line swells gently, to point at the answer. `writing` is how long the first step takes
+/// to write; without it, that depends on the number of letters.
+pub fn EquationBook.draw_line(
+    book: EquationBook, mut v: ui.View<bloodshot.PreviewMsg>, key: str, t: f32, steps: [MathStep],
+    alpha: f32 = 1.0, arc: f32 = 0.0, glow_at: f32 = 9999.0, writing: f32 = 0.0,
+) {
+    if t <= steps[0].at || alpha <= 0.0 { return }
+    let now: u64 = 0
+    while now + 1 < steps.len && t > steps[now + 1].at { now += 1 }
+    let step = steps[now]
+    let line = book.place(step.name, step.x, step.y, step.size)
+    if now == 0 {
+        let seconds = if writing > 0.0 { writing } else { 0.8 + 0.05 * line.len().to_f32() }
+        line = line.written(linear(t, step.at, seconds))
+    } else if t < step.at + 1.3 {
+        let old = steps[now - 1]
+        line = book.place(old.name, old.x, old.y, old.size).morph_matching(line, linear(t, step.at, 1.3), arc)
+        // The old letters are almost gone before the new ones show.
+        line = line.each({ m, _ => m.map({ q => q }).faded(anim(m.opacity, 0.35, 0.65)) })
+    }
+    let glow = anim(t, glow_at, 0.5) - anim(t, glow_at + 0.6, 0.7)
+    if glow > 0.0 { line = line.scale(1.0 + 0.12 * glow) }
+    line.faded(alpha).draw(mut v, key)
+}
+
+/// Each letter is traced and then filled, from left to right.
+priv fn VGroup.written(g: VGroup, p: f32) -> VGroup {
+    if p >= 1.0 { return g.faded(1.0) }
+    g.each({ m, _ => m.map({ q => q }).stroked(m.fill, 1.4) }).draw_then_fill(p, 0.25)
+}
+
+/// One equation or letter that only fades in and out: for a label.
+pub fn EquationBook.label(book: EquationBook, mut v: ui.View<bloodshot.PreviewMsg>, key: str, name: str, x: f32, y: f32, size: f32, alpha: f32) {
+    if alpha <= 0.0 { return }
+    book.place(name, x, y, size).faded(alpha).draw(mut v, key)
+}
+
+/// The same, starting at `x`.
+pub fn EquationBook.label_left(book: EquationBook, mut v: ui.View<bloodshot.PreviewMsg>, key: str, name: str, x: f32, y: f32, size: f32, alpha: f32) {
+    book.label(mut v, key, name, x + book.place(name, x, y, size).bounds().w / 2.0, y, size, alpha)
+}
