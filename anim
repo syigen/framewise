@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
-#   ./anim setup | list | new NAME | check NAME | test [MODULE] | still NAME FRAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
+#   ./anim setup | list | new NAME | check NAME | test [MODULE] | still NAME FRAME | preview NAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
 # Runs on macOS and Linux, and on Windows through anim.cmd (Git Bash).
 set -euo pipefail
 
@@ -134,6 +134,14 @@ case "$cmd" in
     engine build "$1"
     use_runtime
     (cd "$ENGINE" && "./target/$1" --still "$OUT/$1-f$frame.png" --at "f$frame")
+    ;;
+  preview)
+    [[ $OS == mac ]] || die "the preview window is macOS only; use ./anim strip NAME"
+    need "${1:-}"; sync_sources
+    name="$1"; shift
+    engine build "$name"
+    use_runtime
+    cd "$ENGINE" && exec "./target/$name" --preview "$@"
     ;;
   strip)
     need "${1:-}"; sync_sources; mkdir -p "$OUT"
