@@ -194,6 +194,23 @@ Add `--gif` to get a looping GIF next to the MP4, without sound. It is 960 pixel
 second; change that with `GIF_WIDTH` and `GIF_FPS`, for example
 `GIF_WIDTH=640 ./anim render sine_wave --gif`.
 
+## Equations
+
+`framewise.tex` lays out a subset of LaTeX with no LaTeX installed: powers and subscripts, fractions,
+roots, integrals, sums, products, limits, brackets, Greek letters and colours. An unknown command shows
+in red. See `lessons/text_math`.
+
+For full LaTeX (with `amsmath`), write one `name: LaTeX` per line in `lessons/<name>/equations.txt`:
+
+```
+area: A = \Y{\pi} r^2
+```
+
+Then run `python3 tools/equations.py lessons/<name>`. It writes `equations.blood` beside the lesson.
+Read it with `framewise.load_equations(EQUATIONS)` and draw it with `.label` or `.draw_line`, which moves
+the matching symbols from one step to the next. `\Y`, `\B`, `\R`, `\O` and `\G` colour a part yellow, blue,
+red, orange or green. The tool needs `latex` and `kpsewhich` on your PATH, only when an equation changes.
+
 ## 3D lessons
 
 For graphs and solids, use `framewise.Scene3`: it draws spheres, cubes, cylinders, cones, tori,
@@ -212,8 +229,8 @@ and `complex` for vectors and matrices. A frame takes about a second to render o
 
 ## Limits
 
-- **No LaTeX.** Write equations as Unicode text (`y = sin θ`, `x²`, `vₓ`). `lib/math.blood` stacks
-  fractions and sums, but there is no general equation layout.
+- **LaTeX is partial when typed into a lesson.** `framewise.tex` covers common maths (see
+  [Equations](#equations)). For anything else, convert it first with `tools/equations.py`.
 - **Lines per drawing layer.** One sketch holds 384 strokes and drops the rest; a plotted curve uses 120.
   Use a second sketch with its own `strokes` key when a scene needs more.
 - **Sinhala and other shaped scripts.** `write` uncovers the line from left to right and `retype` fades one
