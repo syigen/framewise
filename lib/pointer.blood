@@ -1,0 +1,148 @@
+/// A presenter's laser pointer: a glowing dot that shows the viewer where to look.
+///
+/// Plan the gestures in time order, then draw the pointer last so it lies over everything:
+///
+///     let laser = framewise.Laser.new()
+///         .point(framewise.pt(200.0, 120.0), 2.0, 1.0)
+///         .underline(framewise.pt(80.0, 200.0), framewise.pt(360.0, 200.0), 4.0, 1.0)
+///         .circle(ui.Rect.new(500.0, 240.0, 120.0, 60.0), 6.0, 1.5)
+///     laser.draw(mut v, "laser", t)
+namespace framewise
+
+pub const LASER_RED: ui.Color = ui.Color.srgb(255u8, 40u8, 50u8, 1.0)
+
+priv const LASER_TAU: f32 = 6.2831855
+/// Where a circling gesture begins: up and to the left, as a hand would.
+priv const LASER_FROM: f32 = -2.3561945
+
+@derive(Copy)
+priv struct Gesture {
+    start: f32
+    end: f32
+    /// 0 holds at `a`, 1 runs from `a` to `b`, 2 loops round `a` with radii `b`.
+    kind: u8
+    a: ui.canvas.Pt
+    b: ui.canvas.Pt
+    loops: f32
+    travel: f32
+}
+
+/// The gestures of one pointer. Add them in time order. It is off between gestures that are
+/// more than about a second apart.
+pub struct Laser {
+    priv gestures: Vec<Gesture>
+    pub ink: ui.Color
+    /// The radius of the dot in stage points.
+    pub size: f32
+}
+
+pub fn Laser.new(ink: ui.Color = LASER_RED, size: f32 = 6.0) -> Laser {
+    let gestures: Vec<Gesture> = []
+    Laser { gestures: move gestures, ink, size }
+}
+
+/// Rest on `at` from `start` for `hold` seconds, arriving over the `travel` seconds before.
+pub fn Laser.point(move l: Laser, at: ui.canvas.Pt, start: f32, hold: f32 = 1.0, travel: f32 = 0.5) -> Laser {
+    l.gestures.push(Gesture { start, end: start + hold, kind: 0u8, a: at, b: at, loops: 0.0, travel })
+    l
+}
+
+/// Sweep from `a` to `b`, to underline words or follow a line.
+pub fn Laser.underline(
+    move l: Laser, a: ui.canvas.Pt, b: ui.canvas.Pt, start: f32, dur: f32 = 1.0, travel: f32 = 0.5,
+) -> Laser {
+    l.gestures.push(Gesture { start, end: start + dur, kind: 1u8, a, b, loops: 0.0, travel })
+    l
+}
+
+/// Loop round `area` (the `bounds()` of a mobject, or a `ui.Rect` of your own) `loops` times.
+pub fn Laser.circle(
+    move l: Laser, area: ui.Rect, start: f32, dur: f32 = 1.5, loops: f32 = 1.5, travel: f32 = 0.5,
+) -> Laser {
+    let centre = pt(area.x + area.w / 2.0, area.y + area.h / 2.0)
+    // An ellipse through the corners would be far too wide, so it cuts them a little.
+    let radii = pt(area.w * 0.62 + 8.0, area.h * 0.62 + 8.0)
+    l.gestures.push(Gesture { start, end: start + dur, kind: 2u8, a: centre, b: radii, loops, travel })
+    l
+}
+
+/// The dot `u` of the way through a gesture.
+priv fn along(g: Gesture, u: f32) -> ui.canvas.Pt {
+    let e = u * u * (3.0 - 2.0 * u)
+    if g.kind == 1u8 { return pt(lerp(g.a.x, g.b.x, e), lerp(g.a.y, g.b.y, e)) }
+    if g.kind == 2u8 {
+        let angle = LASER_FROM + LASER_TAU * g.loops * e
+        return pt(g.a.x + g.b.x * std.f32.cos(angle), g.a.y + g.b.y * std.f32.sin(angle))
+    }
+    g.a
+}
+
+/// How long the dot stays lit after a gesture, and how long it takes to go out.
+priv const LASER_LINGER: f32 = 0.4
+priv const LASER_FADE: f32 = 0.25
+
+/// Where the dot is at `t`.
+pub fn Laser.at(l: Laser, t: f32) -> ui.canvas.Pt {
+    let n = l.gestures.len()
+    if n == 0 { return pt(0.0, 0.0) }
+    let next: u64 = 0
+    while next < n && l.gestures[next].start <= t { next += 1 }
+    if next > 0 {
+        let now = l.gestures[next - 1]
+        if t <= now.end { return along(now, (t - now.start) / std.f32.max(now.end - now.start, 0.001)) }
+        if next == n { return along(now, 1.0) }
+    }
+    let to = l.gestures[next]
+    let target = along(to, 0.0)
+    let depart = to.start - to.travel
+    // Slide in from just below and to the right, unless the dot is still lit from before.
+    let from = pt(target.x + 45.0, target.y + 35.0)
+    let leave = depart
+    if next > 0 {
+        let last = l.gestures[next - 1]
+        if last.end + LASER_LINGER >= depart {
+            from = along(last, 1.0)
+            leave = std.f32.max(depart, last.end)
+        } else if t < depart {
+            return along(last, 1.0)
+        }
+    }
+    let u = anim(t, leave, to.start - leave)
+    pt(lerp(from.x, target.x, u), lerp(from.y, target.y, u))
+}
+
+/// How brightly the dot shows at `t`, from 0 (off) to 1.
+pub fn Laser.lit(l: Laser, t: f32) -> f32 {
+    let best: f32 = 0.0
+    for i in 0..l.gestures.len() {
+        let g = l.gestures[i]
+        let on = anim(t, g.start - g.travel, LASER_FADE) * (1.0 - anim(t, g.end + LASER_LINGER, LASER_FADE))
+        best = std.f32.max(best, on)
+    }
+    best
+}
+
+/// The dot, its glow and the short streak it leaves while moving. Call it after everything else.
+pub fn Laser.draw(l: Laser, mut v: ui.View<bloodshot.PreviewMsg>, key: str, t: f32) {
+    let on = l.lit(t)
+    if on <= 0.01 { return }
+    let sk = bloodshot.Sketch.new()
+
+    // The streak is the dot's last fifth of a second, thinner and fainter with age.
+    let tail: u64 = 24
+    let before = l.at(t)
+    for i in 1..tail + 1 {
+        let then = l.at(t - i.to_f32() * 0.008)
+        let age = 1.0 - i.to_f32() / (tail.to_f32() + 1.0)
+        let ink = bloodshot.with_alpha(l.ink, on * age * 0.55)
+        sk.line(before, then, ui.canvas.StrokeStyle { width: l.size * 1.5 * age, ink })
+        before = then
+    }
+
+    let at = l.at(t)
+    dot(mut sk, at, l.size * 3.0, bloodshot.with_alpha(l.ink, on * 0.12))
+    dot(mut sk, at, l.size * 2.0, bloodshot.with_alpha(l.ink, on * 0.25))
+    dot(mut sk, at, l.size, bloodshot.with_alpha(l.ink, on))
+    dot(mut sk, at, l.size * 0.45, bloodshot.with_alpha(WHITE, on * 0.9))
+    strokes(mut v, key, sk)
+}

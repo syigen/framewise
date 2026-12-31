@@ -104,6 +104,7 @@ Everything is in `lib/` under `framewise`. Read the file before using something 
 | Angles and tips | `Mobject.angle(seg(a, b), seg(c, d))`, `.right_angle`, `angle_value`, `.tipped(.Stealth)` | `geometry` |
 | Labels on shapes | `boxed_label`, `labeled_line`, `labeled_arrow`, `labeled_shape` | `geometry` |
 | Drawing the eye | `VGroup.flash(at, p)`, `Mobject.circumscribe(m.bounds(), p)`, `.focus_on`, `.passing_flash` | `effects` |
+| A presenter's laser pointer | `Laser.new().point(at, start, hold).underline(a, b, start, dur).circle(rect, start, dur)`, then `.draw(mut v, "laser", t)` last, over everything (see `lessons/laser_pointer`) | `pointer` |
 | Matching and bending | `VGroup.morph_matching`, `.homotopy`, `.complex_homotopy`, `.phase_flow` | `effects` |
 | Groups and layout | `VGroup.new()`, `.push`, `.arrange(dx, dy, buff)`, `.arrange_in_grid(cols)`, `.create(p, lag)`, `.draw` | `group` |
 | Order of animations | `lagged(p, i, n, lag)`, `Play.at(t).play(dur)`, `.also`, `.wait` | `compose` |

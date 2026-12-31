@@ -1,0 +1,62 @@
+/// Laser Pointer. A presenter's dot leads the eye round a slide.
+namespace bloodshot.laser_pointer
+
+priv fn triangle() -> framewise.Mobject {
+    let corners: [ui.canvas.Pt; 3] = [framewise.pt(590.0, 170.0), framewise.pt(590.0, 390.0), framewise.pt(870.0, 390.0)]
+    framewise.Mobject.polygon(corners).stroked(framewise.BLUE, 4.0)
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            framewise.background(mut v)
+            triangle().create(framewise.run(t, 0.5, 1.2)).draw(mut v, "triangle")
+
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "title", "Which side is the longest?", title, framewise.anim(t, 0.0, 0.8))
+            let body = bloodshot.TextSpec { x: 70.0, y: 190.0, size_pt: 26.0, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "one", "Find the right angle", body, framewise.anim(t, 1.2, 0.6))
+            framewise.label(mut v, mut stage, "two", "Look straight across from it",
+                bloodshot.TextSpec { y: 250.0, ..body }, framewise.anim(t, 1.5, 0.6))
+            framewise.label(mut v, mut stage, "eq", "c² = a² + b²",
+                bloodshot.TextSpec { y: 340.0, size_pt: 34.0, ink: framewise.YELLOW, ..body }, framewise.anim(t, 1.8, 0.6))
+
+            framewise.text_at(mut v, mut stage, "a", "a", framewise.pt(566.0, 280.0), 26.0, framewise.INK, framewise.anim(t, 1.4, 0.5))
+            framewise.text_at(mut v, mut stage, "b", "b", framewise.pt(730.0, 418.0), 26.0, framewise.INK, framewise.anim(t, 1.4, 0.5))
+            framewise.text_at(mut v, mut stage, "c", "c", framewise.pt(750.0, 258.0), 26.0, framewise.INK, framewise.anim(t, 1.4, 0.5))
+
+            // Each underline ends where its words do.
+            let one_end = 70.0 + bloodshot.text_w("Find the right angle", 26.0, ui.FACE_REGULAR)
+            let two_end = 70.0 + bloodshot.text_w("Look straight across from it", 26.0, ui.FACE_REGULAR)
+            let laser = framewise.Laser.new()
+                .underline(framewise.pt(70.0, 230.0), framewise.pt(one_end, 230.0), 2.8, 1.0)
+                .circle(ui.Rect.new(592.0, 352.0, 36.0, 36.0), 4.4, 1.3)
+                .underline(framewise.pt(70.0, 290.0), framewise.pt(two_end, 290.0), 6.4, 1.0)
+                .underline(framewise.pt(590.0, 170.0), framewise.pt(870.0, 390.0), 8.0, 1.2)
+                .point(framewise.pt(750.0, 280.0), 9.6, 0.8)
+                // `text_w` is too wide for superscripts, so this box is set by eye.
+                .circle(ui.Rect.new(70.0, 345.0, 154.0, 36.0), 11.6, 1.6)
+            laser.draw(mut v, "laser", t)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    framewise.film("Laser Pointer", 15, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

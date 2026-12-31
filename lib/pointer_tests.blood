@@ -1,0 +1,37 @@
+namespace framewise
+
+test "laser: off before, on during, off after" {
+    let laser = Laser.new().point(pt(100.0, 100.0), 2.0, 1.0)
+    assert about(laser.lit(1.0), 0.0)
+    assert about(laser.lit(2.5), 1.0)
+    assert about(laser.lit(5.0), 0.0)
+    assert about(Laser.new().lit(1.0), 0.0)
+}
+
+test "laser: rests, sweeps and travels between near gestures" {
+    let laser = Laser.new()
+        .point(pt(100.0, 100.0), 1.0, 1.0)
+        .underline(pt(300.0, 100.0), pt(500.0, 100.0), 2.5, 1.0)
+    assert at_point(laser.at(1.5), 100.0, 100.0)
+    assert at_point(laser.at(2.25), 200.0, 100.0, 0.5)
+    assert at_point(laser.at(3.0), 400.0, 100.0, 0.5)
+    assert at_point(laser.at(9.0), 500.0, 100.0)
+    assert about(laser.lit(2.25), 1.0)
+}
+
+test "laser: stays put while going out, then slides in for a distant gesture" {
+    let laser = Laser.new().point(pt(100.0, 100.0), 1.0, 1.0).point(pt(400.0, 300.0), 6.0, 1.0)
+    assert at_point(laser.at(2.5), 100.0, 100.0)
+    assert about(laser.lit(4.0), 0.0)
+    assert at_point(laser.at(5.5), 445.0, 335.0, 0.5)
+    assert at_point(laser.at(6.0), 400.0, 300.0)
+}
+
+test "laser: a circle passes round the outside of the area" {
+    let laser = Laser.new().circle(ui.Rect.new(100.0, 100.0, 100.0, 50.0), 1.0, 2.0, 1.0)
+    let start = laser.at(1.0)
+    assert start.x < 150.0 && start.y < 125.0
+    assert at_point(laser.at(3.0), start.x, start.y, 0.5)
+    // Half way round is opposite the start, about the centre.
+    assert at_point(laser.at(2.0), 300.0 - start.x, 250.0 - start.y, 0.5)
+}
