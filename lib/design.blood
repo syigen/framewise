@@ -1,6 +1,6 @@
 /// A lesson as data: the steps the studio edits, and the one painter that draws them, both in the
 /// studio's preview and in the rendered film.
-namespace bloodshot.edu
+namespace framewise
 
 /// One thing that appears on the stage. Which fields matter depends on `kind`: text, axes, plot,
 /// tracer, dot, arrow, line or circle. `over` is the id of the axes (or, for a tracer, the curve)

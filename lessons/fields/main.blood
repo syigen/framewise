@@ -1,12 +1,12 @@
 /// Fields and Charts. A vector field, a parametric curve, a number line and bars.
 namespace bloodshot.fields
 
-priv fn plane() -> bloodshot.edu.Axes {
-    bloodshot.edu.Axes { x: 70.0, y: 130.0, w: 400.0, h: 300.0, x_min: -4.0, x_max: 4.0, y_min: -3.0, y_max: 3.0 }
+priv fn plane() -> framewise.Axes {
+    framewise.Axes { x: 70.0, y: 130.0, w: 400.0, h: 300.0, x_min: -4.0, x_max: 4.0, y_min: -3.0, y_max: 3.0 }
 }
 
-priv fn chart() -> bloodshot.edu.Axes {
-    bloodshot.edu.Axes { x: 560.0, y: 130.0, w: 330.0, h: 240.0, x_min: 0.0, x_max: 4.0, y_min: 0.0, y_max: 10.0 }
+priv fn chart() -> framewise.Axes {
+    framewise.Axes { x: 560.0, y: 130.0, w: 330.0, h: 240.0, x_min: 0.0, x_max: 4.0, y_min: 0.0, y_max: 10.0 }
 }
 
 @derive(Copy)
@@ -18,35 +18,35 @@ impl bloodshot.Painter for Lesson {
         let a = plane()
         let c = chart()
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            a.lines(1.0, 1.0).create(bloodshot.edu.run(t, 0.2, 1.0)).draw(mut v, "grid")
-            a.cross().create(bloodshot.edu.run(t, 0.2, 1.0)).draw(mut v, "axes")
-            a.field({ x, y => (-y, x) }, 1.0, 1.0).fade_in(bloodshot.edu.run(t, 1.0, 1.0)).draw(mut v, "field")
+            framewise.background(mut v)
+            a.lines(1.0, 1.0).create(framewise.run(t, 0.2, 1.0)).draw(mut v, "grid")
+            a.cross().create(framewise.run(t, 0.2, 1.0)).draw(mut v, "axes")
+            a.field({ x, y => (-y, x) }, 1.0, 1.0).fade_in(framewise.run(t, 1.0, 1.0)).draw(mut v, "field")
             let orbit = a.parametric({ s => (2.5 * std.f32.cos(s), 2.5 * std.f32.sin(s)) }, 0.0, 6.2831855)
-            orbit.create(bloodshot.edu.run(t, 2.0, 3.0, bloodshot.edu.Rate.Linear)).draw(mut v, "orbit")
+            orbit.create(framewise.run(t, 2.0, 3.0, framewise.Rate.Linear)).draw(mut v, "orbit")
             if t >= 2.0 {
-                let at = orbit.point_at(bloodshot.edu.run(t, 2.0, 3.0, bloodshot.edu.Rate.Linear))
-                bloodshot.edu.Mobject.point(at).colored(bloodshot.edu.YELLOW).draw(mut v, "planet")
+                let at = orbit.point_at(framewise.run(t, 2.0, 3.0, framewise.Rate.Linear))
+                framewise.Mobject.point(at).colored(framewise.YELLOW).draw(mut v, "planet")
             }
 
-            c.cross().create(bloodshot.edu.run(t, 3.0, 0.8)).draw(mut v, "chart")
+            c.cross().create(framewise.run(t, 3.0, 0.8)).draw(mut v, "chart")
             let values: [f32; 4] = [3.0, 5.0, 8.0, 6.0]
-            let inks: [ui.Color; 4] = [bloodshot.edu.BLUE, bloodshot.edu.GREEN, bloodshot.edu.YELLOW, bloodshot.edu.RED]
+            let inks: [ui.Color; 4] = [framewise.BLUE, framewise.GREEN, framewise.YELLOW, framewise.RED]
             for i in 0..4u64 {
-                let grown = values[i] * bloodshot.edu.run(t, 3.8 + 0.3 * i.to_f32(), 1.0)
+                let grown = values[i] * framewise.run(t, 3.8 + 0.3 * i.to_f32(), 1.0)
                 if grown > 0.0 { c.bar(i, grown, inks[i]).draw(mut v, "bar$i") }
             }
-            bloodshot.edu.Mobject.number_line(bloodshot.edu.pt(560.0, 430.0), 330.0, 0.0, 10.0, 1.0)
-                .create(bloodshot.edu.run(t, 5.5, 1.0)).draw(mut v, "line")
+            framewise.Mobject.number_line(framewise.pt(560.0, 430.0), 330.0, 0.0, 10.0, 1.0)
+                .create(framewise.run(t, 5.5, 1.0)).draw(mut v, "line")
 
-            let title = bloodshot.TextSpec { x: 70.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "title", "Fields and charts", title, bloodshot.edu.anim(t, 0.0, 0.8))
+            let title = bloodshot.TextSpec { x: 70.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "title", "Fields and charts", title, framewise.anim(t, 0.0, 0.8))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Fields and Charts", 9, Lesson { unused: 0u8 })?
+    framewise.film("Fields and Charts", 9, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

@@ -1,5 +1,5 @@
 /// `y = f(x)` typed as text, compiled to a small stack program.
-namespace bloodshot.edu
+namespace framewise
 
 pub struct BadExpr { pub why: str }
 

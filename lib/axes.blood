@@ -1,5 +1,5 @@
 /// Coordinate axes: maps maths units to stage points and draws the grid, curves and vectors.
-namespace bloodshot.edu
+namespace framewise
 
 priv const SAMPLES: u64 = 120
 

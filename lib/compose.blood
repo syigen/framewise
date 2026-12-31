@@ -1,6 +1,6 @@
 /// Manim's animation composition without a timeline: how progress is shared out between
 /// animations, values that change over time, and what follows from them.
-namespace bloodshot.edu
+namespace framewise
 
 /// LaggedStart: the progress of animation `i` of `n` when the whole run is at `p`. Each one starts
 /// `lag` of an animation's length after the one before: 0 is all together (AnimationGroup) and 1

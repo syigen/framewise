@@ -4,9 +4,9 @@ namespace bloodshot.manim_point_with_trace
 /// Where the dot is at `t`: half a turn about (1, 0), then one unit up, then one left.
 priv fn traced(t: f32) -> ui.canvas.Pt {
     if t < 3.0 {
-        return bloodshot.edu.polar(bloodshot.edu.mp(1.0, 0.0), bloodshot.edu.UNIT, 3.1415927 * (1.0 + bloodshot.edu.linear(t, 0.0, 2.0)))
+        return framewise.polar(framewise.mp(1.0, 0.0), framewise.UNIT, 3.1415927 * (1.0 + framewise.linear(t, 0.0, 2.0)))
     }
-    bloodshot.edu.mp(2.0 - bloodshot.edu.run(t, 4.0, 1.0), bloodshot.edu.run(t, 3.0, 1.0))
+    framewise.mp(2.0 - framewise.run(t, 4.0, 1.0), framewise.run(t, 3.0, 1.0))
 }
 
 @derive(Copy)
@@ -16,19 +16,19 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let pts: Vec<ui.canvas.Pt> = []
             let steps = std.f32.floor(t * 30.0).to_u64()
             for i in 0..steps + 1 { pts.push(traced(i.to_f32() / 30.0)) }
             pts.push(traced(t))
-            if pts.len() > 1 { bloodshot.edu.Mobject.polygon(pts.view_of(), true).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "path") }
-            bloodshot.edu.Mobject.point(traced(t), 5.4).draw(mut v, "dot")
+            if pts.len() > 1 { framewise.Mobject.polygon(pts.view_of(), true).stroked(framewise.INK, 4.0).draw(mut v, "path") }
+            framewise.Mobject.point(traced(t), 5.4).draw(mut v, "dot")
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Point With Trace", 6, Lesson { unused: 0u8 })?
+    framewise.film("Point With Trace", 6, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

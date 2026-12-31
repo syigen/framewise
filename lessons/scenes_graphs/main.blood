@@ -4,102 +4,102 @@ namespace bloodshot.scenes_graphs
 @derive(Copy)
 pub struct Lesson { pub unused: u8 }
 
-priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(x, y) }
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { framewise.pt(x, y) }
 
 priv fn caption(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32, alpha: f32) {
-    bloodshot.edu.text_at(mut v, mut stage, key, text, at(x, y), 24.0, bloodshot.edu.INK, alpha)
+    framewise.text_at(mut v, mut stage, key, text, at(x, y), 24.0, framewise.INK, alpha)
 }
 
 /// One tree-like graph with two extra edges, moved from layout to layout.
 priv fn layouts(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
-    let edges: [bloodshot.edu.Edge; 9] = [
-        bloodshot.edu.edge(0, 1), bloodshot.edu.edge(0, 2), bloodshot.edu.edge(1, 3), bloodshot.edu.edge(1, 4)
-        bloodshot.edu.edge(2, 5), bloodshot.edu.edge(2, 6), bloodshot.edu.edge(3, 7), bloodshot.edu.edge(4, 7)
-        bloodshot.edu.edge(5, 6)
+    let edges: [framewise.Edge; 9] = [
+        framewise.edge(0, 1), framewise.edge(0, 2), framewise.edge(1, 3), framewise.edge(1, 4)
+        framewise.edge(2, 5), framewise.edge(2, 6), framewise.edge(3, 7), framewise.edge(4, 7)
+        framewise.edge(5, 6)
     ]
-    let base = bloodshot.edu.Graph.new(8, edges)
+    let base = framewise.Graph.new(8, edges)
     let ring = base.circular(at(480.0, 285.0), 165.0)
     let sprung = base.spring(at(480.0, 290.0), 560.0, 320.0)
     let rooted = base.tree(0, at(480.0, 285.0), 600.0, 300.0)
-    let now = ring.between(sprung, bloodshot.edu.run(t, 3.0, 1.4)).between(rooted, bloodshot.edu.run(t, 6.2, 1.4))
-    now.draw(mut v, mut stage, "g", bloodshot.edu.linear(t, 0.6, 1.8))
+    let now = ring.between(sprung, framewise.run(t, 3.0, 1.4)).between(rooted, framewise.run(t, 6.2, 1.4))
+    now.draw(mut v, mut stage, "g", framewise.linear(t, 0.6, 1.8))
 
-    caption(mut v, mut stage, "l1", "circular layout", 480.0, 500.0, bloodshot.edu.presence(t, 1.0, 3.6))
-    caption(mut v, mut stage, "l2", "spring layout: edges pull, vertices push apart", 480.0, 500.0, bloodshot.edu.presence(t, 3.6, 6.8))
-    caption(mut v, mut stage, "l3", "tree layout from vertex 0", 480.0, 500.0, bloodshot.edu.presence(t, 6.8, 9.8))
+    caption(mut v, mut stage, "l1", "circular layout", 480.0, 500.0, framewise.presence(t, 1.0, 3.6))
+    caption(mut v, mut stage, "l2", "spring layout: edges pull, vertices push apart", 480.0, 500.0, framewise.presence(t, 3.6, 6.8))
+    caption(mut v, mut stage, "l3", "tree layout from vertex 0", 480.0, 500.0, framewise.presence(t, 6.8, 9.8))
 }
 
 priv fn kinds(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
-    let pairs: [bloodshot.edu.Edge; 7] = [
-        bloodshot.edu.edge(0, 3), bloodshot.edu.edge(0, 4), bloodshot.edu.edge(1, 3), bloodshot.edu.edge(1, 5)
-        bloodshot.edu.edge(1, 6), bloodshot.edu.edge(2, 5), bloodshot.edu.edge(2, 6)
+    let pairs: [framewise.Edge; 7] = [
+        framewise.edge(0, 3), framewise.edge(0, 4), framewise.edge(1, 3), framewise.edge(1, 5)
+        framewise.edge(1, 6), framewise.edge(2, 5), framewise.edge(2, 6)
     ]
     let part: [u64; 7] = [0, 0, 0, 1, 1, 1, 1]
-    let matching = bloodshot.edu.Graph.new(7, pairs).partite(part, at(240.0, 280.0), 200.0, 320.0)
-    matching.draw(mut v, mut stage, "p", bloodshot.edu.linear(t, 10.2, 1.8))
-    caption(mut v, mut stage, "p1", "partite layout", 240.0, 490.0, bloodshot.edu.anim(t, 10.4, 0.5))
+    let matching = framewise.Graph.new(7, pairs).partite(part, at(240.0, 280.0), 200.0, 320.0)
+    matching.draw(mut v, mut stage, "p", framewise.linear(t, 10.2, 1.8))
+    caption(mut v, mut stage, "p1", "partite layout", 240.0, 490.0, framewise.anim(t, 10.4, 0.5))
 
-    let arrows: [bloodshot.edu.Edge; 7] = [
-        bloodshot.edu.edge(0, 1), bloodshot.edu.edge(1, 0), bloodshot.edu.edge(1, 2), bloodshot.edu.edge(2, 3)
-        bloodshot.edu.edge(3, 4), bloodshot.edu.edge(4, 0), bloodshot.edu.edge(2, 4)
+    let arrows: [framewise.Edge; 7] = [
+        framewise.edge(0, 1), framewise.edge(1, 0), framewise.edge(1, 2), framewise.edge(2, 3)
+        framewise.edge(3, 4), framewise.edge(4, 0), framewise.edge(2, 4)
     ]
-    let web = bloodshot.edu.Graph.new(5, arrows, true).circular(at(700.0, 285.0), 140.0)
-    web.draw(mut v, mut stage, "d", bloodshot.edu.linear(t, 11.4, 1.8), true, 20.0, bloodshot.edu.GREEN)
+    let web = framewise.Graph.new(5, arrows, true).circular(at(700.0, 285.0), 140.0)
+    web.draw(mut v, mut stage, "d", framewise.linear(t, 11.4, 1.8), true, 20.0, framewise.GREEN)
     // A walk round the directed edges 0, 2, 3, 4 and 5.
     let route: [u64; 5] = [0, 2, 3, 4, 5]
     for i in 0..5u64 {
-        let q = bloodshot.edu.linear(t, 13.4 + 0.5 * i.to_f32(), 0.5)
-        web.edge_line(route[i], 20.0).stroked(bloodshot.edu.YELLOW, 6.0).create(q).draw(mut v, "walk$i")
+        let q = framewise.linear(t, 13.4 + 0.5 * i.to_f32(), 0.5)
+        web.edge_line(route[i], 20.0).stroked(framewise.YELLOW, 6.0).create(q).draw(mut v, "walk$i")
     }
-    caption(mut v, mut stage, "p2", "DiGraph: edges point one way", 700.0, 490.0, bloodshot.edu.anim(t, 11.6, 0.5))
+    caption(mut v, mut stage, "p2", "DiGraph: edges point one way", 700.0, 490.0, framewise.anim(t, 11.6, 0.5))
 }
 
 priv fn solids(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
     // Looking along y, so that x runs across the screen and z up it.
-    let o = bloodshot.edu.Orbit { phi: 1.3, theta: -1.5707964 }
-    let scene = bloodshot.edu.Scene3.new()
+    let o = framewise.Orbit { phi: 1.3, theta: -1.5707964 }
+    let scene = framewise.Scene3.new()
     let spin = 0.6 * (t - 17.0)
-    let shown = bloodshot.edu.anim(t, 17.4, 1.0)
+    let shown = framewise.anim(t, 17.4, 1.0)
     for i in 0..5u64 {
         let solid = match i {
-            0 => bloodshot.edu.Polyhedron.tetrahedron(1.15)
-            1 => bloodshot.edu.Polyhedron.cube(1.1)
-            2 => bloodshot.edu.Polyhedron.octahedron(1.15)
-            3 => bloodshot.edu.Polyhedron.dodecahedron(1.1)
-            _ => bloodshot.edu.Polyhedron.icosahedron(1.1)
+            0 => framewise.Polyhedron.tetrahedron(1.15)
+            1 => framewise.Polyhedron.cube(1.1)
+            2 => framewise.Polyhedron.octahedron(1.15)
+            3 => framewise.Polyhedron.dodecahedron(1.1)
+            _ => framewise.Polyhedron.icosahedron(1.1)
         }
-        let inks: [ui.Color; 5] = [bloodshot.edu.RED, bloodshot.edu.ORANGE, bloodshot.edu.GREEN, bloodshot.edu.BLUE, bloodshot.edu.PURPLE]
+        let inks: [ui.Color; 5] = [framewise.RED, framewise.ORANGE, framewise.GREEN, framewise.BLUE, framewise.PURPLE]
         let x = 2.6 * (i.to_f32() - 2.0)
-        scene.polyhedron(o, solid, bloodshot.edu.p3(x, 0.0, 0.3), spin, 0.35, inks[i], shown)
+        scene.polyhedron(o, solid, framewise.p3(x, 0.0, 0.3), spin, 0.35, inks[i], shown)
     }
     scene.draw(mut v, "solids")
     let names: [str; 5] = ["tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron"]
     let counts: [str; 5] = ["4 − 6 + 4", "8 − 12 + 6", "6 − 12 + 8", "20 − 30 + 12", "12 − 30 + 20"]
     for i in 0..5u64 {
-        let x = 480.0 + 2.6 * (i.to_f32() - 2.0) * bloodshot.edu.UNIT
-        caption(mut v, mut stage, "s$i", names[i], x, 370.0, bloodshot.edu.anim(t, 18.0 + 0.15 * i.to_f32(), 0.5))
-        caption(mut v, mut stage, "n$i", counts[i], x, 408.0, bloodshot.edu.anim(t, 20.0 + 0.15 * i.to_f32(), 0.5))
+        let x = 480.0 + 2.6 * (i.to_f32() - 2.0) * framewise.UNIT
+        caption(mut v, mut stage, "s$i", names[i], x, 370.0, framewise.anim(t, 18.0 + 0.15 * i.to_f32(), 0.5))
+        caption(mut v, mut stage, "n$i", counts[i], x, 408.0, framewise.anim(t, 20.0 + 0.15 * i.to_f32(), 0.5))
     }
-    caption(mut v, mut stage, "euler", "vertices − edges + faces = 2, every time", 480.0, 480.0, bloodshot.edu.anim(t, 21.5, 0.6))
+    caption(mut v, mut stage, "euler", "vertices − edges + faces = 2, every time", 480.0, 480.0, framewise.anim(t, 21.5, 0.6))
 }
 
 impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             if t < 10.0 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 9.6, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "t1", "One graph, three layouts", bloodshot.edu.linear(t, 0.1, 1.0))
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 9.6, 0.4))
+                framewise.title(mut v, mut stage, "t1", "One graph, three layouts", framewise.linear(t, 0.1, 1.0))
                 layouts(t, mut v, mut stage)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_end(v, mut stage)
             } else if t < 17.0 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 16.6, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "t2", "Two kinds of graph", bloodshot.edu.linear(t, 10.0, 1.0))
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 16.6, 0.4))
+                framewise.title(mut v, mut stage, "t2", "Two kinds of graph", framewise.linear(t, 10.0, 1.0))
                 kinds(t, mut v, mut stage)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_end(v, mut stage)
             } else {
-                bloodshot.edu.title(mut v, mut stage, "t3", "The five Platonic solids", bloodshot.edu.linear(t, 17.0, 1.0))
+                framewise.title(mut v, mut stage, "t3", "The five Platonic solids", framewise.linear(t, 17.0, 1.0))
                 solids(t, mut v, mut stage)
             }
         }
@@ -107,7 +107,7 @@ impl bloodshot.Painter for Lesson {
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Graphs and solids", 24, Lesson { unused: 0u8 })?
+    framewise.film("Graphs and solids", 24, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

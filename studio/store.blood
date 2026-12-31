@@ -51,10 +51,10 @@ pub fn taken(root: str, name: str) -> bool needs { std.sys.Fs } {
 }
 
 /// The design of a lesson the studio made; `.None` for a hand-written one.
-pub fn load(root: str, name: str) -> Option<bloodshot.edu.Design> needs { std.sys.Fs } {
+pub fn load(root: str, name: str) -> Option<framewise.Design> needs { std.sys.Fs } {
     let json = read_or_empty("$root/lessons/$name/lesson.json")
     if json.is_empty() { return .None }
-    let d = std.json.decode<bloodshot.edu.Design>(json) catch { std.json.Bad { .. } => return .None }
+    let d = std.json.decode<framewise.Design>(json) catch { std.json.Bad { .. } => return .None }
     .Some(move d)
 }
 
@@ -68,8 +68,8 @@ priv fn lesson_source(name: str, json: str) -> str {
     head.push(r##"
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
 
-priv fn build_film(_s: u8) -> Result<bloodshot.Scene<bloodshot.edu.DesignRig>, bloodshot.Error> {
-    try { .Ok(bloodshot.edu.design_scene(DESIGN)?) } catch { e => .Err(e) }
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<framewise.DesignRig>, bloodshot.Error> {
+    try { .Ok(framewise.design_scene(DESIGN)?) } catch { e => .Err(e) }
 }
 
 pub fn main() -> u8 {
@@ -82,7 +82,7 @@ pub fn main() -> u8 {
 }
 
 /// Write lesson.json and main.blood. False when the disk refused.
-pub fn save(root: str, name: str, d: bloodshot.edu.Design) -> bool needs { std.sys.Fs } {
+pub fn save(root: str, name: str, d: framewise.Design) -> bool needs { std.sys.Fs } {
     let dir = "$root/lessons/$name"
     let json = std.json.encode(d)
     try {

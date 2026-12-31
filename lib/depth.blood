@@ -1,6 +1,6 @@
 /// The painting order of a `Scene3`. Sorting faces by their middles goes wrong where a small face
 /// meets a large one, so faces that overlap on screen are compared at a point they share.
-namespace bloodshot.edu
+namespace framewise
 
 /// Half of a face, or half of the band a line covers, ready to be compared.
 @derive(Copy)

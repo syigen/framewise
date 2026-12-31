@@ -2,15 +2,15 @@
 namespace bloodshot.manim_gradient_image
 
 @derive(Copy)
-pub struct Lesson { pub image: bloodshot.edu.Picture }
+pub struct Lesson { pub image: framewise.Picture }
 
 impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            r.image.draw(mut stage, bloodshot.edu.pt(480.0, 270.0), 256.0)
-            bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt(480.0, 270.0), 268.0, 268.0).stroked(bloodshot.edu.GREEN, 4.0).draw(mut v, "frame")
+            framewise.background(mut v)
+            r.image.draw(mut stage, framewise.pt(480.0, 270.0), 256.0)
+            framewise.Mobject.rectangle(framewise.pt(480.0, 270.0), 268.0, 268.0).stroked(framewise.GREEN, 4.0).draw(mut v, "frame")
         }
     }
 }
@@ -24,14 +24,14 @@ priv fn film() -> bloodshot.Scene<Lesson> needs { std.sys.Fs } fails { bloodshot
             pixels.push(255u8)
         }
     }
-    let (image, file) = bloodshot.edu.Picture.from_pixels(
-        1u32, bloodshot.edu.asset("manim_gradient_image", "gradient.generated.png"), 256u32, 256u32, pixels.view_of())?
-    bloodshot.edu.film_with("Gradient Image From Array", 3, Lesson { image }, bloodshot.edu.Media { images: [file] })?
+    let (image, file) = framewise.Picture.from_pixels(
+        1u32, framewise.asset("manim_gradient_image", "gradient.generated.png"), 256u32, 256u32, pixels.view_of())?
+    framewise.film_with("Gradient Image From Array", 3, Lesson { image }, framewise.Media { images: [file] })?
 }
 
 pub fn main() -> u8 {
     provide { bloodshot.FilmHost } {
-        try { bloodshot.edu.show(film()?) } catch {
+        try { framewise.show(film()?) } catch {
             e => {
                 std.sys.Stdio.eprintln("${e.detail}")
                 1u8

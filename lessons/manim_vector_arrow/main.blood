@@ -8,31 +8,31 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let grid = bloodshot.ShapePath.new()
             for i in 0..15u64 {
                 let x = i.to_f32() - 7.0
-                grid.move_to(bloodshot.edu.mp(x, -4.0))
-                grid.line_to(bloodshot.edu.mp(x, 4.0))
+                grid.move_to(framewise.mp(x, -4.0))
+                grid.line_to(framewise.mp(x, 4.0))
             }
             for j in 0..9u64 {
                 let y = j.to_f32() - 4.0
-                grid.move_to(bloodshot.edu.mp(-7.11, y))
-                grid.line_to(bloodshot.edu.mp(7.11, y))
+                grid.move_to(framewise.mp(-7.11, y))
+                grid.line_to(framewise.mp(7.11, y))
             }
-            bloodshot.edu.Mobject.of(move grid).stroked(bloodshot.edu.BLUE, 1.0).faded(0.45).draw(mut v, "plane")
-            bloodshot.edu.Mobject.line(bloodshot.edu.mp(-7.11, 0.0), bloodshot.edu.mp(7.11, 0.0)).add(bloodshot.edu.Mobject.line(bloodshot.edu.mp(0.0, -4.0), bloodshot.edu.mp(0.0, 4.0)))
-                .stroked(bloodshot.edu.INK, 2.0).draw(mut v, "axes")
-            bloodshot.edu.Mobject.vector(bloodshot.edu.mp(0.0, 0.0), bloodshot.edu.mp(2.0, 2.0)).draw(mut v, "arrow")
-            bloodshot.edu.Mobject.dot(0.0, 0.0).draw(mut v, "dot")
-            bloodshot.edu.text_at(mut v, mut stage, "o", "(0, 0)", bloodshot.edu.mp(0.0, -0.45), 28.0)
-            bloodshot.edu.text_at(mut v, mut stage, "tip", "(2, 2)", bloodshot.edu.mp(2.7, 2.0), 28.0)
+            framewise.Mobject.of(move grid).stroked(framewise.BLUE, 1.0).faded(0.45).draw(mut v, "plane")
+            framewise.Mobject.line(framewise.mp(-7.11, 0.0), framewise.mp(7.11, 0.0)).add(framewise.Mobject.line(framewise.mp(0.0, -4.0), framewise.mp(0.0, 4.0)))
+                .stroked(framewise.INK, 2.0).draw(mut v, "axes")
+            framewise.Mobject.vector(framewise.mp(0.0, 0.0), framewise.mp(2.0, 2.0)).draw(mut v, "arrow")
+            framewise.Mobject.dot(0.0, 0.0).draw(mut v, "dot")
+            framewise.text_at(mut v, mut stage, "o", "(0, 0)", framewise.mp(0.0, -0.45), 28.0)
+            framewise.text_at(mut v, mut stage, "tip", "(2, 2)", framewise.mp(2.7, 2.0), 28.0)
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Vector Arrow", 3, Lesson { unused: 0u8 })?
+    framewise.film("Vector Arrow", 3, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

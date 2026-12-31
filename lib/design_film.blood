@@ -1,5 +1,5 @@
 /// The film made from a studio design. A studio lesson's main.blood is its design plus one call.
-namespace bloodshot.edu
+namespace framewise
 
 pub struct DesignRig { pub design: Design }
 

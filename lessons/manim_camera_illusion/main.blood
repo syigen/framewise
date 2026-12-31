@@ -8,18 +8,18 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let k = 2.0 * std.f32.min(t, 1.5707964)
-            let o = bloodshot.edu.Orbit {
+            let o = framewise.Orbit {
                 phi: 75.0 * 0.017453293 + 0.1 * std.f32.cos(k) - 0.1
                 theta: 30.0 * 0.017453293 + 0.2 * std.f32.sin(k)
             }
-            let s = bloodshot.edu.Scene3.new()
+            let s = framewise.Scene3.new()
             s.axes(o)
             for i in 0..48u64 {
                 let a = 6.2831855 * i.to_f32() / 48.0
                 let b = 6.2831855 * (i + 1).to_f32() / 48.0
-                s.line(o, bloodshot.edu.p3(std.f32.cos(a), std.f32.sin(a), 0.0), bloodshot.edu.p3(std.f32.cos(b), std.f32.sin(b), 0.0), bloodshot.edu.RED, 4.0, 1)
+                s.line(o, framewise.p3(std.f32.cos(a), std.f32.sin(a), 0.0), framewise.p3(std.f32.cos(b), std.f32.sin(b), 0.0), framewise.RED, 4.0, 1)
             }
             s.draw(mut v, "scene")
         }
@@ -27,7 +27,7 @@ impl bloodshot.Painter for Lesson {
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("3D Illusion Camera Rotation", 2, Lesson { unused: 0u8 })?
+    framewise.film("3D Illusion Camera Rotation", 2, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

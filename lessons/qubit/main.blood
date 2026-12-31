@@ -18,15 +18,15 @@ priv fn bloch(x: f32, y: f32, z: f32) -> bloodshot.V3 { v3(y, z, x) }
 priv fn state(t: f32) -> (f32, f32, f32) {
     // The example, then round the surface to |+⟩.
     if t < 62.0 {
-        let u = bloodshot.edu.anim(t, 57.0, 1.5)
-        let theta = bloodshot.edu.lerp(PI / 3.0, PI / 2.0, u)
-        let phi = bloodshot.edu.lerp(PI / 4.0, 0.0, u)
+        let u = framewise.anim(t, 57.0, 1.5)
+        let theta = framewise.lerp(PI / 3.0, PI / 2.0, u)
+        let phi = framewise.lerp(PI / 4.0, 0.0, u)
         return (std.f32.sin(theta) * std.f32.cos(phi), std.f32.sin(theta) * std.f32.sin(phi), std.f32.cos(theta))
     }
     // Dephasing shrinks |+⟩ straight to the centre.
-    if t < 69.0 { return (1.0 - bloodshot.edu.anim(t, 62.0, 3.0), 0.0, 0.0) }
+    if t < 69.0 { return (1.0 - framewise.anim(t, 62.0, 3.0), 0.0, 0.0) }
     // Out to the half and half mixture of |0⟩ and |+⟩.
-    let u = bloodshot.edu.anim(t, 70.5, 1.5)
+    let u = framewise.anim(t, 70.5, 1.5)
     (0.5 * u, 0.0, 0.5 * u)
 }
 
@@ -45,7 +45,7 @@ pub struct Lesson {
 /// The camera looks from beside the example arrow while the ball is built, then swings round to
 /// face the x axis for |+⟩. Looking along an arrow would hide its direction and length.
 priv fn camera(t: f32) -> bloodshot.Camera3D {
-    let az = bloodshot.edu.lerp(-0.62, 0.85, bloodshot.edu.anim(t, 50.0, 6.0))
+    let az = framewise.lerp(-0.62, 0.85, framewise.anim(t, 50.0, 6.0))
     let el = 0.40f32
     let far = 6.4f32
     let eye = v3(far * std.f32.cos(el) * std.f32.sin(az), far * std.f32.sin(el), far * std.f32.cos(el) * std.f32.cos(az))
@@ -85,9 +85,9 @@ priv fn expose(r: Lesson, mut s: bloodshot.Scene3D, t: f32, lens: bloodshot.Came
     // The ball is built from 35 s: axes, great circles, then the shell.
     let zero = (0.0f32, 0.0f32, 0.0f32)
     let axis = v3(0.22, 0.26, 0.33)
-    let ax = bloodshot.edu.anim(t, 35.2, 0.7)
-    let ay = bloodshot.edu.anim(t, 35.8, 0.7)
-    let az = bloodshot.edu.anim(t, 36.4, 0.7)
+    let ax = framewise.anim(t, 35.2, 0.7)
+    let ay = framewise.anim(t, 35.8, 0.7)
+    let az = framewise.anim(t, 36.4, 0.7)
     rod(r, mut s, zero, (1.2, 0.0, 0.0), ax, 1.0, axis)
     rod(r, mut s, zero, (-1.2, 0.0, 0.0), ax, 1.0, axis)
     rod(r, mut s, zero, (0.0, 1.2, 0.0), ay, 1.0, axis)
@@ -96,7 +96,7 @@ priv fn expose(r: Lesson, mut s: bloodshot.Scene3D, t: f32, lens: bloodshot.Came
     rod(r, mut s, zero, (0.0, 0.0, -1.1), az, 1.0, axis)
 
     let origin = v3(0.0, 0.0, 0.0)
-    let rings = bloodshot.edu.anim(t, 37.0, 0.9)
+    let rings = framewise.anim(t, 37.0, 0.9)
     if rings > 0.0 {
         let line = v3(0.05 * rings, 0.16 * rings, 0.30 * rings)
         s.instance(r.ring, bloodshot.Transform3D {}, glow(line))
@@ -114,16 +114,16 @@ priv fn expose(r: Lesson, mut s: bloodshot.Scene3D, t: f32, lens: bloodshot.Came
         let red = v3(0.9, 0.22, 0.18)
         let green = v3(0.15, 0.75, 0.3)
         let violet = v3(0.5, 0.3, 1.0)
-        rod(r, mut s, zero, (EX_XY, 0.0, 0.0), bloodshot.edu.anim(t, 38.5, 0.8), 2.6, red)
-        rod(r, mut s, (EX_XY, 0.0, 0.0), (EX_XY, EX_XY, 0.0), bloodshot.edu.anim(t, 39.5, 0.8), 2.6, green)
-        rod(r, mut s, (EX_XY, EX_XY, 0.0), (EX_XY, EX_XY, EX_Z), bloodshot.edu.anim(t, 40.5, 0.8), 2.6, violet)
+        rod(r, mut s, zero, (EX_XY, 0.0, 0.0), framewise.anim(t, 38.5, 0.8), 2.6, red)
+        rod(r, mut s, (EX_XY, 0.0, 0.0), (EX_XY, EX_XY, 0.0), framewise.anim(t, 39.5, 0.8), 2.6, green)
+        rod(r, mut s, (EX_XY, EX_XY, 0.0), (EX_XY, EX_XY, EX_Z), framewise.anim(t, 40.5, 0.8), 2.6, violet)
     }
 
     // θ is measured down from z, φ round from x toward y.
     if t >= 43.0 && t < 49.5 {
-        rod(r, mut s, zero, (EX_XY, EX_XY, 0.0), bloodshot.edu.anim(t, 43.0, 0.6), 0.9, v3(0.3, 0.34, 0.42))
-        let down = bloodshot.edu.anim(t, 43.5, 1.0)
-        let round = bloodshot.edu.anim(t, 45.0, 1.0)
+        rod(r, mut s, zero, (EX_XY, EX_XY, 0.0), framewise.anim(t, 43.0, 0.6), 0.9, v3(0.3, 0.34, 0.42))
+        let down = framewise.anim(t, 43.5, 1.0)
+        let round = framewise.anim(t, 45.0, 1.0)
         for i in 0..25u64 {
             let u = i.to_f32() / 24.0
             if u <= down {
@@ -140,7 +140,7 @@ priv fn expose(r: Lesson, mut s: bloodshot.Scene3D, t: f32, lens: bloodshot.Came
 
     // A mixture of two pure states lies on the straight line between them.
     if t >= 69.0 {
-        rod(r, mut s, (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), bloodshot.edu.anim(t, 69.2, 1.0), 1.4, v3(0.55, 0.55, 0.6))
+        rod(r, mut s, (0.0, 0.0, 1.0), (1.0, 0.0, 0.0), framewise.anim(t, 69.2, 1.0), 1.4, v3(0.55, 0.55, 0.6))
         s.instance(r.dot, bloodshot.Transform3D.at(bloch(0.0, 0.0, 1.0)), glow(v3(1.3, 0.72, 0.06)))
         s.instance(r.dot, bloodshot.Transform3D.at(bloch(1.0, 0.0, 0.0)), glow(v3(1.3, 0.72, 0.06)))
     }
@@ -148,7 +148,7 @@ priv fn expose(r: Lesson, mut s: bloodshot.Scene3D, t: f32, lens: bloodshot.Came
     // The arrow is exactly |r| long: gold on the surface (pure), pink inside (mixed).
     if t < 41.5 { return }
     let p = state(t)
-    let len = length(p) * bloodshot.edu.anim(t, 41.5, 1.0)
+    let len = length(p) * framewise.anim(t, 41.5, 1.0)
     let ink = if length(p) > 0.995 { v3(1.3, 0.72, 0.06) } else { v3(1.2, 0.2, 0.45) }
     let dir = bloch(p.0, p.1, p.2)
     let k = std.num.min<f32>(len / 0.2, 1.0)
@@ -196,20 +196,20 @@ priv fn heading(t: f32) -> (str, f32, f32) {
 }
 
 /// Starts a scene shown over `[start, end)`. Text writes in by itself; the layer only fades it out.
-priv fn leave(t: f32, end: f32) -> f32 { 1.0 - bloodshot.edu.anim(t, end - 0.45, 0.4) }
+priv fn leave(t: f32, end: f32) -> f32 { 1.0 - framewise.anim(t, end - 0.45, 0.4) }
 
 priv fn eq(
     mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, src: str, x: f32, y: f32,
     size: f32, p: f32, ink: ui.Color,
 ) {
-    bloodshot.edu.tex(mut v, mut stage, key, src, bloodshot.edu.pt(x, y), size, p, ink)
+    framewise.tex(mut v, mut stage, key, src, framewise.pt(x, y), size, p, ink)
 }
 
 priv fn say(
     mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32,
     size: f32, ink: ui.Color, a: f32,
 ) {
-    bloodshot.edu.text_at(mut v, mut stage, key, text, bloodshot.edu.pt(x, y), size, ink, a, ui.FACE_REGULAR, 1.0)
+    framewise.text_at(mut v, mut stage, key, text, framewise.pt(x, y), size, ink, a, ui.FACE_REGULAR, 1.0)
 }
 
 /// A number that changes while it is read: its left edge stays put, so it does not shake.
@@ -226,8 +226,8 @@ priv fn live(
 /// The 2×2 matrix of `r`, as text, row by row.
 priv fn rho(p: (f32, f32, f32)) -> (str, str, str, str) {
     (
-        bloodshot.edu.fixed2(0.5 * (1.0 + p.2)), bloodshot.edu.complex(0.5 * p.0, -0.5 * p.1)
-        bloodshot.edu.complex(0.5 * p.0, 0.5 * p.1), bloodshot.edu.fixed2(0.5 * (1.0 - p.2))
+        framewise.fixed2(0.5 * (1.0 + p.2)), framewise.complex(0.5 * p.0, -0.5 * p.1)
+        framewise.complex(0.5 * p.0, 0.5 * p.1), framewise.fixed2(0.5 * (1.0 - p.2))
     )
 }
 
@@ -237,14 +237,14 @@ priv fn odds(
     ink: ui.Color, a: f32,
 ) {
     say(mut v, mut stage, "$key.n", name, 600.0, y, 15.0, ink, a)
-    bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt(740.0, y), 200.0, 12.0)
-        .stroked(bloodshot.edu.GRID, 0.0).filled(bloodshot.edu.GRID, a).draw(mut v, "$key.bed")
+    framewise.Mobject.rectangle(framewise.pt(740.0, y), 200.0, 12.0)
+        .stroked(framewise.GRID, 0.0).filled(framewise.GRID, a).draw(mut v, "$key.bed")
     if share > 0.005 {
-        bloodshot.edu.Mobject.rectangle(bloodshot.edu.pt(640.0 + 100.0 * share, y), 200.0 * share, 12.0)
+        framewise.Mobject.rectangle(framewise.pt(640.0 + 100.0 * share, y), 200.0 * share, 12.0)
             .stroked(ink, 0.0).filled(ink, a).draw(mut v, "$key.bar")
     }
     let n = std.f32.floor(share * 100.0 + 0.5).to_u64()
-    live(mut v, mut stage, "$key.v", "${n}%", 856.0, y, 15.0, bloodshot.edu.INK, a)
+    live(mut v, mut stage, "$key.v", "${n}%", 856.0, y, 15.0, framewise.INK, a)
 }
 
 impl bloodshot.Painter for Lesson {
@@ -253,65 +253,65 @@ impl bloodshot.Painter for Lesson {
         let lens = camera(t)
         expose(r, mut stage.scene3d, t, lens)
 
-        let white = bloodshot.edu.INK
-        let grey = bloodshot.edu.AXIS
-        let blue = bloodshot.edu.BLUE
-        let gold = bloodshot.edu.YELLOW
-        let pink = bloodshot.edu.LIGHT_PINK
+        let white = framewise.INK
+        let grey = framewise.AXIS
+        let blue = framewise.BLUE
+        let gold = framewise.YELLOW
+        let pink = framewise.LIGHT_PINK
 
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
             let head = heading(t)
-            bloodshot.edu.label(mut v, mut stage, "title", head.0,
+            framewise.label(mut v, mut stage, "title", head.0,
                 bloodshot.TextSpec { x: 44.0, y: 28.0, size_pt: 28.0, face: ui.FACE_SEMIBOLD, ink: white },
-                bloodshot.edu.presence(t, head.1, head.2 + if head.2 > 90.0 { 9.0 } else { 0.0 }))
+                framewise.presence(t, head.1, head.2 + if head.2 > 90.0 { 9.0 } else { 0.0 }))
             let line = caption(t)
             say(mut v, mut stage, "caption", line.0, 480.0, 508.0, 18.0, white,
-                bloodshot.edu.presence(t, line.1, line.2 + if line.2 > 90.0 { 9.0 } else { 0.0 }))
+                framewise.presence(t, line.1, line.2 + if line.2 > 90.0 { 9.0 } else { 0.0 }))
 
             // ---- 1. The ket -------------------------------------------------------------------
             if t < 7.0 {
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 7.0))
-                eq(mut v, mut stage, "k0", "|0⟩", 300.0, 150.0, 30.0, bloodshot.edu.anim(t, 0.6, 0.6), white)
+                framewise.fade_begin(v, mut stage, leave(t, 7.0))
+                eq(mut v, mut stage, "k0", "|0⟩", 300.0, 150.0, 30.0, framewise.anim(t, 0.6, 0.6), white)
                 let zero: [str; 2] = ["1", "0"]
-                bloodshot.edu.Matrix.of(zero, 1, bloodshot.edu.pt(370.0, 150.0), 24.0).draw(mut v, mut stage, "m0", bloodshot.edu.anim(t, 0.8, 0.6))
-                eq(mut v, mut stage, "k1", "|1⟩", 570.0, 150.0, 30.0, bloodshot.edu.anim(t, 1.4, 0.6), white)
+                framewise.Matrix.of(zero, 1, framewise.pt(370.0, 150.0), 24.0).draw(mut v, mut stage, "m0", framewise.anim(t, 0.8, 0.6))
+                eq(mut v, mut stage, "k1", "|1⟩", 570.0, 150.0, 30.0, framewise.anim(t, 1.4, 0.6), white)
                 let one: [str; 2] = ["0", "1"]
-                bloodshot.edu.Matrix.of(one, 1, bloodshot.edu.pt(640.0, 150.0), 24.0).draw(mut v, mut stage, "m1", bloodshot.edu.anim(t, 1.6, 0.6))
-                eq(mut v, mut stage, "sum", "|ψ⟩ = \\color{blue}{α} |0⟩ + \\color{yellow}{β} |1⟩ =", 430.0, 290.0, 34.0, bloodshot.edu.anim(t, 2.6, 1.0), white)
+                framewise.Matrix.of(one, 1, framewise.pt(640.0, 150.0), 24.0).draw(mut v, mut stage, "m1", framewise.anim(t, 1.6, 0.6))
+                eq(mut v, mut stage, "sum", "|ψ⟩ = \\color{blue}{α} |0⟩ + \\color{yellow}{β} |1⟩ =", 430.0, 290.0, 34.0, framewise.anim(t, 2.6, 1.0), white)
                 let ab: [str; 2] = ["α", "β"]
-                bloodshot.edu.Matrix.of(ab, 1, bloodshot.edu.pt(650.0, 290.0), 30.0).draw(mut v, mut stage, "mab", bloodshot.edu.anim(t, 3.4, 0.7))
-                eq(mut v, mut stage, "unit", "|\\color{blue}{α}|^2 + |\\color{yellow}{β}|^2 = 1", 480.0, 420.0, 28.0, bloodshot.edu.anim(t, 4.4, 1.0), white)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.Matrix.of(ab, 1, framewise.pt(650.0, 290.0), 30.0).draw(mut v, mut stage, "mab", framewise.anim(t, 3.4, 0.7))
+                eq(mut v, mut stage, "unit", "|\\color{blue}{α}|^2 + |\\color{yellow}{β}|^2 = 1", 480.0, 420.0, 28.0, framewise.anim(t, 4.4, 1.0), white)
+                framewise.fade_end(v, mut stage)
             } else if t < 13.0 {
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 13.0))
-                eq(mut v, mut stage, "ex", "|ψ⟩ = \\frac{\\sqrt{3}}{2} |0⟩ + e^{iπ/4} \\frac{1}{2} |1⟩", 400.0, 150.0, 30.0, bloodshot.edu.anim(t, 7.2, 1.2), white)
-                say(mut v, mut stage, "ex-eq", "=", 635.0, 150.0, 30.0, white, bloodshot.edu.anim(t, 8.4, 0.4))
+                framewise.fade_begin(v, mut stage, leave(t, 13.0))
+                eq(mut v, mut stage, "ex", "|ψ⟩ = \\frac{\\sqrt{3}}{2} |0⟩ + e^{iπ/4} \\frac{1}{2} |1⟩", 400.0, 150.0, 30.0, framewise.anim(t, 7.2, 1.2), white)
+                say(mut v, mut stage, "ex-eq", "=", 635.0, 150.0, 30.0, white, framewise.anim(t, 8.4, 0.4))
                 let nums: [str; 2] = ["0.87", "0.35 + 0.35i"]
-                bloodshot.edu.Matrix.of(nums, 1, bloodshot.edu.pt(745.0, 150.0), 24.0).draw(mut v, mut stage, "exm", bloodshot.edu.anim(t, 8.4, 0.7))
-                eq(mut v, mut stage, "p0", "P(0) = |α|^2 = 0.75 \\quad \\quad P(1) = |β|^2 = 0.25", 480.0, 270.0, 24.0, bloodshot.edu.anim(t, 9.4, 1.0), white)
-                eq(mut v, mut stage, "phase", "e^{iγ}|ψ⟩ \\quad \\text{gives the same chances as} \\quad |ψ⟩", 480.0, 390.0, 24.0, bloodshot.edu.anim(t, 10.6, 1.0), gold)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.Matrix.of(nums, 1, framewise.pt(745.0, 150.0), 24.0).draw(mut v, mut stage, "exm", framewise.anim(t, 8.4, 0.7))
+                eq(mut v, mut stage, "p0", "P(0) = |α|^2 = 0.75 \\quad \\quad P(1) = |β|^2 = 0.25", 480.0, 270.0, 24.0, framewise.anim(t, 9.4, 1.0), white)
+                eq(mut v, mut stage, "phase", "e^{iγ}|ψ⟩ \\quad \\text{gives the same chances as} \\quad |ψ⟩", 480.0, 390.0, 24.0, framewise.anim(t, 10.6, 1.0), gold)
+                framewise.fade_end(v, mut stage)
             } else if t < 20.0 {
                 // ---- 2. The density matrix ----------------------------------------------------
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 20.0))
-                eq(mut v, mut stage, "def", "ρ = |ψ⟩⟨ψ| =", 250.0, 180.0, 34.0, bloodshot.edu.anim(t, 13.3, 0.8), white)
+                framewise.fade_begin(v, mut stage, leave(t, 20.0))
+                eq(mut v, mut stage, "def", "ρ = |ψ⟩⟨ψ| =", 250.0, 180.0, 34.0, framewise.anim(t, 13.3, 0.8), white)
                 let col: [str; 2] = ["α", "β"]
-                bloodshot.edu.Matrix.of(col, 1, bloodshot.edu.pt(420.0, 180.0), 30.0).draw(mut v, mut stage, "col", bloodshot.edu.anim(t, 14.2, 0.6))
+                framewise.Matrix.of(col, 1, framewise.pt(420.0, 180.0), 30.0).draw(mut v, mut stage, "col", framewise.anim(t, 14.2, 0.6))
                 let row: [str; 2] = ["α*", "β*"]
-                bloodshot.edu.Matrix.of(row, 2, bloodshot.edu.pt(540.0, 180.0), 30.0).draw(mut v, mut stage, "row", bloodshot.edu.anim(t, 15.0, 0.6))
-                say(mut v, mut stage, "n-ket", "ket (column)", 420.0, 260.0, 15.0, grey, bloodshot.edu.anim(t, 14.4, 0.5))
-                say(mut v, mut stage, "n-bra", "bra (row, conjugated)", 560.0, 260.0, 15.0, grey, bloodshot.edu.anim(t, 15.2, 0.5))
-                say(mut v, mut stage, "def-eq", "=", 320.0, 375.0, 32.0, white, bloodshot.edu.anim(t, 16.4, 0.4))
+                framewise.Matrix.of(row, 2, framewise.pt(540.0, 180.0), 30.0).draw(mut v, mut stage, "row", framewise.anim(t, 15.0, 0.6))
+                say(mut v, mut stage, "n-ket", "ket (column)", 420.0, 260.0, 15.0, grey, framewise.anim(t, 14.4, 0.5))
+                say(mut v, mut stage, "n-bra", "bra (row, conjugated)", 560.0, 260.0, 15.0, grey, framewise.anim(t, 15.2, 0.5))
+                say(mut v, mut stage, "def-eq", "=", 320.0, 375.0, 32.0, white, framewise.anim(t, 16.4, 0.4))
                 let sym: [str; 4] = ["|α|²", "αβ*", "α*β", "|β|²"]
-                bloodshot.edu.Matrix.of(sym, 2, bloodshot.edu.pt(450.0, 375.0), 30.0).draw(mut v, mut stage, "sym", bloodshot.edu.anim(t, 16.6, 1.2))
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.Matrix.of(sym, 2, framewise.pt(450.0, 375.0), 30.0).draw(mut v, mut stage, "sym", framewise.anim(t, 16.6, 1.2))
+                framewise.fade_end(v, mut stage)
             } else if t < 28.0 {
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 28.0))
-                eq(mut v, mut stage, "rho", "ρ =", 225.0, 200.0, 36.0, bloodshot.edu.anim(t, 20.2, 0.5), white)
+                framewise.fade_begin(v, mut stage, leave(t, 28.0))
+                eq(mut v, mut stage, "rho", "ρ =", 225.0, 200.0, 36.0, framewise.anim(t, 20.2, 0.5), white)
                 let nums: [str; 4] = ["0.75", "0.31 − 0.31i", "0.31 + 0.31i", "0.25"]
-                let m = bloodshot.edu.Matrix.of(nums, 2, bloodshot.edu.pt(480.0, 200.0), 30.0)
-                let diag = bloodshot.edu.presence(t, 21.5, 24.0)
-                let off = bloodshot.edu.presence(t, 24.0, 26.5)
+                let m = framewise.Matrix.of(nums, 2, framewise.pt(480.0, 200.0), 30.0)
+                let diag = framewise.presence(t, 21.5, 24.0)
+                let off = framewise.presence(t, 24.0, 26.5)
                 if diag > 0.0 {
                     m.grid.cell_box(0, 0).stroked(blue, 3.0).faded(diag).draw(mut v, "d0")
                     m.grid.cell_box(1, 1).stroked(blue, 3.0).faded(diag).draw(mut v, "d1")
@@ -320,50 +320,50 @@ impl bloodshot.Painter for Lesson {
                     m.grid.cell_box(0, 1).stroked(gold, 3.0).faded(off).draw(mut v, "o0")
                     m.grid.cell_box(1, 0).stroked(gold, 3.0).faded(off).draw(mut v, "o1")
                 }
-                m.draw(mut v, mut stage, "num", bloodshot.edu.anim(t, 20.4, 1.0))
-                say(mut v, mut stage, "diag", "diagonal: P(0) = 0.75, P(1) = 0.25", 480.0, 300.0, 20.0, blue, bloodshot.edu.anim(t, 21.6, 0.5))
-                say(mut v, mut stage, "off", "off-diagonal: how well 0 and 1 can interfere", 480.0, 336.0, 20.0, gold, bloodshot.edu.anim(t, 24.1, 0.5))
-                eq(mut v, mut stage, "gone", "(e^{iγ}|ψ⟩)(e^{-iγ}⟨ψ|) = |ψ⟩⟨ψ| \\quad \\quad \\text{Tr} ρ = 1", 480.0, 415.0, 24.0, bloodshot.edu.anim(t, 25.6, 1.0), white)
-                bloodshot.edu.fade_end(v, mut stage)
+                m.draw(mut v, mut stage, "num", framewise.anim(t, 20.4, 1.0))
+                say(mut v, mut stage, "diag", "diagonal: P(0) = 0.75, P(1) = 0.25", 480.0, 300.0, 20.0, blue, framewise.anim(t, 21.6, 0.5))
+                say(mut v, mut stage, "off", "off-diagonal: how well 0 and 1 can interfere", 480.0, 336.0, 20.0, gold, framewise.anim(t, 24.1, 0.5))
+                eq(mut v, mut stage, "gone", "(e^{iγ}|ψ⟩)(e^{-iγ}⟨ψ|) = |ψ⟩⟨ψ| \\quad \\quad \\text{Tr} ρ = 1", 480.0, 415.0, 24.0, framewise.anim(t, 25.6, 1.0), white)
+                framewise.fade_end(v, mut stage)
             } else if t < 35.0 {
                 // ---- 3. Building the ball -----------------------------------------------------
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 35.0))
-                eq(mut v, mut stage, "pauli", "ρ = \\frac{1}{2} (I + r_x X + r_y Y + r_z Z)", 480.0, 130.0, 34.0, bloodshot.edu.anim(t, 28.2, 1.2), white)
+                framewise.fade_begin(v, mut stage, leave(t, 35.0))
+                eq(mut v, mut stage, "pauli", "ρ = \\frac{1}{2} (I + r_x X + r_y Y + r_z Z)", 480.0, 130.0, 34.0, framewise.anim(t, 28.2, 1.2), white)
                 let names: [str; 3] = ["X", "Y", "Z"]
                 let entries: [str; 12] = ["0", "1", "1", "0", "0", "−i", "i", "0", "1", "0", "0", "−1"]
                 for i in 0..3u64 {
                     let x = 270.0 + 210.0 * i.to_f32()
                     let cells: [str; 4] = [entries[4 * i].clone(), entries[4 * i + 1].clone(), entries[4 * i + 2].clone(), entries[4 * i + 3].clone()]
-                    let q = bloodshot.edu.anim(t, 29.4 + 0.4 * i.to_f32(), 0.6)
+                    let q = framewise.anim(t, 29.4 + 0.4 * i.to_f32(), 0.6)
                     say(mut v, mut stage, "pn$i", "${names[i]} =", x - 62.0, 235.0, 22.0, white, q)
-                    bloodshot.edu.Matrix.of(cells, 2, bloodshot.edu.pt(x + 15.0, 235.0), 22.0).draw(mut v, mut stage, "pm$i", q)
+                    framewise.Matrix.of(cells, 2, framewise.pt(x + 15.0, 235.0), 22.0).draw(mut v, mut stage, "pm$i", q)
                 }
-                eq(mut v, mut stage, "so", "ρ = \\frac{1}{2}", 300.0, 370.0, 30.0, bloodshot.edu.anim(t, 31.4, 0.7), white)
-                let q = bloodshot.edu.anim(t, 31.8, 1.0)
+                eq(mut v, mut stage, "so", "ρ = \\frac{1}{2}", 300.0, 370.0, 30.0, framewise.anim(t, 31.4, 0.7), white)
+                let q = framewise.anim(t, 31.8, 1.0)
                 let sk = bloodshot.Sketch.new()
-                bloodshot.edu.brackets(mut sk, 380.0, 326.0, 280.0, 92.0, q, white)
-                bloodshot.edu.strokes(mut v, "gen", sk)
+                framewise.brackets(mut sk, 380.0, 326.0, 280.0, 92.0, q, white)
+                framewise.strokes(mut v, "gen", sk)
                 eq(mut v, mut stage, "g00", "1 + r_z", 445.0, 348.0, 24.0, q, white)
                 eq(mut v, mut stage, "g01", "r_x - i r_y", 585.0, 348.0, 24.0, q, white)
                 eq(mut v, mut stage, "g10", "r_x + i r_y", 445.0, 394.0, 24.0, q, white)
                 eq(mut v, mut stage, "g11", "1 - r_z", 585.0, 394.0, 24.0, q, white)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_end(v, mut stage)
             }
 
             // ---- The ball's labels ------------------------------------------------------------
             if t >= 35.0 && t < 76.0 {
                 let ball = leave(t, 76.0)
-                let cardinal = bloodshot.edu.anim(t, 50.0, 0.8)
+                let cardinal = framewise.anim(t, 50.0, 0.8)
                 let north = screen(lens, 0.0, 0.0, 1.24)
                 let south = screen(lens, 0.0, 0.0, -1.24)
                 let px = screen(lens, 1.4, 0.0, 0.0)
                 let nx = screen(lens, -1.36, 0.0, 0.0)
                 let py = screen(lens, 0.0, 1.36, 0.0)
                 let ny = screen(lens, 0.0, -1.36, 0.0)
-                let zed = bloodshot.edu.anim(t, 36.6, 0.5) * ball
+                let zed = framewise.anim(t, 36.6, 0.5) * ball
                 say(mut v, mut stage, "z", "z", north.x + 24.0, north.y, 16.0, grey, zed)
-                say(mut v, mut stage, "x", "x", px.x, px.y, 16.0, grey, bloodshot.edu.anim(t, 35.6, 0.5) * ball)
-                say(mut v, mut stage, "y", "y", py.x, py.y, 16.0, grey, bloodshot.edu.anim(t, 36.2, 0.5) * ball)
+                say(mut v, mut stage, "x", "x", px.x, px.y, 16.0, grey, framewise.anim(t, 35.6, 0.5) * ball)
+                say(mut v, mut stage, "y", "y", py.x, py.y, 16.0, grey, framewise.anim(t, 36.2, 0.5) * ball)
                 say(mut v, mut stage, "s0", "|0⟩", north.x - 8.0, north.y, 19.0, white, zed)
                 say(mut v, mut stage, "s1", "|1⟩", south.x - 4.0, south.y, 19.0, white, zed)
                 say(mut v, mut stage, "s+", "|+⟩", px.x, px.y + 20.0, 19.0, white, cardinal * ball)
@@ -373,40 +373,40 @@ impl bloodshot.Painter for Lesson {
                 if t >= 43.5 && t < 49.5 {
                     let th = screen(lens, 0.17, 0.17, 0.52)
                     let ph = screen(lens, 0.66, 0.26, -0.04)
-                    say(mut v, mut stage, "th", "θ", th.x, th.y, 20.0, gold, bloodshot.edu.presence(t, 43.8, 49.5))
-                    say(mut v, mut stage, "ph", "φ", ph.x, ph.y, 20.0, blue, bloodshot.edu.presence(t, 45.3, 49.5))
+                    say(mut v, mut stage, "th", "θ", th.x, th.y, 20.0, gold, framewise.presence(t, 43.8, 49.5))
+                    say(mut v, mut stage, "ph", "φ", ph.x, ph.y, 20.0, blue, framewise.presence(t, 45.3, 49.5))
                 }
             }
 
             if t >= 35.0 && t < 43.0 {
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 43.0))
-                eq(mut v, mut stage, "read", "\\text{read them off} \\quad ρ", 725.0, 100.0, 22.0, bloodshot.edu.anim(t, 35.3, 0.8), grey)
-                eq(mut v, mut stage, "rx", "r_x = 2 \\, \\text{Re} \\, ρ_{10} = 0.61", 725.0, 180.0, 27.0, bloodshot.edu.anim(t, 38.5, 0.8), bloodshot.edu.RED)
-                eq(mut v, mut stage, "ry", "r_y = 2 \\, \\text{Im} \\, ρ_{10} = 0.61", 725.0, 250.0, 27.0, bloodshot.edu.anim(t, 39.5, 0.8), bloodshot.edu.GREEN)
-                eq(mut v, mut stage, "rz", "r_z = ρ_{00} - ρ_{11} = 0.50", 725.0, 320.0, 27.0, bloodshot.edu.anim(t, 40.5, 0.8), bloodshot.edu.PURPLE_A)
-                eq(mut v, mut stage, "rvec", "r = (0.61, 0.61, 0.50)", 725.0, 410.0, 28.0, bloodshot.edu.anim(t, 41.6, 0.8), gold)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_begin(v, mut stage, leave(t, 43.0))
+                eq(mut v, mut stage, "read", "\\text{read them off} \\quad ρ", 725.0, 100.0, 22.0, framewise.anim(t, 35.3, 0.8), grey)
+                eq(mut v, mut stage, "rx", "r_x = 2 \\, \\text{Re} \\, ρ_{10} = 0.61", 725.0, 180.0, 27.0, framewise.anim(t, 38.5, 0.8), framewise.RED)
+                eq(mut v, mut stage, "ry", "r_y = 2 \\, \\text{Im} \\, ρ_{10} = 0.61", 725.0, 250.0, 27.0, framewise.anim(t, 39.5, 0.8), framewise.GREEN)
+                eq(mut v, mut stage, "rz", "r_z = ρ_{00} - ρ_{11} = 0.50", 725.0, 320.0, 27.0, framewise.anim(t, 40.5, 0.8), framewise.PURPLE_A)
+                eq(mut v, mut stage, "rvec", "r = (0.61, 0.61, 0.50)", 725.0, 410.0, 28.0, framewise.anim(t, 41.6, 0.8), gold)
+                framewise.fade_end(v, mut stage)
             } else if t >= 43.0 && t < 50.0 {
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 50.0))
-                eq(mut v, mut stage, "len", "|r|^2 = 0.375 + 0.375 + 0.25 = 1", 725.0, 150.0, 26.0, bloodshot.edu.anim(t, 43.2, 1.0), white)
-                eq(mut v, mut stage, "sph", "r = (\\sin θ \\cos φ, \\sin θ \\sin φ, \\cos θ)", 725.0, 240.0, 22.0, bloodshot.edu.anim(t, 44.2, 1.2), white)
-                eq(mut v, mut stage, "ang", "θ = 60° \\quad \\quad φ = 45°", 725.0, 320.0, 28.0, bloodshot.edu.anim(t, 45.4, 0.8), gold)
-                eq(mut v, mut stage, "back", "|ψ⟩ = \\cos\\frac{θ}{2} |0⟩ + e^{iφ} \\sin\\frac{θ}{2} |1⟩", 725.0, 410.0, 23.0, bloodshot.edu.anim(t, 46.6, 1.2), white)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_begin(v, mut stage, leave(t, 50.0))
+                eq(mut v, mut stage, "len", "|r|^2 = 0.375 + 0.375 + 0.25 = 1", 725.0, 150.0, 26.0, framewise.anim(t, 43.2, 1.0), white)
+                eq(mut v, mut stage, "sph", "r = (\\sin θ \\cos φ, \\sin θ \\sin φ, \\cos θ)", 725.0, 240.0, 22.0, framewise.anim(t, 44.2, 1.2), white)
+                eq(mut v, mut stage, "ang", "θ = 60° \\quad \\quad φ = 45°", 725.0, 320.0, 28.0, framewise.anim(t, 45.4, 0.8), gold)
+                eq(mut v, mut stage, "back", "|ψ⟩ = \\cos\\frac{θ}{2} |0⟩ + e^{iφ} \\sin\\frac{θ}{2} |1⟩", 725.0, 410.0, 23.0, framewise.anim(t, 46.6, 1.2), white)
+                framewise.fade_end(v, mut stage)
             }
 
             // ---- 4. Pure and mixed --------------------------------------------------------------
             if t >= 50.0 && t < 57.0 {
-                bloodshot.edu.fade_begin(v, mut stage, leave(t, 57.0))
-                eq(mut v, mut stage, "det", "\\text{det} ρ = \\frac{1 - |r|^2}{4} ≥ 0", 725.0, 140.0, 28.0, bloodshot.edu.anim(t, 50.3, 1.0), white)
-                eq(mut v, mut stage, "ball", "\\Rightarrow \\quad |r| \\le 1", 725.0, 220.0, 30.0, bloodshot.edu.anim(t, 51.6, 0.8), white)
-                say(mut v, mut stage, "surf", "surface, |r| = 1: pure", 725.0, 320.0, 24.0, gold, bloodshot.edu.anim(t, 53.0, 0.5))
-                say(mut v, mut stage, "in", "inside, |r| < 1: mixed", 725.0, 362.0, 24.0, pink, bloodshot.edu.anim(t, 54.0, 0.5))
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_begin(v, mut stage, leave(t, 57.0))
+                eq(mut v, mut stage, "det", "\\text{det} ρ = \\frac{1 - |r|^2}{4} ≥ 0", 725.0, 140.0, 28.0, framewise.anim(t, 50.3, 1.0), white)
+                eq(mut v, mut stage, "ball", "\\Rightarrow \\quad |r| \\le 1", 725.0, 220.0, 30.0, framewise.anim(t, 51.6, 0.8), white)
+                say(mut v, mut stage, "surf", "surface, |r| = 1: pure", 725.0, 320.0, 24.0, gold, framewise.anim(t, 53.0, 0.5))
+                say(mut v, mut stage, "in", "inside, |r| < 1: mixed", 725.0, 362.0, 24.0, pink, framewise.anim(t, 54.0, 0.5))
+                framewise.fade_end(v, mut stage)
             }
 
             if t >= 57.0 && t < 76.0 {
-                let a = bloodshot.edu.anim(t, 57.0, 0.6) * leave(t, 76.0)
+                let a = framewise.anim(t, 57.0, 0.6) * leave(t, 76.0)
                 let p = state(t)
                 let len = length(p)
                 let pure = len > 0.995
@@ -421,21 +421,21 @@ impl bloodshot.Painter for Lesson {
                 let starts: [f32; 5] = [57.0, 62.0, 65.0, 69.0, 77.0]
                 for i in 0..4u64 {
                     say(mut v, mut stage, "made$i", made[i], 725.0, 108.0, 17.0, white,
-                        a * bloodshot.edu.presence(t, starts[i], starts[i + 1]))
+                        a * framewise.presence(t, starts[i], starts[i + 1]))
                 }
 
                 say(mut v, mut stage, "rho", "ρ =", 590.0, 180.0, 24.0, white, a)
                 let m = rho(p)
                 let sk = bloodshot.Sketch.new()
-                bloodshot.edu.brackets(mut sk, 624.0, 142.0, 262.0, 76.0, a, white)
-                bloodshot.edu.strokes(mut v, "live", sk)
+                framewise.brackets(mut sk, 624.0, 142.0, 262.0, 76.0, a, white)
+                framewise.strokes(mut v, "live", sk)
                 live(mut v, mut stage, "m00", m.0, 650.0, 162.0, 21.0, white, a)
                 live(mut v, mut stage, "m01", m.1, 750.0, 162.0, 21.0, white, a)
                 live(mut v, mut stage, "m10", m.2, 650.0, 198.0, 21.0, white, a)
                 live(mut v, mut stage, "m11", m.3, 750.0, 198.0, 21.0, white, a)
 
-                let size = bloodshot.edu.fixed2(len)
-                let purity = bloodshot.edu.fixed2(0.5 * (1.0 + len * len))
+                let size = framewise.fixed2(len)
+                let purity = framewise.fixed2(0.5 * (1.0 + len * len))
                 live(mut v, mut stage, "len", "|r| = $size", 610.0, 252.0, 21.0, ink, a)
                 live(mut v, mut stage, "purity", "Tr ρ² = $purity", 750.0, 252.0, 21.0, ink, a)
 
@@ -455,10 +455,10 @@ impl bloodshot.Painter for Lesson {
                     "purity", "Tr ρ² = 1", "Tr ρ² < 1"
                     "written as", "one ket |ψ⟩", "a chance mix of kets"
                 ]
-                let table = bloodshot.edu.Table.of(cells, 3, bloodshot.edu.pt(480.0, 250.0), 22.0)
-                table.draw(mut v, mut stage, "sum", bloodshot.edu.linear(t, 76.2, 1.8))
+                let table = framewise.Table.of(cells, 3, framewise.pt(480.0, 250.0), 22.0)
+                table.draw(mut v, mut stage, "sum", framewise.linear(t, 76.2, 1.8))
                 say(mut v, mut stage, "centre", "The centre, ρ = I/2, is the most mixed: every measurement is 50 : 50.", 480.0, 420.0, 20.0, pink,
-                    bloodshot.edu.anim(t, 79.0, 0.8))
+                    framewise.anim(t, 79.0, 0.8))
             }
         }
     }
@@ -482,20 +482,20 @@ priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
         bead: g.add(bloodshot.Mesh3D.sphere(0.016, 1))
         dot: g.add(bloodshot.Mesh3D.sphere(0.05, 2))
     }
-    let pop = bloodshot.edu.asset("qubit", "pop.wav")
+    let pop = framewise.asset("qubit", "pop.wav")
     let sounds: Vec<bloodshot.AudioClip> = []
     let cues: [f32; 8] = [2.6, 14.2, 28.2, 35.2, 41.5, 57.0, 62.0, 69.2]
-    for i in 0..8u64 { bloodshot.edu.add_sound(mut sounds, pop, cues[i], 0.0) }
-    bloodshot.edu.add_sound(mut sounds, bloodshot.edu.asset("qubit", "chime.wav"), 76.0, 2.0)
-    let sections: Vec<bloodshot.edu.Section> = [
-        bloodshot.edu.Section { name: "ket", at: 0.0 },
-        bloodshot.edu.Section { name: "density", at: 13.0 },
-        bloodshot.edu.Section { name: "ball", at: 28.0 },
-        bloodshot.edu.Section { name: "purity", at: 50.0 },
-        bloodshot.edu.Section { name: "summary", at: 76.0 },
+    for i in 0..8u64 { framewise.add_sound(mut sounds, pop, cues[i], 0.0) }
+    framewise.add_sound(mut sounds, framewise.asset("qubit", "chime.wav"), 76.0, 2.0)
+    let sections: Vec<framewise.Section> = [
+        framewise.Section { name: "ket", at: 0.0 },
+        framewise.Section { name: "density", at: 13.0 },
+        framewise.Section { name: "ball", at: 28.0 },
+        framewise.Section { name: "purity", at: 50.0 },
+        framewise.Section { name: "summary", at: 76.0 },
     ]
-    bloodshot.edu.film_3d_with("Qubit", 84, rig, move g,
-        bloodshot.edu.Media { audio: move sounds, sections: move sections })?
+    framewise.film_3d_with("Qubit", 84, rig, move g,
+        framewise.Media { audio: move sounds, sections: move sections })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

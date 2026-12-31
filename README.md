@@ -27,8 +27,8 @@ Your answer is a function. Give it a time and it draws that moment.
 ```blood
 let t = bloodshot.secs(sample.t_ns)                        // seconds since the film began
 
-ax.grid(mut sk, 1.0, 1.0, bloodshot.edu.anim(t, 0.3, 1.0))  // grid appears, 0.3 s to 1.3 s
-ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu.YELLOW)
+ax.grid(mut sk, 1.0, 1.0, framewise.anim(t, 0.3, 1.0))  // grid appears, 0.3 s to 1.3 s
+ax.plot(mut sk, { x => x * x }, framewise.linear(t, 1.5, 3.0), framewise.YELLOW)
                                                            // curve draws itself, 1.5 s to 4.5 s
 ```
 
@@ -155,7 +155,7 @@ Text animation in the preview is approximate; the rendered video is exact.
 | Folder or file | What it holds |
 |---|---|
 | `lessons/` | One folder per film |
-| `lib/` | The shared building blocks (`bloodshot.edu`) |
+| `lib/` | The shared building blocks (`framewise`) |
 | `examples/` | Rendered videos |
 | `studio/` | Lesson Studio |
 | `skills/` | Instructions for AI tools |
@@ -169,15 +169,15 @@ Good lessons to read first: `sine_wave` (the basics), `shapes`, `integral`, `fie
 | Manim | Framewise |
 |---|---|
 | `class X(Scene)` / `construct` | `impl bloodshot.Painter` / `draw`, called once per frame |
-| `self.play(..., run_time=1)` at time 2 | `let p = bloodshot.edu.anim(t, 2.0, 1.0)`, then pass `p` to what you draw |
-| `Axes`, `axes.plot` | `bloodshot.edu.Axes`, `.grid`, `.plot` |
-| `Arrow`, `Dot` | `axes.vector`, `bloodshot.edu.dot` |
-| `Text`, `Write` | `bloodshot.edu.label`, `.write` |
-| `VGroup`, `LaggedStart`, `ValueTracker`, `TracedPath` | `bloodshot.edu.VGroup`, `.lagged`, `.Tracker`, `.Mobject.traced` |
-| `MathTex`, `Table`, `Matrix`, `Code` | `bloodshot.edu.tex`, `.Table`, `.Matrix`, `.code` |
-| `Circle`, `Square`, `Star`, ... | `bloodshot.edu.Mobject.circle(...)`, then `.draw(mut v, key)` |
+| `self.play(..., run_time=1)` at time 2 | `let p = framewise.anim(t, 2.0, 1.0)`, then pass `p` to what you draw |
+| `Axes`, `axes.plot` | `framewise.Axes`, `.grid`, `.plot` |
+| `Arrow`, `Dot` | `axes.vector`, `framewise.dot` |
+| `Text`, `Write` | `framewise.label`, `.write` |
+| `VGroup`, `LaggedStart`, `ValueTracker`, `TracedPath` | `framewise.VGroup`, `.lagged`, `.Tracker`, `.Mobject.traced` |
+| `MathTex`, `Table`, `Matrix`, `Code` | `framewise.tex`, `.Table`, `.Matrix`, `.code` |
+| `Circle`, `Square`, `Star`, ... | `framewise.Mobject.circle(...)`, then `.draw(mut v, key)` |
 | `Create`, `Transform`, `FadeIn` | `.create(p)`, `.morph(to, p)`, `.fade_in(p)` |
-| `rate_func` | `bloodshot.edu.run(t, start, dur, bloodshot.edu.Rate.Smooth)` |
+| `rate_func` | `framewise.run(t, start, dur, framewise.Rate.Smooth)` |
 
 Every example in Manim's gallery is ported as `lessons/manim_*`. [PORTING.md](PORTING.md) lists what is
 ported and what is still to do.
@@ -196,7 +196,7 @@ second; change that with `GIF_WIDTH` and `GIF_FPS`, for example
 
 ## 3D lessons
 
-For graphs and solids, use `bloodshot.edu.Scene3`: it draws spheres, cubes, cylinders, cones, tori,
+For graphs and solids, use `framewise.Scene3`: it draws spheres, cubes, cylinders, cones, tori,
 surfaces and numbered axes at 60 fps, including ones that pass through each other. See
 [solids](examples/space_solids.mp4), [a plane cutting a bowl](examples/space_surfaces.mp4),
 [conic sections](examples/space_conics.mp4), [a helix and its shadows](examples/space_helix.mp4) and
@@ -205,7 +205,7 @@ surfaces and numbered axes at 60 fps, including ones that pass through each othe
 For lit, photographic 3D:
 
 `lessons/qubit` goes from the ket to the density matrix, builds the Bloch ball from it and compares
-pure with mixed states, with sound, rendered with path tracing (a method that simulates light). To make your own, use `bloodshot.edu.film_3d`
+pure with mixed states, with sound, rendered with path tracing (a method that simulates light). To make your own, use `framewise.film_3d`
 (1080p, 30 fps; `film_3d_with` adds sound and sections) with a `bloodshot.Geometry3D`, draw into `stage.scene3d`, and place 2D labels on 3D
 points with `camera.finder(aspect).project(point, aspect)`. `lib/matrix.blood` has `brackets`, `fixed2`
 and `complex` for vectors and matrices. A frame takes about a second to render on an M4.

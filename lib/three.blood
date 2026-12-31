@@ -1,6 +1,6 @@
 /// Manim's ThreeDScene without a 3D engine: points are projected, faces and lines are painted far
 /// to near, after cutting those that pass through each other. A frame holds 4096 triangles; a face takes 2 and each of its edges 2 more.
-namespace bloodshot.edu
+namespace framewise
 
 priv const BATCH_TRIS: u64 = 128
 

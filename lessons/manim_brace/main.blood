@@ -4,7 +4,7 @@ namespace bloodshot.manim_brace
 priv const UNIT: f32 = 67.5
 
 /// Manim's coordinates: the origin in the middle, y up, a frame 8 units tall.
-priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(480.0 + x * UNIT, 270.0 - y * UNIT) }
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { framewise.pt(480.0 + x * UNIT, 270.0 - y * UNIT) }
 
 @derive(Copy)
 pub struct Lesson { pub unused: u8 }
@@ -13,29 +13,29 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let a = at(-2.0, -1.0)
             let b = at(2.0, 1.0)
-            let shown = bloodshot.edu.run(t, 0.3, 1.0)
-            bloodshot.edu.Mobject.line(a, b).stroked(bloodshot.edu.ORANGE, 4.0).create(shown).draw(mut v, "line")
-            bloodshot.edu.Mobject.point(a, 6.0).grow(shown).draw(mut v, "a")
-            bloodshot.edu.Mobject.point(b, 6.0).grow(shown).draw(mut v, "b")
+            let shown = framewise.run(t, 0.3, 1.0)
+            framewise.Mobject.line(a, b).stroked(framewise.ORANGE, 4.0).create(shown).draw(mut v, "line")
+            framewise.Mobject.point(a, 6.0).grow(shown).draw(mut v, "a")
+            framewise.Mobject.point(b, 6.0).grow(shown).draw(mut v, "b")
 
             // One brace under the horizontal extent, one along the line's upper side.
-            bloodshot.edu.Mobject.brace(bloodshot.edu.pt(a.x, a.y + 12.0), bloodshot.edu.pt(b.x, a.y + 12.0))
-                .create(bloodshot.edu.run(t, 1.5, 0.8)).draw(mut v, "under")
-            bloodshot.edu.Mobject.brace(bloodshot.edu.pt(b.x - 5.0, b.y - 10.0), bloodshot.edu.pt(a.x - 5.0, a.y - 10.0))
-                .create(bloodshot.edu.run(t, 2.8, 0.8)).draw(mut v, "along")
+            framewise.Mobject.brace(framewise.pt(a.x, a.y + 12.0), framewise.pt(b.x, a.y + 12.0))
+                .create(framewise.run(t, 1.5, 0.8)).draw(mut v, "under")
+            framewise.Mobject.brace(framewise.pt(b.x - 5.0, b.y - 10.0), framewise.pt(a.x - 5.0, a.y - 10.0))
+                .create(framewise.run(t, 2.8, 0.8)).draw(mut v, "along")
 
-            let ink = bloodshot.TextSpec { x: 370.0, y: 376.0, size_pt: 28.0, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "h", "Horizontal distance", ink, bloodshot.edu.anim(t, 2.1, 0.6))
-            bloodshot.edu.label(mut v, mut stage, "d", "x − x₁", bloodshot.TextSpec { x: 370.0, y: 196.0, ..ink }, bloodshot.edu.anim(t, 3.4, 0.6))
+            let ink = bloodshot.TextSpec { x: 370.0, y: 376.0, size_pt: 28.0, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "h", "Horizontal distance", ink, framewise.anim(t, 2.1, 0.6))
+            framewise.label(mut v, mut stage, "d", "x − x₁", bloodshot.TextSpec { x: 370.0, y: 196.0, ..ink }, framewise.anim(t, 3.4, 0.6))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Brace Annotation", 6, Lesson { unused: 0u8 })?
+    framewise.film("Brace Annotation", 6, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

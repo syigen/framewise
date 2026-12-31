@@ -1,6 +1,6 @@
 /// Manim's geometry helpers: Angle and RightAngle, arrow tips, and labelled shapes. Positions are
 /// stage points; Manim's sizes are converted at `UNIT` points per unit.
-namespace bloodshot.edu
+namespace framewise
 
 priv const GEO_PI: f32 = 3.1415927
 priv const GEO_TAU: f32 = 6.2831855

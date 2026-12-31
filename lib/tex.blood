@@ -3,7 +3,7 @@
 /// Supported: `x^2`, `a_{ij}`, `\frac{}{}`, `\sqrt[n]{}`, `\int_a^b`, `\sum`, `\prod`, `\lim`,
 /// `\left( \right)` (also `[ ]` and `|`), `\color{yellow}{}`, `\text{}`, `\sin` and friends, Greek
 /// letters, the usual operators and the spaces `\,` `\;` `\quad`. An unknown command shows in red.
-namespace bloodshot.edu
+namespace framewise
 
 /// A glyph run: left edge and middle, relative to the formula's left edge and axis.
 priv struct Run { text: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color }
@@ -43,7 +43,7 @@ priv fn place_box(mut into: TexBox, from: TexBox, dx: f32, dy: f32) {
 }
 
 priv fn glyphs(text: str, size: f32, face: u8, ink: ui.Color) -> TexBox {
-    let out = TexBox { w: bloodshot.edu.width(text, size, face), up: size * 0.55, down: size * 0.55 }
+    let out = TexBox { w: framewise.width(text, size, face), up: size * 0.55, down: size * 0.55 }
     out.runs.push(Run { text: text.clone(), x: 0.0, y: 0.0, size, face, ink })
     out
 }

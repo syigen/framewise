@@ -1,7 +1,7 @@
 /// Manim's VMobject: an outline of cubic curves with a stroke and a fill. Every method returns a
 /// new value, so an animation is a function of progress and any frame can be drawn alone.
 /// Positions are stage points (y down). Angles are radians, anticlockwise on screen as in Manim.
-namespace bloodshot.edu
+namespace framewise
 
 priv const PI: f32 = 3.1415927
 priv const TAU: f32 = 6.2831855

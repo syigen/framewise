@@ -1,6 +1,6 @@
 /// Manim's ZoomedScene: a frame over part of the picture, and a display showing what is inside
 /// it, magnified and cut off at the display's edge.
-namespace bloodshot.edu
+namespace framewise
 
 /// The frame is `w` by `h` stage points around `at`. The display is `zoom` times as large, around
 /// `to`.

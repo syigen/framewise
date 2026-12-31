@@ -1,5 +1,5 @@
 /// Shared parts for the linear regression lessons: the students, the colours, and the graph.
-namespace bloodshot.edu
+namespace framewise
 
 // ---- Colours: the same thing has the same colour in every film ---------------------------------
 

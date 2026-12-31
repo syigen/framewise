@@ -1,7 +1,7 @@
 /// Manim's ImageMobject. A picture is loaded once, into a numbered slot listed in the film's
 /// `images`, and drawn by its slot. Images are drawn upright: no rotation. They cover the fills of
 /// shapes, while outlines and text stay on top.
-namespace bloodshot.edu
+namespace framewise
 
 /// Where lesson `lesson` finds its own file `name` while the film runs.
 pub fn asset(lesson: str, name: str) -> str { "src/examples/studies/$lesson/$name" }

@@ -1,5 +1,5 @@
 /// Manim's Polyhedron, the Platonic solids and ConvexHull3D, painted by a `Scene3`.
-namespace bloodshot.edu
+namespace framewise
 
 /// Corners, and faces as runs of corner numbers: face `i` is the next `sizes[i]` entries of
 /// `corners`. A solid is convex around its own middle for the shading to come out right.

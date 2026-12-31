@@ -6,8 +6,8 @@ priv const VX: f32 = 8.0
 priv const VY: f32 = 14.0
 priv const FLIGHT: f32 = 2.857143
 
-priv fn axes() -> bloodshot.edu.Axes {
-    bloodshot.edu.Axes { x: 80.0, y: 140.0, w: 800.0, h: 320.0, x_min: 0.0, x_max: 25.0, y_min: 0.0, y_max: 12.5 }
+priv fn axes() -> framewise.Axes {
+    framewise.Axes { x: 80.0, y: 140.0, w: 800.0, h: 320.0, x_min: 0.0, x_max: 25.0, y_min: 0.0, y_max: 12.5 }
 }
 
 priv fn height(x: f32) -> f32 {
@@ -23,34 +23,34 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         // Physical flight time, played at half speed from t = 1.5 s.
-        let flight = FLIGHT * bloodshot.edu.linear(t, 1.5, FLIGHT * 2.0)
+        let flight = FLIGHT * framewise.linear(t, 1.5, FLIGHT * 2.0)
         let a = axes()
         let x = VX * flight
         let y = height(x)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let sk = bloodshot.Sketch.new()
-            a.grid(mut sk, 5.0, 2.5, bloodshot.edu.anim(t, 0.2, 1.0))
-            if t >= 1.5 { a.plot(mut sk, height, x / a.x_max, bloodshot.edu.BLUE) }
-            bloodshot.edu.dot(mut sk, a.at(x, y), 9.0, bloodshot.edu.YELLOW)
+            a.grid(mut sk, 5.0, 2.5, framewise.anim(t, 0.2, 1.0))
+            if t >= 1.5 { a.plot(mut sk, height, x / a.x_max, framewise.BLUE) }
+            framewise.dot(mut sk, a.at(x, y), 9.0, framewise.YELLOW)
             if t >= 1.5 {
                 // Velocity components, drawn at a quarter of a unit per m/s.
-                a.vector(mut sk, (x, y), (x + VX * 0.25, y), 1.0, bloodshot.edu.GREEN)
-                a.vector(mut sk, (x, y), (x, y + (VY - G * flight) * 0.25), 1.0, bloodshot.edu.RED)
+                a.vector(mut sk, (x, y), (x + VX * 0.25, y), 1.0, framewise.GREEN)
+                a.vector(mut sk, (x, y), (x, y + (VY - G * flight) * 0.25), 1.0, framewise.RED)
             }
-            bloodshot.edu.strokes(mut v, "strokes", sk)
+            framewise.strokes(mut v, "strokes", sk)
 
-            let title = bloodshot.TextSpec { x: 80.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "title", "Projectile motion", title, bloodshot.edu.anim(t, 0.0, 0.8))
-            let key = bloodshot.TextSpec { x: 80.0, y: 96.0, size_pt: 20.0, ink: bloodshot.edu.GREEN }
-            bloodshot.edu.label(mut v, mut stage, "vx", "vₓ stays the same", key, bloodshot.edu.anim(t, 2.0, 0.5))
-            bloodshot.edu.label(mut v, mut stage, "vy", "vᵧ changes by 9.8 m/s every second", bloodshot.TextSpec { x: 300.0, ink: bloodshot.edu.RED, ..key }, bloodshot.edu.anim(t, 3.5, 0.5))
+            let title = bloodshot.TextSpec { x: 80.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "title", "Projectile motion", title, framewise.anim(t, 0.0, 0.8))
+            let key = bloodshot.TextSpec { x: 80.0, y: 96.0, size_pt: 20.0, ink: framewise.GREEN }
+            framewise.label(mut v, mut stage, "vx", "vₓ stays the same", key, framewise.anim(t, 2.0, 0.5))
+            framewise.label(mut v, mut stage, "vy", "vᵧ changes by 9.8 m/s every second", bloodshot.TextSpec { x: 300.0, ink: framewise.RED, ..key }, framewise.anim(t, 3.5, 0.5))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Projectile Motion", 9, Lesson { unused: 0u8 })?
+    framewise.film("Projectile Motion", 9, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

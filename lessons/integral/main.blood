@@ -1,8 +1,8 @@
 /// Area Under a Curve. Thinner rectangles close in on the integral.
 namespace bloodshot.integral
 
-priv fn axes() -> bloodshot.edu.Axes {
-    bloodshot.edu.Axes { x: 80.0, y: 140.0, w: 800.0, h: 310.0, x_min: 0.0, x_max: 6.0, y_min: 0.0, y_max: 5.0 }
+priv fn axes() -> framewise.Axes {
+    framewise.Axes { x: 80.0, y: 140.0, w: 800.0, h: 310.0, x_min: 0.0, x_max: 6.0, y_min: 0.0, y_max: 5.0 }
 }
 
 priv fn curve(x: f32) -> f32 { 0.25 * x * (6.0 - x) + 1.5 }
@@ -15,35 +15,35 @@ impl bloodshot.Painter for Lesson {
         let t = bloodshot.secs(sample.t_ns)
         let a = axes()
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            a.lines(1.0, 1.0).create(bloodshot.edu.run(t, 0.2, 1.2)).draw(mut v, "grid")
-            a.cross().create(bloodshot.edu.run(t, 0.2, 1.2)).draw(mut v, "axes")
+            framewise.background(mut v)
+            a.lines(1.0, 1.0).create(framewise.run(t, 0.2, 1.2)).draw(mut v, "grid")
+            a.cross().create(framewise.run(t, 0.2, 1.2)).draw(mut v, "axes")
 
             let coarse = a.riemann({ x => curve(x) }, 0.0, 6.0, 1.0)
             let fine = a.riemann({ x => curve(x) }, 0.0, 6.0, 0.5)
             let finest = a.riemann({ x => curve(x) }, 0.0, 6.0, 0.25)
-            let fade = bloodshot.edu.run(t, 7.0, 1.0)
+            let fade = framewise.run(t, 7.0, 1.0)
             let rects = if t < 4.0 {
-                coarse.draw_then_fill(bloodshot.edu.run(t, 2.2, 1.5))
+                coarse.draw_then_fill(framewise.run(t, 2.2, 1.5))
             } else if t < 5.5 {
-                fine.fade_in(bloodshot.edu.run(t, 4.0, 0.3))
+                fine.fade_in(framewise.run(t, 4.0, 0.3))
             } else {
                 finest.faded(1.0 - fade)
             }
             rects.draw(mut v, "rects")
             a.area({ x => curve(x) }, 0.0, 6.0).faded(fade).draw(mut v, "area")
-            a.graph({ x => curve(x) }, 0.0, 6.0).create(bloodshot.edu.run(t, 1.2, 1.2)).draw(mut v, "curve")
+            a.graph({ x => curve(x) }, 0.0, 6.0).create(framewise.run(t, 1.2, 1.2)).draw(mut v, "curve")
 
-            let title = bloodshot.TextSpec { x: 80.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "title", "Area under a curve", title, bloodshot.edu.anim(t, 0.0, 0.8))
-            let note = bloodshot.TextSpec { x: 80.0, y: 472.0, size_pt: 22.0, ink: bloodshot.edu.TEAL }
-            bloodshot.edu.label(mut v, mut stage, "note", "Thinner rectangles, smaller error", note, bloodshot.edu.anim(t, 4.0, 0.6))
+            let title = bloodshot.TextSpec { x: 80.0, y: 46.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "title", "Area under a curve", title, framewise.anim(t, 0.0, 0.8))
+            let note = bloodshot.TextSpec { x: 80.0, y: 472.0, size_pt: 22.0, ink: framewise.TEAL }
+            framewise.label(mut v, mut stage, "note", "Thinner rectangles, smaller error", note, framewise.anim(t, 4.0, 0.6))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Area Under a Curve", 9, Lesson { unused: 0u8 })?
+    framewise.film("Area Under a Curve", 9, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

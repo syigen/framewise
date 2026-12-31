@@ -5,7 +5,7 @@ priv const N: u64 = 16
 priv const R: f32 = 100.0
 
 /// Slice `i`, `p` of the way from its place in the circle to its place in the row.
-priv fn slice(i: u64, p: f32) -> bloodshot.edu.Mobject {
+priv fn slice(i: u64, p: f32) -> framewise.Mobject {
     let step = 2.0 * 3.1415927 / N.to_f32()
     let half = R * std.f32.sin(step / 2.0)
     let home = (i.to_f32() + 0.5) * step
@@ -18,10 +18,10 @@ priv fn slice(i: u64, p: f32) -> bloodshot.edu.Mobject {
     if turn < -3.1415927 { turn += 2.0 * 3.1415927 }
     let to_x = 480.0 - half * 7.5 + half * i.to_f32()
     let to_y = if up { 320.0 } else { 320.0 - R * std.f32.cos(step / 2.0) }
-    let apex = bloodshot.edu.pt(bloodshot.edu.lerp(480.0, to_x, p), bloodshot.edu.lerp(225.0, to_y, p))
+    let apex = framewise.pt(framewise.lerp(480.0, to_x, p), framewise.lerp(225.0, to_y, p))
     let mid = home + turn * p
-    let ink = if up { bloodshot.edu.BLUE } else { bloodshot.edu.YELLOW }
-    bloodshot.edu.Mobject.sector(apex, 0.0, R, mid - step / 2.0, step).filled(ink, 0.55).stroked(bloodshot.edu.INK, 1.5)
+    let ink = if up { framewise.BLUE } else { framewise.YELLOW }
+    framewise.Mobject.sector(apex, 0.0, R, mid - step / 2.0, step).filled(ink, 0.55).stroked(framewise.INK, 1.5)
 }
 
 @derive(Copy)
@@ -31,30 +31,30 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            bloodshot.edu.write(mut v, mut stage, "title", "لماذا مساحة الدائرة πr²؟", bloodshot.edu.pt(480.0, 60.0), 34.0, bloodshot.edu.linear(t, 0.2, 2.0))
+            framewise.background(mut v)
+            framewise.write(mut v, mut stage, "title", "لماذا مساحة الدائرة πr²؟", framewise.pt(480.0, 60.0), 34.0, framewise.linear(t, 0.2, 2.0))
 
-            let grow = bloodshot.edu.anim(t, 1.0, 1.0)
-            let unroll = bloodshot.edu.anim(t, 4.0, 2.0)
+            let grow = framewise.anim(t, 1.0, 1.0)
+            let unroll = framewise.anim(t, 4.0, 2.0)
             if grow > 0.0 {
                 for i in 0..N {
                     slice(i, unroll).faded(grow).draw(mut v, "slice$i")
                 }
             }
 
-            bloodshot.edu.retype(mut v, mut stage, "note", "قسّم الدائرة إلى 16 قطعة", "بعد إعادة ترتيبها تصبح تقريباً مستطيلاً", bloodshot.edu.pt(480.0, 390.0), 24.0, bloodshot.edu.linear(t, 5.0, 1.0), bloodshot.edu.INK)
+            framewise.retype(mut v, mut stage, "note", "قسّم الدائرة إلى 16 قطعة", "بعد إعادة ترتيبها تصبح تقريباً مستطيلاً", framewise.pt(480.0, 390.0), 24.0, framewise.linear(t, 5.0, 1.0), framewise.INK)
 
-            let sides = bloodshot.edu.anim(t, 6.3, 0.8)
-            bloodshot.edu.tex(mut v, mut stage, "width", "\\pi r", bloodshot.edu.pt(480.0, 346.0), 26.0, sides, bloodshot.edu.YELLOW)
-            bloodshot.edu.tex(mut v, mut stage, "height", "r", bloodshot.edu.pt(284.0, 270.0), 26.0, sides, bloodshot.edu.YELLOW)
+            let sides = framewise.anim(t, 6.3, 0.8)
+            framewise.tex(mut v, mut stage, "width", "\\pi r", framewise.pt(480.0, 346.0), 26.0, sides, framewise.YELLOW)
+            framewise.tex(mut v, mut stage, "height", "r", framewise.pt(284.0, 270.0), 26.0, sides, framewise.YELLOW)
 
-            bloodshot.edu.tex(mut v, mut stage, "eq", "\\text{المساحة} = \\pi r \\times r = \\pi r^2", bloodshot.edu.pt(480.0, 465.0), 34.0, bloodshot.edu.linear(t, 7.5, 1.5))
+            framewise.tex(mut v, mut stage, "eq", "\\text{المساحة} = \\pi r \\times r = \\pi r^2", framewise.pt(480.0, 465.0), 34.0, framewise.linear(t, 7.5, 1.5))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Circle area: Arabic", 11, Lesson { unused: 0u8 })?
+    framewise.film("Circle area: Arabic", 11, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

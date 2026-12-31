@@ -1,6 +1,6 @@
 /// Manim's SampleSpace: a rectangle of all outcomes, cut into parts whose areas are their
 /// probabilities.
-namespace bloodshot.edu
+namespace framewise
 
 /// A rectangle of the sample space, by its top-left corner.
 @derive(Copy)

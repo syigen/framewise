@@ -1,5 +1,5 @@
 /// Timing in seconds. Each helper returns progress from 0 to 1, so a frame depends only on `t`.
-namespace bloodshot.edu
+namespace framewise
 
 /// Eased 0 -> 1 over `[start, start + dur]`. The manim "run_time" of one animation.
 pub fn anim(t: f32, start: f32, dur: f32) -> f32 {

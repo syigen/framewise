@@ -2,8 +2,8 @@
 namespace bloodshot.manim_polygon
 priv const K: f32 = 25.0
 
-priv fn axes() -> bloodshot.edu.Axes {
-    bloodshot.edu.Axes { x: 277.5, y: 67.5, w: 405.0, h: 405.0, x_min: 0.0, x_max: 10.0, y_min: 0.0, y_max: 10.0 }
+priv fn axes() -> framewise.Axes {
+    framewise.Axes { x: 277.5, y: 67.5, w: 405.0, h: 405.0, x_min: 0.0, x_max: 10.0, y_min: 0.0, y_max: 10.0 }
 }
 
 @derive(Copy)
@@ -13,26 +13,26 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let a = axes()
             a.cross().draw(mut v, "axes")
             a.number_ticks(1.0, 1.0).draw(mut v, "ticks")
 
             // The ValueTracker: 5 to 10, to 2.5, and back.
-            let x = if t < 2.5 { bloodshot.edu.lerp(5.0, 10.0, bloodshot.edu.run(t, 1.5, 1.0)) }
-                else if t < 3.5 { bloodshot.edu.lerp(10.0, 2.5, bloodshot.edu.run(t, 2.5, 1.0)) }
-                else { bloodshot.edu.lerp(2.5, 5.0, bloodshot.edu.run(t, 3.5, 1.0)) }
+            let x = if t < 2.5 { framewise.lerp(5.0, 10.0, framewise.run(t, 1.5, 1.0)) }
+                else if t < 3.5 { framewise.lerp(10.0, 2.5, framewise.run(t, 2.5, 1.0)) }
+                else { framewise.lerp(2.5, 5.0, framewise.run(t, 3.5, 1.0)) }
             let corners: [ui.canvas.Pt; 4] = [a.at(x, K / x), a.at(0.0, K / x), a.at(0.0, 0.0), a.at(x, 0.0)]
-            bloodshot.edu.Mobject.polygon(corners).stroked(bloodshot.edu.YELLOW, 1.0).filled(bloodshot.edu.BLUE, 0.5)
-                .create(bloodshot.edu.run(t, 0.5, 1.0)).draw(mut v, "area")
-            a.graph({ s => K / s }, K / 10.0, 10.0).stroked(bloodshot.edu.YELLOW, 4.0).draw(mut v, "graph")
-            bloodshot.edu.Mobject.point(a.at(x, K / x), 7.0).draw(mut v, "dot")
+            framewise.Mobject.polygon(corners).stroked(framewise.YELLOW, 1.0).filled(framewise.BLUE, 0.5)
+                .create(framewise.run(t, 0.5, 1.0)).draw(mut v, "area")
+            a.graph({ s => K / s }, K / 10.0, 10.0).stroked(framewise.YELLOW, 4.0).draw(mut v, "graph")
+            framewise.Mobject.point(a.at(x, K / x), 7.0).draw(mut v, "dot")
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Polygon On Axes", 6, Lesson { unused: 0u8 })?
+    framewise.film("Polygon On Axes", 6, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

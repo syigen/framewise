@@ -1,6 +1,6 @@
 /// Manim's VGroup: mobjects that are placed, styled and animated together. Like `Mobject`, every
 /// method returns a new group.
-namespace bloodshot.edu
+namespace framewise
 
 pub struct VGroup {
     pub items: Vec<Mobject>

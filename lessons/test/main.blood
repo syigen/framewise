@@ -5,8 +5,8 @@ priv const DESIGN: str = r#"{"title":"test","seconds":9,"steps":[{"id":1,"kind":
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
 
-priv fn build_film(_s: u8) -> Result<bloodshot.Scene<bloodshot.edu.DesignRig>, bloodshot.Error> {
-    try { .Ok(bloodshot.edu.design_scene(DESIGN)?) } catch { e => .Err(e) }
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<framewise.DesignRig>, bloodshot.Error> {
+    try { .Ok(framewise.design_scene(DESIGN)?) } catch { e => .Err(e) }
 }
 
 pub fn main() -> u8 {

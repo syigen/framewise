@@ -1,6 +1,6 @@
 /// Manim's `add_sound` and `next_section`. Both belong to the whole film, so they are lists built
 /// with it and handed to `film`.
-namespace bloodshot.edu
+namespace framewise
 
 /// Play the WAV file at `path` from `at` seconds, `gain_db` louder (negative is quieter).
 pub fn add_sound(mut sounds: Vec<bloodshot.AudioClip>, path: str, at: f32, gain_db: f32 = 0.0) {

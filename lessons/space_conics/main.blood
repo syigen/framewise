@@ -10,11 +10,11 @@ priv fn line_of(
     ink: ui.Color, p: f32, size: f32 = 22.0,
 ) {
     let w = bloodshot.text_w(text, size, ui.FACE_REGULAR)
-    bloodshot.edu.text_at(mut v, mut stage, key, text, bloodshot.edu.pt(40.0 + w / 2.0, y + size * 0.6), size, ink, p)
+    framewise.text_at(mut v, mut stage, key, text, framewise.pt(40.0 + w / 2.0, y + size * 0.6), size, ink, p)
 }
 
 /// Where the plane z = 1 + m x meets the cone x² + y² = z², as far as the cones reach.
-priv fn curve(mut s: bloodshot.edu.Scene3, o: bloodshot.edu.Orbit, m: f32, p: f32) {
+priv fn curve(mut s: framewise.Scene3, o: framewise.Orbit, m: f32, p: f32) {
     let n: u64 = 144
     // 1 is the upper cone and -1 the lower one.
     for half in 0..2u64 {
@@ -29,8 +29,8 @@ priv fn curve(mut s: bloodshot.edu.Scene3, o: bloodshot.edu.Orbit, m: f32, p: f3
             let ra = 1.0 / under_a
             let rb = 1.0 / under_b
             if ra <= 0.0 || rb <= 0.0 || ra > 2.6 || rb > 2.6 { continue }
-            s.line(o, bloodshot.edu.p3(ra * std.f32.cos(a), ra * std.f32.sin(a), side * ra),
-                bloodshot.edu.p3(rb * std.f32.cos(b), rb * std.f32.sin(b), side * rb), bloodshot.edu.WHITE, 5.0, 1)
+            s.line(o, framewise.p3(ra * std.f32.cos(a), ra * std.f32.sin(a), side * ra),
+                framewise.p3(rb * std.f32.cos(b), rb * std.f32.sin(b), side * rb), framewise.WHITE, 5.0, 1)
         }
     }
 }
@@ -39,42 +39,42 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            let o = bloodshot.edu.Orbit { phi: 1.2, theta: -2.2 + 0.25 * std.f32.sin(0.35 * t) }
+            framewise.background(mut v)
+            let o = framewise.Orbit { phi: 1.2, theta: -2.2 + 0.25 * std.f32.sin(0.35 * t) }
             // Level, then half way, then as steep as the cone, then steeper.
-            let m = 0.55 * bloodshot.edu.anim(t, 4.0, 1.5) + 0.45 * bloodshot.edu.anim(t, 8.0, 1.5) + 0.8 * bloodshot.edu.anim(t, 12.0, 1.5)
-            let s = bloodshot.edu.Scene3.new()
-            let shown = bloodshot.edu.anim(t, 0.4, 1.0)
-            let look = bloodshot.edu.Skin { ink: bloodshot.edu.BLUE, opacity: 0.6 * shown }
-            s.cone(o, bloodshot.edu.p3(0.0, 0.0, 2.6), 2.6, 2.6, look, bloodshot.edu.p3(0.0, 0.0, -1.0), false, 28, 4)
-            s.cone(o, bloodshot.edu.p3(0.0, 0.0, -2.6), 2.6, 2.6, look, bloodshot.edu.p3(0.0, 0.0, 1.0), false, 28, 4)
-            let cut = bloodshot.edu.anim(t, 1.8, 0.8)
+            let m = 0.55 * framewise.anim(t, 4.0, 1.5) + 0.45 * framewise.anim(t, 8.0, 1.5) + 0.8 * framewise.anim(t, 12.0, 1.5)
+            let s = framewise.Scene3.new()
+            let shown = framewise.anim(t, 0.4, 1.0)
+            let look = framewise.Skin { ink: framewise.BLUE, opacity: 0.6 * shown }
+            s.cone(o, framewise.p3(0.0, 0.0, 2.6), 2.6, 2.6, look, framewise.p3(0.0, 0.0, -1.0), false, 28, 4)
+            s.cone(o, framewise.p3(0.0, 0.0, -2.6), 2.6, 2.6, look, framewise.p3(0.0, 0.0, 1.0), false, 28, 4)
+            let cut = framewise.anim(t, 1.8, 0.8)
             if cut > 0.0 {
                 // The sheet stops where it would rise above or fall below the cones.
                 let right = std.f32.min(2.4, 1.6 / std.f32.max(m, 0.01))
                 let left = std.f32.max(-2.4, -3.6 / std.f32.max(m, 0.01))
-                s.surface(o, { x, y => bloodshot.edu.p3(x, y, 1.0 + m * x) }, (left, right), (-2.2, 2.2), 6, 6,
-                    bloodshot.edu.GOLD, bloodshot.edu.GOLD_E, 0.55 * cut)
-                curve(mut s, o, m, bloodshot.edu.linear(t, 2.6, 1.2))
+                s.surface(o, { x, y => framewise.p3(x, y, 1.0 + m * x) }, (left, right), (-2.2, 2.2), 6, 6,
+                    framewise.GOLD, framewise.GOLD_E, 0.55 * cut)
+                curve(mut s, o, m, framewise.linear(t, 2.6, 1.2))
             }
             s.draw(mut v, "scene")
 
-            line_of(mut v, mut stage, "title", "Four curves from one cone", 30.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 0.0, 0.8), 30.0)
+            line_of(mut v, mut stage, "title", "Four curves from one cone", 30.0, framewise.INK, framewise.anim(t, 0.0, 0.8), 30.0)
             let names: [str; 4] = ["circle", "ellipse", "parabola", "hyperbola"]
             let why: [str; 4] = ["the plane is level", "the plane leans a little", "the plane leans as much as the side", "the plane cuts both halves"]
             let starts: [f32; 4] = [2.8, 5.3, 9.3, 13.0]
             let ends: [f32; 4] = [4.3, 8.3, 12.3, 99.0]
             for i in 0..4u64 {
-                let shown = bloodshot.edu.presence(t, starts[i], ends[i])
-                line_of(mut v, mut stage, "name$i", names[i], 440.0, bloodshot.edu.INK, shown, 34.0)
-                line_of(mut v, mut stage, "why$i", why[i], 488.0, bloodshot.edu.GOLD, shown)
+                let shown = framewise.presence(t, starts[i], ends[i])
+                line_of(mut v, mut stage, "name$i", names[i], 440.0, framewise.INK, shown, 34.0)
+                line_of(mut v, mut stage, "why$i", why[i], 488.0, framewise.GOLD, shown)
             }
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Conic sections", 17, Lesson { unused: 0u8 })?
+    framewise.film("Conic sections", 17, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

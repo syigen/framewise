@@ -8,20 +8,20 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            let p = bloodshot.edu.run(t, 0.0, 1.0)
+            framewise.background(mut v)
+            let p = framewise.run(t, 0.0, 1.0)
             let xs: [f32; 4] = [-1.6, -0.2, 1.2, 2.6]
-            bloodshot.edu.Mobject.dot(4.0, 3.0, bloodshot.edu.YELLOW).draw(mut v, "dest")
+            framewise.Mobject.dot(4.0, 3.0, framewise.YELLOW).draw(mut v, "dest")
             for i in 0..4u64 {
-                let ink = if i == 2 { bloodshot.edu.RED } else { bloodshot.edu.INK }
-                bloodshot.edu.Mobject.point(bloodshot.edu.mp(xs[i] + 2.8 * p, 3.0 * p), 7.6).colored(ink).draw(mut v, "d$i")
+                let ink = if i == 2 { framewise.RED } else { framewise.INK }
+                framewise.Mobject.point(framewise.mp(xs[i] + 2.8 * p, 3.0 * p), 7.6).colored(ink).draw(mut v, "d$i")
             }
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Moving Group To Destination", 2, Lesson { unused: 0u8 })?
+    framewise.film("Moving Group To Destination", 2, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

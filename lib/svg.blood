@@ -4,7 +4,7 @@
 /// The engine's parser reads `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`
 /// and `polygon` with transforms, flat fills and strokes. Text, gradients, CSS classes and `defs`
 /// are refused. Fills use the even-odd rule.
-namespace bloodshot.edu
+namespace framewise
 
 /// Drop what editors write and the parser refuses: the XML declaration, the doctype, comments,
 /// and `title`, `desc` and `metadata` elements.

@@ -1,6 +1,6 @@
 /// Manim's text mobjects: per-letter writing and transforms, DecimalNumber, axis numbers, Title,
 /// BulletedList and Code.
-namespace bloodshot.edu
+namespace framewise
 
 // ---- Numbers ----------------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 /// Shared colours for every lesson. Change them here to restyle the whole course.
-namespace bloodshot.edu
+namespace framewise
 
 pub const BG: ui.Color = ui.Color.srgb(14u8, 17u8, 22u8, 1.0)
 pub const GRID: ui.Color = ui.Color.srgb(38u8, 45u8, 56u8, 1.0)

@@ -1,5 +1,5 @@
 /// Manim's ThreeDAxes with any ranges, and the numbers along them.
-namespace bloodshot.edu
+namespace framewise
 
 const SPACE_X: (f32, f32) = (-6.0, 6.0)
 const SPACE_Y: (f32, f32) = (-5.0, 5.0)

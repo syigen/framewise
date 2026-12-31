@@ -1,5 +1,5 @@
 /// Manim's graphing mobjects, placed in an `Axes`. Each is a Mobject, so every animation applies.
-namespace bloodshot.edu
+namespace framewise
 
 priv const CURVE_SAMPLES: u64 = 96
 

@@ -8,18 +8,18 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            let o = bloodshot.edu.Orbit { phi: 75.0 * 0.017453293, theta: -45.0 * 0.017453293 }
-            let s = bloodshot.edu.Scene3.new()
+            framewise.background(mut v)
+            let o = framewise.Orbit { phi: 75.0 * 0.017453293, theta: -45.0 * 0.017453293 }
+            let s = framewise.Scene3.new()
             s.axes(o)
             s.draw(mut v, "scene")
-            bloodshot.edu.text_at(mut v, mut stage, "title", "This is a 3D text", bloodshot.edu.pt(180.0, 56.0), 32.0)
+            framewise.text_at(mut v, mut stage, "title", "This is a 3D text", framewise.pt(180.0, 56.0), 32.0)
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Fixed In Frame Text", 3, Lesson { unused: 0u8 })?
+    framewise.film("Fixed In Frame Text", 3, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

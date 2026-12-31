@@ -1,5 +1,5 @@
 /// A little of Manim's MathTex without LaTeX: a row of Unicode pieces, fractions and big operators.
-namespace bloodshot.edu
+namespace framewise
 
 /// One piece of a formula. `under` alone makes a fraction `text` over `under`; with `limits` the
 /// piece is an operator such as ∑ carrying `over` and `under`.

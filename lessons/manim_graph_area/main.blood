@@ -8,14 +8,14 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            let a = bloodshot.edu.Axes { x: 75.0, y: 67.5, w: 810.0, h: 405.0, x_min: 0.0, x_max: 5.0, y_min: 0.0, y_max: 6.0 }
+            framewise.background(mut v)
+            let a = framewise.Axes { x: 75.0, y: 67.5, w: 810.0, h: 405.0, x_min: 0.0, x_max: 5.0, y_min: 0.0, y_max: 6.0 }
             a.cross().draw(mut v, "axes")
             a.number_ticks(1.0, 1.0).draw(mut v, "ticks")
-            bloodshot.edu.text_at(mut v, mut stage, "n2", "2", bloodshot.edu.pt(a.at(2.0, 0.0).x, a.y + a.h + 24.0), 24.0)
-            bloodshot.edu.text_at(mut v, mut stage, "n3", "3", bloodshot.edu.pt(a.at(3.0, 0.0).x, a.y + a.h + 24.0), 24.0)
-            bloodshot.edu.text_at(mut v, mut stage, "x", "x", bloodshot.edu.pt(a.x + a.w + 24.0, a.y + a.h), 30.0)
-            bloodshot.edu.text_at(mut v, mut stage, "y", "y", bloodshot.edu.pt(a.x + 24.0, a.y), 30.0)
+            framewise.text_at(mut v, mut stage, "n2", "2", framewise.pt(a.at(2.0, 0.0).x, a.y + a.h + 24.0), 24.0)
+            framewise.text_at(mut v, mut stage, "n3", "3", framewise.pt(a.at(3.0, 0.0).x, a.y + a.h + 24.0), 24.0)
+            framewise.text_at(mut v, mut stage, "x", "x", framewise.pt(a.x + a.w + 24.0, a.y + a.h), 30.0)
+            framewise.text_at(mut v, mut stage, "y", "y", framewise.pt(a.x + 24.0, a.y), 30.0)
             let between: Vec<ui.canvas.Pt> = []
             for i in 0..25u64 {
                 let x = 2.0 + i.to_f32() / 24.0
@@ -25,18 +25,18 @@ impl bloodshot.Painter for Lesson {
                 let x = 3.0 - i.to_f32() / 24.0
                 between.push(a.at(x, 0.8 * x * x - 3.0 * x + 4.0))
             }
-            bloodshot.edu.Mobject.polygon(between.view_of()).stroked(bloodshot.edu.AXIS, 0.0).filled(bloodshot.edu.AXIS, 0.5).draw(mut v, "area")
-            a.riemann({ x => 4.0 * x - x * x }, 0.3, 0.6, 0.03).stroked(bloodshot.edu.INK, 0.5).filled(bloodshot.edu.BLUE, 0.5).draw(mut v, "riemann")
-            a.graph({ x => 4.0 * x - x * x }, 0.0, 4.0).stroked(bloodshot.edu.BLUE, 4.0).draw(mut v, "c1")
-            a.graph({ x => 0.8 * x * x - 3.0 * x + 4.0 }, 0.0, 4.0).stroked(bloodshot.edu.GREEN, 4.0).draw(mut v, "c2")
-            bloodshot.edu.Mobject.dashed_line(a.at(2.0, 0.0), a.at(2.0, 4.0), 8.0).stroked(bloodshot.edu.YELLOW, 3.0).draw(mut v, "v2")
-            bloodshot.edu.Mobject.dashed_line(a.at(3.0, 0.0), a.at(3.0, 3.0), 8.0).stroked(bloodshot.edu.YELLOW, 3.0).draw(mut v, "v3")
+            framewise.Mobject.polygon(between.view_of()).stroked(framewise.AXIS, 0.0).filled(framewise.AXIS, 0.5).draw(mut v, "area")
+            a.riemann({ x => 4.0 * x - x * x }, 0.3, 0.6, 0.03).stroked(framewise.INK, 0.5).filled(framewise.BLUE, 0.5).draw(mut v, "riemann")
+            a.graph({ x => 4.0 * x - x * x }, 0.0, 4.0).stroked(framewise.BLUE, 4.0).draw(mut v, "c1")
+            a.graph({ x => 0.8 * x * x - 3.0 * x + 4.0 }, 0.0, 4.0).stroked(framewise.GREEN, 4.0).draw(mut v, "c2")
+            framewise.Mobject.dashed_line(a.at(2.0, 0.0), a.at(2.0, 4.0), 8.0).stroked(framewise.YELLOW, 3.0).draw(mut v, "v2")
+            framewise.Mobject.dashed_line(a.at(3.0, 0.0), a.at(3.0, 3.0), 8.0).stroked(framewise.YELLOW, 3.0).draw(mut v, "v3")
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Graph Area Plot", 3, Lesson { unused: 0u8 })?
+    framewise.film("Graph Area Plot", 3, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

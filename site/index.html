@@ -58,8 +58,8 @@
   <p>Your answer is a function. Give it a time and it draws that moment, so any frame can be drawn on its own and the same code always gives the same picture.</p>
   <pre><code>let t = bloodshot.secs(sample.t_ns)                        // seconds since the film began
 
-ax.grid(mut sk, 1.0, 1.0, bloodshot.edu.anim(t, 0.3, 1.0))  // grid appears, 0.3 s to 1.3 s
-ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu.YELLOW)
+ax.grid(mut sk, 1.0, 1.0, framewise.anim(t, 0.3, 1.0))  // grid appears, 0.3 s to 1.3 s
+ax.plot(mut sk, { x => x * x }, framewise.linear(t, 1.5, 3.0), framewise.YELLOW)
                                                            // curve draws itself, 1.5 s to 4.5 s</code></pre>
 </section>
 <section>

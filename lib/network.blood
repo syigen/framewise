@@ -1,6 +1,6 @@
 /// Manim's Graph and DiGraph: vertices, edges and the layouts that place them. Vertices are
 /// numbered from 0. Every layout returns a new graph, so `between` animates one into another.
-namespace bloodshot.edu
+namespace framewise
 
 priv const NET_PI: f32 = 3.1415927
 

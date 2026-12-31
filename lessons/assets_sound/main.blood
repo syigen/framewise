@@ -27,40 +27,40 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            let away = bloodshot.edu.presence(t, 0.0, 6.0)
-            bloodshot.edu.fade_begin(v, mut stage, away)
-            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "title", "Sound marks the moment", title, bloodshot.edu.anim(t, 0.0, 0.8))
-            bloodshot.edu.Mobject.line(bloodshot.edu.pt(160.0, FLOOR), bloodshot.edu.pt(800.0, FLOOR))
-                .stroked(bloodshot.edu.AXIS, 3.0).faded(away).draw(mut v, "floor")
-            let ball = bloodshot.edu.pt(480.0, FLOOR - RADIUS - height(t))
-            bloodshot.edu.Mobject.circle(ball, RADIUS).stroked(bloodshot.edu.YELLOW, 3.0)
-                .filled(bloodshot.edu.YELLOW, 0.8).faded(away).draw(mut v, "ball")
+            framewise.background(mut v)
+            let away = framewise.presence(t, 0.0, 6.0)
+            framewise.fade_begin(v, mut stage, away)
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "title", "Sound marks the moment", title, framewise.anim(t, 0.0, 0.8))
+            framewise.Mobject.line(framewise.pt(160.0, FLOOR), framewise.pt(800.0, FLOOR))
+                .stroked(framewise.AXIS, 3.0).faded(away).draw(mut v, "floor")
+            let ball = framewise.pt(480.0, FLOOR - RADIUS - height(t))
+            framewise.Mobject.circle(ball, RADIUS).stroked(framewise.YELLOW, 3.0)
+                .filled(framewise.YELLOW, 0.8).faded(away).draw(mut v, "ball")
             let hits = if t < FIRST { 0u64 }
                 else { std.num.min<u64>(std.f32.floor((t - FIRST) / PERIOD + 0.001).to_u64() + 1, BOUNCES) }
-            let count = bloodshot.TextSpec { x: 410.0, y: 440.0, size_pt: 28.0, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "count", "bounces: $hits", count)
-            bloodshot.edu.fade_end(v, mut stage)
+            let count = bloodshot.TextSpec { x: 410.0, y: 440.0, size_pt: 28.0, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "count", "bounces: $hits", count)
+            framewise.fade_end(v, mut stage)
 
-            bloodshot.edu.text_at(mut v, mut stage, "end", "5 bounces, 5 pops", bloodshot.edu.pt(480.0, 270.0), 40.0,
-                bloodshot.edu.INK, bloodshot.edu.anim(t, 6.2, 0.5))
+            framewise.text_at(mut v, mut stage, "end", "5 bounces, 5 pops", framewise.pt(480.0, 270.0), 40.0,
+                framewise.INK, framewise.anim(t, 6.2, 0.5))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    let pop = bloodshot.edu.asset("assets_sound", "pop.wav")
+    let pop = framewise.asset("assets_sound", "pop.wav")
     let sounds: Vec<bloodshot.AudioClip> = []
-    for i in 0..BOUNCES { bloodshot.edu.add_sound(mut sounds, pop, FIRST + PERIOD * i.to_f32()) }
-    bloodshot.edu.add_sound(mut sounds, bloodshot.edu.asset("assets_sound", "chime.wav"), 6.0, -3.0)
-    let sections: Vec<bloodshot.edu.Section> = [
-        bloodshot.edu.Section { name: "drop", at: 0.0 },
-        bloodshot.edu.Section { name: "bounces", at: FIRST },
-        bloodshot.edu.Section { name: "summary", at: 6.0 },
+    for i in 0..BOUNCES { framewise.add_sound(mut sounds, pop, FIRST + PERIOD * i.to_f32()) }
+    framewise.add_sound(mut sounds, framewise.asset("assets_sound", "chime.wav"), 6.0, -3.0)
+    let sections: Vec<framewise.Section> = [
+        framewise.Section { name: "drop", at: 0.0 },
+        framewise.Section { name: "bounces", at: FIRST },
+        framewise.Section { name: "summary", at: 6.0 },
     ]
-    bloodshot.edu.film_with("Sound marks the moment", 8, Lesson { unused: 0u8 },
-        bloodshot.edu.Media { audio: move sounds, sections: move sections })?
+    framewise.film_with("Sound marks the moment", 8, Lesson { unused: 0u8 },
+        framewise.Media { audio: move sounds, sections: move sections })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

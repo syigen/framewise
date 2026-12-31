@@ -1,6 +1,6 @@
 /// Manim's frame on the 960x540 stage (8 units tall, origin in the middle, y up), centred text,
 /// and a movable camera.
-namespace bloodshot.edu
+namespace framewise
 
 /// Stage points per Manim unit.
 pub const UNIT: f32 = 67.5

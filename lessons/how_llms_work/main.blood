@@ -1,0 +1,315 @@
+/// How LLMs work. One tall diagram, read by scrolling: prompt, tokens, embeddings, the residual
+/// stream through three transformer layers, logits, probabilities, next word.
+/// Follows the article https://www.jonathanlhuang.com/llms/ ; all numbers are illustrative.
+namespace bloodshot.how_llms_work
+
+priv const PAGE: ui.Color = ui.Color.srgb(26u8, 27u8, 28u8, 1.0)
+priv const WHITE: ui.Color = ui.Color.srgb(236u8, 236u8, 232u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(170u8, 170u8, 164u8, 1.0)
+priv const MINT: ui.Color = ui.Color.srgb(152u8, 216u8, 176u8, 1.0)
+priv const PERI: ui.Color = ui.Color.srgb(150u8, 176u8, 252u8, 1.0)
+priv const PEACH: ui.Color = ui.Color.srgb(246u8, 191u8, 143u8, 1.0)
+priv const CELL: ui.Color = ui.Color.srgb(62u8, 92u8, 76u8, 1.0)
+
+priv const STREAM: f32 = 400.0
+priv const LAYER_TOP: f32 = 930.0
+priv const LAYER_GAP: f32 = 210.0
+
+priv const TOKENS: [str; 5] = ["The", "capital", "of", "France", "is"]
+priv const IDS: [str; 5] = ["0", "1", "2", "3", "5"]
+priv const EMBED: [str; 15] = [
+    "0.12", "-0.40", "0.33", "0.55", "0.18", "-0.21", "-0.07", "0.09", "0.62",
+    "0.81", "0.35", "-0.43", "-0.15", "0.04", "0.27",
+]
+priv const VOCAB: [str; 12] = [
+    "The", "capital", "of", "France", "Germany", "is", "Paris", "Berlin", "Rome", "London", ".", "END",
+]
+priv const PROBS: [str; 60] = [
+    ".02", ".86", ".02", "<.01", "<.01", ".01", ".01", ".01", ".01", ".02", ".01", ".02",
+    ".02", ".02", ".82", ".02", ".01", "<.01", ".03", ".01", ".02", ".02", ".02", ".01",
+    ".01", "<.01", ".02", ".51", ".37", ".01", ".01", ".02", ".01", ".01", ".02", ".01",
+    ".01", ".01", "<.01", "<.01", ".01", ".89", ".02", ".02", ".01", ".01", ".01", ".02",
+    "<.01", ".01", "<.01", "<.01", "<.01", "<.01", ".92", ".04", ".01", ".01", "<.01", "<.01",
+]
+
+/// `a` towards `b` by `u`, both opaque.
+priv fn blend(a: ui.Color, b: ui.Color, u: f32) -> ui.Color {
+    ui.Color { r: framewise.lerp(a.r, b.r, u), g: framewise.lerp(a.g, b.g, u), b: framewise.lerp(a.b, b.b, u), a: 1.0 }
+}
+
+/// How far down the page the camera has scrolled, in points.
+priv fn scroll(t: f32) -> f32 {
+    let k = framewise.Tracker.new(0.0)
+        .to(420.0, 8.0, 1.6)
+        .to(850.0, 14.0, 1.6)
+        .to(1060.0, 19.0, 1.4)
+        .to(1270.0, 23.0, 1.4)
+        .to(1450.0, 27.0, 1.6)
+        .to(1750.0, 32.0, 1.6)
+        .to(1890.0, 39.0, 1.4)
+    k.at(t)
+}
+
+/// Text fades out near the top edge and above the caption band.
+priv fn edge(y: f32) -> f32 {
+    ui.clamp01((y - 36.0) / 70.0) * ui.clamp01((466.0 - y) / 60.0)
+}
+
+priv fn seen(y: f32, h: f32) -> bool { y + h > 0.0 && y < 480.0 }
+
+priv fn say(
+    mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, key: str, text: str, x: f32, y: f32,
+    size: f32, ink: ui.Color, p: f32, face: u8 = ui.FACE_REGULAR,
+) {
+    framewise.text_at(mut v, mut stage, key, text, ui.canvas.Pt { x, y }, size, ink, p * edge(y), face, 1.0)
+}
+
+priv fn block(
+    mut v: ui.View<bloodshot.PreviewMsg>, key: str, cx: f32, cy: f32, w: f32, h: f32,
+    border: ui.Color, p: f32, fill: ui.Color = PAGE, radius: f32 = 8.0,
+) {
+    // Boxes fade at the edges of the frame, so none is ever drawn outside it.
+    let p = p * ui.clamp01((cy - h / 2.0 - 2.0) / 80.0) * ui.clamp01((536.0 - cy - h / 2.0) / 70.0)
+    if p <= 0.01 { return }
+    let _ = bloodshot.draw_panel(mut v, key, ui.Rect.new(cx - w / 2.0, cy - h / 2.0, w, h), bloodshot.PanelSpec {
+        radius, fill: bloodshot.with_alpha(fill, p), border: bloodshot.with_alpha(border, p), border_w: 1.5
+    })
+}
+
+/// A line that grows from `a` to `b`.
+priv fn wire(mut sk: bloodshot.Sketch, a: ui.canvas.Pt, b: ui.canvas.Pt, ink: ui.Color, width: f32, p: f32) {
+    if p <= 0.0 { return }
+    let end = ui.canvas.Pt { x: framewise.lerp(a.x, b.x, p), y: framewise.lerp(a.y, b.y, p) }
+    sk.line(a, end, ui.canvas.StrokeStyle { width, ink })
+}
+
+priv fn head_down(mut sk: bloodshot.Sketch, x: f32, y: f32, ink: ui.Color, p: f32) {
+    if p < 1.0 { return }
+    wire(mut sk, ui.canvas.Pt { x: x - 6.0, y: y - 9.0 }, ui.canvas.Pt { x, y }, ink, 2.0, 1.0)
+    wire(mut sk, ui.canvas.Pt { x: x + 6.0, y: y - 9.0 }, ui.canvas.Pt { x, y }, ink, 2.0, 1.0)
+}
+
+priv fn prompt(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32, cam: f32) {
+    if cam > 540.0 { return }
+    say(mut v, mut stage, "title", "How does an LLM pick the next word?", 480.0, 90.0 - cam, 34.0, WHITE,
+        framewise.anim(t, 0.0, 0.8), ui.FACE_SEMIBOLD)
+    let split = framewise.anim(t, 3.2, 1.0)
+    for i in 0..5u64 {
+        // The words sit together as a sentence, then move apart into tokens.
+        let x = 480.0 + (i.to_f32() - 2.5) * framewise.lerp(92.0, 128.0, split)
+        let y = 215.0 - cam
+        block(mut v, "tok.box.$i", x, y, 108.0, 46.0, PERI, split * edge(y))
+        say(mut v, mut stage, "tok.$i", TOKENS[i], x, y, 24.0, WHITE, framewise.anim(t, 0.9 + 0.3 * i.to_f32(), 0.4))
+        let q = framewise.anim(t, 5.0 + 0.2 * i.to_f32(), 0.5)
+        say(mut v, mut stage, "id.$i", IDS[i], x, 285.0 - cam, 26.0, MINT, q, ui.FACE_MONO)
+    }
+    let gap = 480.0 + 2.5 * framewise.lerp(92.0, 128.0, split)
+    say(mut v, mut stage, "blank", "?", gap, 215.0 - cam, 30.0, PEACH, framewise.anim(t, 2.4, 0.4), ui.FACE_BOLD)
+    say(mut v, mut stage, "tok.note", "Each token has an ID number", 480.0, 350.0 - cam, 20.0, MUTED, framewise.anim(t, 6.0, 0.6))
+}
+
+priv fn embeddings(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32, cam: f32) {
+    if cam > 920.0 || cam < 60.0 { return }
+    say(mut v, mut stage, "emb.title", "Embeddings  5 × 3", 480.0, 540.0 - cam, 28.0, WHITE, framewise.anim(t, 9.0, 0.6), ui.FACE_SEMIBOLD)
+    for r in 0..5u64 {
+        let p = framewise.anim(t, 9.6 + 0.45 * r.to_f32(), 0.5)
+        let y = 600.0 + 44.0 * r.to_f32() - cam
+        say(mut v, mut stage, "emb.word.$r", TOKENS[r], 300.0, y, 22.0, WHITE, p)
+        for c in 0..3u64 {
+            let x = 420.0 + 82.0 * c.to_f32()
+            block(mut v, "emb.cell.$r.$c", x, y, 78.0, 38.0, CELL, p * edge(y), CELL, 3.0)
+            say(mut v, mut stage, "emb.num.$r.$c", EMBED[r * 3 + c], x, y, 18.0, WHITE, p, ui.FACE_TABULAR_MONO)
+        }
+    }
+    say(mut v, mut stage, "emb.note", "Each row is a list of numbers that stands for one token", 480.0, 835.0 - cam, 20.0, MUTED, framewise.anim(t, 12.0, 0.6))
+}
+
+/// The layer's own start time: the signal enters it here.
+priv fn layer_start(i: u64) -> f32 { 15.6 + 4.6 * i.to_f32() }
+
+priv fn layers(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32, cam: f32) {
+    if cam < 340.0 || cam > 1760.0 { return }
+    for i in 0..3u64 {
+        let y = LAYER_TOP + LAYER_GAP * i.to_f32() - cam
+        if !seen(y - 20.0, 290.0) { continue }
+        let t0 = layer_start(i)
+        let p = framewise.anim(t, t0 - 1.0, 0.8)
+        let lit_a = framewise.anim(t, t0 + 0.6, 0.3) * (1.0 - framewise.anim(t, t0 + 1.7, 0.3))
+        let lit_m = framewise.anim(t, t0 + 1.8, 0.3) * (1.0 - framewise.anim(t, t0 + 2.9, 0.3))
+        block(mut v, "layer.$i", 600.0, y + 95.0, 340.0, 126.0, WHITE, p)
+        block(mut v, "attn.$i", 600.0, y + 70.0, 220.0, 38.0, PERI, p, blend(PAGE, PERI, 0.07 * lit_a))
+        block(mut v, "mlp.$i", 600.0, y + 124.0, 220.0, 38.0, PEACH, p, blend(PAGE, PEACH, 0.07 * lit_m))
+        say(mut v, mut stage, "attn.t.$i", "Attention", 600.0, y + 70.0, 20.0, PERI, p)
+        say(mut v, mut stage, "mlp.t.$i", "MLP", 600.0, y + 124.0, 20.0, PEACH, p)
+        block(mut v, "layer.tag.$i", 708.0, y + 158.0, 100.0, 22.0, PAGE, p * edge(y + 158.0))
+        let n = i + 1
+        say(mut v, mut stage, "layer.name.$i", "Layer $n", 708.0, y + 158.0, 17.0, WHITE, p)
+        // The matrix beside the stream: it brightens when this layer adds to it.
+        let done = framewise.anim(t, t0 + 3.4, 0.6)
+        for r in 0..5u64 {
+            for c in 0..3u64 {
+                block(mut v, "mat.$i.$r.$c", 228.0 + 22.0 * c.to_f32(), y + 148.0 + 17.0 * r.to_f32(), 20.0, 15.0,
+                    PAGE, p, blend(CELL, MINT, 0.55 * done * (1.0 - 0.35 * ((r + 2 * c + i) % 3).to_f32())), 1.0)
+            }
+        }
+        say(mut v, mut stage, "mat.size.$i", "5 × 3", 250.0, y + 242.0, 17.0, MINT, p * done)
+    }
+    say(mut v, mut stage, "stream.name", "Residual stream", 130.0, 1240.0 - cam, 22.0, MINT, framewise.anim(t, 16.0, 0.6))
+}
+
+priv fn stream(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32, cam: f32) {
+    if cam < 340.0 || cam > 1760.0 { return }
+    let sk = bloodshot.Sketch.new()
+    let top = 872.0 - cam
+    let bottom = 1610.0 - cam
+    let grow = framewise.linear(t, 14.4, 0.8)
+    // The stream is drawn in pieces that stop at each plus circle, so the sign stays readable.
+    let tip = framewise.lerp(top, bottom, grow)
+    let from = top
+    for i in 0..4u64 {
+        let to = if i < 3 { LAYER_TOP + LAYER_GAP * i.to_f32() + 185.0 - 17.0 - cam } else { bottom }
+        let end = std.f32.min(to, tip)
+        if end > from { wire(mut sk, ui.canvas.Pt { x: STREAM, y: from }, ui.canvas.Pt { x: STREAM, y: end }, MINT, 2.5, 1.0) }
+        from = to + 34.0
+    }
+    head_down(mut sk, STREAM, bottom, MINT, grow)
+    for i in 0..3u64 {
+        let y = LAYER_TOP + LAYER_GAP * i.to_f32() - cam
+        if !seen(y - 20.0, 290.0) { continue }
+        let t0 = layer_start(i)
+        let out = framewise.anim(t, t0 - 0.6, 0.6)
+        let back = framewise.anim(t, t0 + 3.0, 0.5)
+        let a = ui.canvas.Pt { x: STREAM, y: y }
+        let b = ui.canvas.Pt { x: 600.0, y: y }
+        let c = ui.canvas.Pt { x: 600.0, y: y + 30.0 }
+        let d = ui.canvas.Pt { x: 600.0, y: y + 160.0 }
+        let e = ui.canvas.Pt { x: 600.0, y: y + 185.0 }
+        let f = ui.canvas.Pt { x: STREAM + 18.0, y: y + 185.0 }
+        wire(mut sk, a, b, MINT, 1.8, out)
+        wire(mut sk, b, c, MINT, 1.8, ui.clamp01(out * 3.0 - 2.0))
+        head_down(mut sk, 600.0, y + 30.0, MINT, out)
+        wire(mut sk, ui.canvas.Pt { x: 600.0, y: y + 91.0 }, ui.canvas.Pt { x: 600.0, y: y + 103.0 }, MUTED, 2.0, out)
+        wire(mut sk, d, e, MINT, 1.8, ui.clamp01(back * 3.0))
+        wire(mut sk, e, f, MINT, 1.8, ui.clamp01(back * 1.5 - 0.5))
+        if out > 0.0 { framewise.dot(mut sk, a, 5.0, MINT) }
+        sk.arc(bloodshot.ArcSpec { center: ui.canvas.Pt { x: STREAM, y: y + 185.0 }, radius: 17.0 },
+            ui.canvas.StrokeStyle { width: 2.0, ink: MINT, s1: out })
+        wire(mut sk, ui.canvas.Pt { x: STREAM - 7.0, y: y + 185.0 }, ui.canvas.Pt { x: STREAM + 7.0, y: y + 185.0 }, MINT, 2.0, out)
+        wire(mut sk, ui.canvas.Pt { x: STREAM, y: y + 178.0 }, ui.canvas.Pt { x: STREAM, y: y + 192.0 }, MINT, 2.0, out)
+        for k in 0..6u64 {
+            let x = 275.0 + 18.0 * k.to_f32()
+            wire(mut sk, ui.canvas.Pt { x, y: y + 185.0 }, ui.canvas.Pt { x: x + 8.0, y: y + 185.0 }, CELL, 1.5, out)
+        }
+        // The signal: out along the branch, down through the layer, back into the stream.
+        let u = framewise.linear(t, t0, 3.6)
+        if u > 0.0 && u < 1.0 {
+            let at = if u < 0.2 {
+                ui.canvas.Pt { x: framewise.lerp(a.x, b.x, u / 0.2), y: a.y }
+            } else if u < 0.8 {
+                ui.canvas.Pt { x: b.x, y: framewise.lerp(b.y, e.y, (u - 0.2) / 0.6) }
+            } else {
+                ui.canvas.Pt { x: framewise.lerp(e.x, f.x, (u - 0.8) / 0.2), y: e.y }
+            }
+            framewise.dot(mut sk, at, 7.0, WHITE)
+        }
+    }
+    framewise.strokes(mut v, "stream", sk)
+}
+
+priv fn output(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32, cam: f32) {
+    if cam < 1100.0 { return }
+    say(mut v, mut stage, "h", "Final hidden representation, H", STREAM, 1645.0 - cam, 24.0, MINT, framewise.anim(t, 28.0, 0.5))
+    say(mut v, mut stage, "logits", "logits = H × W_unembed", STREAM, 1710.0 - cam, 26.0, WHITE, framewise.anim(t, 29.0, 0.5))
+    say(mut v, mut stage, "softmax", "softmax(logits)", STREAM, 1775.0 - cam, 26.0, WHITE, framewise.anim(t, 30.2, 0.5))
+    let sk = bloodshot.Sketch.new()
+    for i in 0..3u64 {
+        let a = 1668.0 + 65.0 * i.to_f32() - cam
+        let p = framewise.anim(t, 28.6 + 1.2 * i.to_f32(), 0.4)
+        if !seen(a, 24.0) { continue }
+        wire(mut sk, ui.canvas.Pt { x: STREAM, y: a }, ui.canvas.Pt { x: STREAM, y: a + 20.0 }, MUTED, 2.0, p)
+        head_down(mut sk, STREAM, a + 20.0, MUTED, p)
+    }
+    framewise.strokes(mut v, "out.arrows", sk)
+
+    // One row of probabilities for each token: what comes after it.
+    let pick = framewise.anim(t, 36.0, 0.6)
+    let last = 2080.0 - cam
+    block(mut v, "row.mark", 500.0, last, 800.0, 30.0, PAGE, pick * edge(last), ui.Color.srgb(44u8, 47u8, 62u8, 1.0), 3.0)
+    block(mut v, "paris.mark", 216.0 + 58.0 * 6.0, last, 52.0, 28.0, PERI, pick * edge(last), blend(PAGE, PERI, 0.07), 5.0)
+    let head = framewise.anim(t, 32.6, 0.6)
+    for c in 0..12u64 {
+        say(mut v, mut stage, "vocab.$c", VOCAB[c], 216.0 + 58.0 * c.to_f32(), 1910.0 - cam, 13.0,
+            if c == 6 { PERI } else { WHITE }, head, ui.FACE_MONO)
+    }
+    for r in 0..5u64 {
+        let p = framewise.anim(t, 33.2 + 0.4 * r.to_f32(), 0.5)
+        let y = 1952.0 + 32.0 * r.to_f32() - cam
+        say(mut v, mut stage, "row.$r", TOKENS[r], 135.0, y, 15.0, MUTED, p, ui.FACE_MONO)
+        for c in 0..12u64 {
+            say(mut v, mut stage, "p.$r.$c", PROBS[r * 12 + c], 216.0 + 58.0 * c.to_f32(), y, 15.0, WHITE, p, ui.FACE_TABULAR_MONO)
+        }
+    }
+
+    let y = 2180.0 - cam
+    let p = framewise.anim(t, 40.2, 0.6)
+    block(mut v, "answer.box", 647.0, y, 90.0, 40.0, PERI, p * edge(y), PERI)
+    say(mut v, mut stage, "answer", "The capital of France is", 450.0, y, 28.0, WHITE, p)
+    say(mut v, mut stage, "answer.word", "Paris", 647.0, y, 28.0, PAGE, p, ui.FACE_SEMIBOLD)
+    say(mut v, mut stage, "answer.note", "Add the word to the prompt and run it all again.", 480.0, 2240.0 - cam, 20.0, MUTED, framewise.anim(t, 41.4, 0.6))
+}
+
+priv fn caption(mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage, t: f32) {
+    let lines: [str; 9] = [
+        "A language model predicts one token at a time.",
+        "First, the sentence is cut into tokens.",
+        "Each ID is looked up in a learned table: the embeddings.",
+        "The embeddings flow down the residual stream.",
+        "Attention moves information between tokens. The MLP works on each token alone.",
+        "Each layer adds its result back into the stream.",
+        "At the bottom, the numbers become probabilities.",
+        "The last row predicts the next word.",
+        "Then it repeats, one word at a time.",
+    ]
+    let at: [f32; 10] = [0.4, 3.2, 8.6, 14.6, 17.0, 22.0, 28.0, 35.5, 41.2, 46.0]
+    for i in 0..9u64 {
+        let p = framewise.presence(t, at[i], at[i + 1])
+        framewise.text_at(mut v, mut stage, "cap.$i", lines[i], ui.canvas.Pt { x: 480.0, y: 505.0 }, 21.0, WHITE, p, ui.FACE_REGULAR, 1.0)
+    }
+}
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        let cam = scroll(t)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let _ = bloodshot.draw_panel(mut v, "page", ui.Rect.new(0.0, 0.0, 960.0, 540.0), bloodshot.PanelSpec { fill: PAGE })
+            prompt(mut v, mut stage, t, cam)
+            embeddings(mut v, mut stage, t, cam)
+            stream(mut v, mut stage, t, cam)
+            layers(mut v, mut stage, t, cam)
+            output(mut v, mut stage, t, cam)
+            // The caption band covers whatever scrolls under it.
+            let _ = bloodshot.draw_panel(mut v, "band", ui.Rect.new(0.0, 474.0, 960.0, 66.0), bloodshot.PanelSpec { fill: PAGE })
+            caption(mut v, mut stage, t)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    framewise.film("How LLMs Work", 45, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

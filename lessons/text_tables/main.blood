@@ -8,58 +8,58 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             if t < 10.0 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 9.6, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "title", "A loop fills a table", bloodshot.edu.linear(t, 0.2, 1.0))
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 9.6, 0.4))
+                framewise.title(mut v, mut stage, "title", "A loop fills a table", framewise.linear(t, 0.2, 1.0))
                 let lines: [str; 4] = ["# squares of 1 to 5", "for n in range(1, 6):", "    s = n * n", "    print(n, s)"]
                 // Which number the loop is on: one a second from 4 s.
                 let step = std.f32.min(std.f32.max(std.f32.floor(t - 4.0), 0.0), 4.0).to_u64() + 1
                 let inside = std.f32.min(std.f32.max(t - 4.0, 0.0), 5.0)
                 let beat = inside - std.f32.floor(inside)
                 let mark: f32 = if t < 4.0 { -1.0 } else if t >= 9.0 { 3.0 }
-                    else { bloodshot.edu.lerp(1.0, 2.0, bloodshot.edu.anim(beat, 0.2, 0.3)) + bloodshot.edu.anim(beat, 0.6, 0.3) }
-                bloodshot.edu.code(mut v, mut stage, "code", lines, 60.0, 180.0, 22.0, bloodshot.edu.linear(t, 1.0, 2.8), mark)
+                    else { framewise.lerp(1.0, 2.0, framewise.anim(beat, 0.2, 0.3)) + framewise.anim(beat, 0.6, 0.3) }
+                framewise.code(mut v, mut stage, "code", lines, 60.0, 180.0, 22.0, framewise.linear(t, 1.0, 2.8), mark)
 
                 let cells: [str; 12] = ["n", "n²", "1", "", "2", "", "3", "", "4", "", "5", ""]
-                let table = bloodshot.edu.Table.of(cells, 2, bloodshot.edu.pt(720.0, 300.0), 26.0, 3.0)
+                let table = framewise.Table.of(cells, 2, framewise.pt(720.0, 300.0), 26.0, 3.0)
                 if t >= 4.0 && t < 9.0 {
-                    table.row_box(step).stroked(bloodshot.edu.YELLOW, 2.0).filled(bloodshot.edu.YELLOW, 0.02).draw(mut v, "row")
+                    table.row_box(step).stroked(framewise.YELLOW, 2.0).filled(framewise.YELLOW, 0.02).draw(mut v, "row")
                 }
-                table.draw(mut v, mut stage, "table", bloodshot.edu.linear(t, 2.4, 1.6))
+                table.draw(mut v, mut stage, "table", framewise.linear(t, 2.4, 1.6))
                 // Each square arrives as the loop reaches its print.
                 for n in 1..6u64 {
-                    bloodshot.edu.text_at(mut v, mut stage, "sq$n", "${n * n}", table.cell_center(n, 1), 26.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 3.5 + n.to_f32(), 0.3))
+                    framewise.text_at(mut v, mut stage, "sq$n", "${n * n}", table.cell_center(n, 1), 26.0, framewise.INK, framewise.anim(t, 3.5 + n.to_f32(), 0.3))
                 }
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_end(v, mut stage)
             } else {
-                bloodshot.edu.title(mut v, mut stage, "title2", "A matrix times a vector", bloodshot.edu.linear(t, 10.0, 1.0))
+                framewise.title(mut v, mut stage, "title2", "A matrix times a vector", framewise.linear(t, 10.0, 1.0))
                 let a_cells: [str; 4] = ["2", "1", "0", "3"]
                 let x_cells: [str; 2] = ["4", "5"]
                 let y_cells: [str; 2] = ["13", "15"]
-                let a = bloodshot.edu.Matrix.of(a_cells, 2, bloodshot.edu.pt(260.0, 260.0), 40.0)
-                let x = bloodshot.edu.Matrix.of(x_cells, 1, bloodshot.edu.pt(470.0, 260.0), 40.0)
-                let y = bloodshot.edu.Matrix.of(y_cells, 1, bloodshot.edu.pt(690.0, 260.0), 40.0)
+                let a = framewise.Matrix.of(a_cells, 2, framewise.pt(260.0, 260.0), 40.0)
+                let x = framewise.Matrix.of(x_cells, 1, framewise.pt(470.0, 260.0), 40.0)
+                let y = framewise.Matrix.of(y_cells, 1, framewise.pt(690.0, 260.0), 40.0)
                 if t >= 12.0 && t < 16.8 {
-                    let drop = bloodshot.edu.anim(t, 14.2, 0.6)
-                    a.grid.row_box(0).shift(0.0, a.grid.row_h * drop).stroked(bloodshot.edu.BLUE, 2.0).filled(bloodshot.edu.BLUE, 0.025).draw(mut v, "a_row")
-                    x.grid.col_box(0).stroked(bloodshot.edu.GREEN, 2.0).filled(bloodshot.edu.GREEN, 0.025).draw(mut v, "x_col")
+                    let drop = framewise.anim(t, 14.2, 0.6)
+                    a.grid.row_box(0).shift(0.0, a.grid.row_h * drop).stroked(framewise.BLUE, 2.0).filled(framewise.BLUE, 0.025).draw(mut v, "a_row")
+                    x.grid.col_box(0).stroked(framewise.GREEN, 2.0).filled(framewise.GREEN, 0.025).draw(mut v, "x_col")
                 }
-                let shown = bloodshot.edu.linear(t, 10.6, 1.2)
+                let shown = framewise.linear(t, 10.6, 1.2)
                 a.draw(mut v, mut stage, "a", shown)
                 x.draw(mut v, mut stage, "x", shown)
-                y.brackets().create(bloodshot.edu.run(t, 11.4, 0.8)).draw(mut v, "y_br")
-                bloodshot.edu.text_at(mut v, mut stage, "y0", "13", y.entry(0, 0), 40.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 13.4, 0.4))
-                bloodshot.edu.text_at(mut v, mut stage, "y1", "15", y.entry(1, 0), 40.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 15.8, 0.4))
-                bloodshot.edu.text_at(mut v, mut stage, "eq", "=", bloodshot.edu.pt(580.0, 260.0), 40.0, bloodshot.edu.INK, bloodshot.edu.anim(t, 11.4, 0.8))
-                let below = bloodshot.edu.pt(480.0, 420.0)
+                y.brackets().create(framewise.run(t, 11.4, 0.8)).draw(mut v, "y_br")
+                framewise.text_at(mut v, mut stage, "y0", "13", y.entry(0, 0), 40.0, framewise.INK, framewise.anim(t, 13.4, 0.4))
+                framewise.text_at(mut v, mut stage, "y1", "15", y.entry(1, 0), 40.0, framewise.INK, framewise.anim(t, 15.8, 0.4))
+                framewise.text_at(mut v, mut stage, "eq", "=", framewise.pt(580.0, 260.0), 40.0, framewise.INK, framewise.anim(t, 11.4, 0.8))
+                let below = framewise.pt(480.0, 420.0)
                 if t >= 12.4 && t < 14.6 {
-                    bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 14.2, 0.4))
-                    bloodshot.edu.tex(mut v, mut stage, "w1", "\\color{blue}{2} \\cdot \\color{green}{4} + \\color{blue}{1} \\cdot \\color{green}{5} = 13", below, 40.0, bloodshot.edu.linear(t, 12.4, 1.0))
-                    bloodshot.edu.fade_end(v, mut stage)
+                    framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 14.2, 0.4))
+                    framewise.tex(mut v, mut stage, "w1", "\\color{blue}{2} \\cdot \\color{green}{4} + \\color{blue}{1} \\cdot \\color{green}{5} = 13", below, 40.0, framewise.linear(t, 12.4, 1.0))
+                    framewise.fade_end(v, mut stage)
                 }
                 if t >= 14.8 {
-                    bloodshot.edu.tex(mut v, mut stage, "w2", "\\color{blue}{0} \\cdot \\color{green}{4} + \\color{blue}{3} \\cdot \\color{green}{5} = 15", below, 40.0, bloodshot.edu.linear(t, 14.8, 1.0))
+                    framewise.tex(mut v, mut stage, "w2", "\\color{blue}{0} \\cdot \\color{green}{4} + \\color{blue}{3} \\cdot \\color{green}{5} = 15", below, 40.0, framewise.linear(t, 14.8, 1.0))
                 }
             }
         }
@@ -67,7 +67,7 @@ impl bloodshot.Painter for Lesson {
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Code, tables and matrices", 18, Lesson { unused: 0u8 })?
+    framewise.film("Code, tables and matrices", 18, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

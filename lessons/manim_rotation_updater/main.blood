@@ -8,17 +8,17 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let angle = if t < 2.0 { t } else { std.f32.max(4.0 - t, 0.0) }
-            let c = bloodshot.edu.mp(0.0, 0.0)
-            bloodshot.edu.Mobject.line(c, bloodshot.edu.mp(-1.0, 0.0)).stroked(bloodshot.edu.INK, 4.0).draw(mut v, "reference")
-            bloodshot.edu.Mobject.line(c, bloodshot.edu.mp(-1.0, 0.0)).rotate_about(c, angle).stroked(bloodshot.edu.YELLOW, 4.0).draw(mut v, "moving")
+            let c = framewise.mp(0.0, 0.0)
+            framewise.Mobject.line(c, framewise.mp(-1.0, 0.0)).stroked(framewise.INK, 4.0).draw(mut v, "reference")
+            framewise.Mobject.line(c, framewise.mp(-1.0, 0.0)).rotate_about(c, angle).stroked(framewise.YELLOW, 4.0).draw(mut v, "moving")
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Rotation Updater", 5, Lesson { unused: 0u8 })?
+    framewise.film("Rotation Updater", 5, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

@@ -1,6 +1,6 @@
 /// Manim's VectorScene and LinearTransformationScene: a plane of vectors, and a 2x2 matrix that
 /// carries the whole plane with it.
-namespace bloodshot.edu
+namespace framewise
 
 /// Where the origin is on the stage, and how many points one unit takes. Maths y grows upward.
 @derive(Copy)

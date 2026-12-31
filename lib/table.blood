@@ -1,5 +1,5 @@
 /// Manim's Table: rows and columns of text, sized to their contents.
-namespace bloodshot.edu
+namespace framewise
 
 /// Cells row by row, `cols` to a row, centred on `at`.
 pub struct Table {

@@ -8,40 +8,40 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
-            let a = bloodshot.edu.Axes { x: 142.5, y: 67.5, w: 675.0, h: 405.0, x_min: -10.0, x_max: 10.3, y_min: -1.5, y_max: 1.5 }
-            a.cross().stroked(bloodshot.edu.GREEN, 2.0).draw(mut v, "axes")
+            framewise.background(mut v)
+            let a = framewise.Axes { x: 142.5, y: 67.5, w: 675.0, h: 405.0, x_min: -10.0, x_max: 10.3, y_min: -1.5, y_max: 1.5 }
+            a.cross().stroked(framewise.GREEN, 2.0).draw(mut v, "axes")
             let ticks = bloodshot.ShapePath.new()
             let numbers: [str; 11] = ["-10", "-8", "-6", "-4", "-2", "", "2", "4", "6", "8", "10"]
             for i in 0..21u64 {
                 let x = i.to_f32() - 10.0
                 let long: f32 = if i % 2 == 0 { 9.0 } else { 5.0 }
                 let q = a.at(x, 0.0)
-                ticks.move_to(bloodshot.edu.pt(q.x, q.y - long))
-                ticks.line_to(bloodshot.edu.pt(q.x, q.y + long))
-                if i % 2 == 0 && i != 10 { bloodshot.edu.text_at(mut v, mut stage, "n$i", numbers[i / 2], bloodshot.edu.pt(q.x, q.y + 24.0), 18.0) }
+                ticks.move_to(framewise.pt(q.x, q.y - long))
+                ticks.line_to(framewise.pt(q.x, q.y + long))
+                if i % 2 == 0 && i != 10 { framewise.text_at(mut v, mut stage, "n$i", numbers[i / 2], framewise.pt(q.x, q.y + 24.0), 18.0) }
             }
             for y in [-1.0f32, 1.0] {
                 let q = a.at(0.0, y)
-                ticks.move_to(bloodshot.edu.pt(q.x - 5.0, q.y))
-                ticks.line_to(bloodshot.edu.pt(q.x + 5.0, q.y))
+                ticks.move_to(framewise.pt(q.x - 5.0, q.y))
+                ticks.line_to(framewise.pt(q.x + 5.0, q.y))
             }
-            bloodshot.edu.Mobject.of(move ticks).stroked(bloodshot.edu.GREEN, 2.0).draw(mut v, "ticks")
-            a.graph({ x => std.f32.sin(x) }, -10.0, 10.3).stroked(bloodshot.edu.BLUE, 4.0).draw(mut v, "sin")
-            a.graph({ x => std.f32.cos(x) }, -10.0, 10.3).stroked(bloodshot.edu.RED, 4.0).draw(mut v, "cos")
+            framewise.Mobject.of(move ticks).stroked(framewise.GREEN, 2.0).draw(mut v, "ticks")
+            a.graph({ x => std.f32.sin(x) }, -10.0, 10.3).stroked(framewise.BLUE, 4.0).draw(mut v, "sin")
+            a.graph({ x => std.f32.cos(x) }, -10.0, 10.3).stroked(framewise.RED, 4.0).draw(mut v, "cos")
             let tau: f32 = 6.2831855
-            bloodshot.edu.Mobject.line(a.at(tau, 0.0), a.at(tau, 1.0)).stroked(bloodshot.edu.YELLOW, 4.0).draw(mut v, "vert")
-            bloodshot.edu.text_at(mut v, mut stage, "x", "x", bloodshot.edu.pt(a.x + a.w + 24.0, 250.0), 30.0)
-            bloodshot.edu.text_at(mut v, mut stage, "y", "y", bloodshot.edu.pt(a.at(0.0, 0.0).x + 24.0, a.y), 30.0)
-            bloodshot.edu.text_at(mut v, mut stage, "sl", "sin(x)", bloodshot.edu.pt(a.x - 10.0, a.at(0.0, 1.0).y - 16.0), 28.0, bloodshot.edu.BLUE)
-            bloodshot.edu.text_at(mut v, mut stage, "cl", "cos(x)", bloodshot.edu.pt(a.x + a.w + 45.0, a.at(0.0, -0.65).y), 28.0, bloodshot.edu.RED)
-            bloodshot.edu.text_at(mut v, mut stage, "tl", "x = 2π", bloodshot.edu.pt(a.at(tau, 1.0).x + 40.0, a.at(tau, 1.0).y - 30.0), 28.0)
+            framewise.Mobject.line(a.at(tau, 0.0), a.at(tau, 1.0)).stroked(framewise.YELLOW, 4.0).draw(mut v, "vert")
+            framewise.text_at(mut v, mut stage, "x", "x", framewise.pt(a.x + a.w + 24.0, 250.0), 30.0)
+            framewise.text_at(mut v, mut stage, "y", "y", framewise.pt(a.at(0.0, 0.0).x + 24.0, a.y), 30.0)
+            framewise.text_at(mut v, mut stage, "sl", "sin(x)", framewise.pt(a.x - 10.0, a.at(0.0, 1.0).y - 16.0), 28.0, framewise.BLUE)
+            framewise.text_at(mut v, mut stage, "cl", "cos(x)", framewise.pt(a.x + a.w + 45.0, a.at(0.0, -0.65).y), 28.0, framewise.RED)
+            framewise.text_at(mut v, mut stage, "tl", "x = 2π", framewise.pt(a.at(tau, 1.0).x + 40.0, a.at(tau, 1.0).y - 30.0), 28.0)
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Sin And Cos Function Plot", 3, Lesson { unused: 0u8 })?
+    framewise.film("Sin And Cos Function Plot", 3, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

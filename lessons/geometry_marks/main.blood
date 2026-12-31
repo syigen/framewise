@@ -4,85 +4,85 @@ namespace bloodshot.geometry_marks
 @derive(Copy)
 pub struct Lesson { pub unused: u8 }
 
-priv fn at(x: f32, y: f32) -> ui.canvas.Pt { bloodshot.edu.pt(x, y) }
+priv fn at(x: f32, y: f32) -> ui.canvas.Pt { framewise.pt(x, y) }
 
 /// Angles between two crossing lines, and a right angle.
 priv fn angles(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
-    let grow = bloodshot.edu.anim(t, 0.6, 1.0)
-    let flat = bloodshot.edu.seg(at(110.0, 360.0), at(440.0, 360.0))
+    let grow = framewise.anim(t, 0.6, 1.0)
+    let flat = framewise.seg(at(110.0, 360.0), at(440.0, 360.0))
     // The second line swings, and the angle and its value follow.
-    let swing = bloodshot.edu.Tracker.new(0.7).to(2.1, 2.6, 1.4).to(1.0, 4.4, 1.2).at(t)
+    let swing = framewise.Tracker.new(0.7).to(2.1, 2.6, 1.4).to(1.0, 4.4, 1.2).at(t)
     let pivot = at(230.0, 360.0)
-    let slope = bloodshot.edu.seg(bloodshot.edu.polar(pivot, -60.0, swing), bloodshot.edu.polar(pivot, 200.0, swing))
-    bloodshot.edu.Mobject.line(flat.a, flat.b).stroked(bloodshot.edu.INK, 3.0).create(grow).draw(mut v, "flat")
-    bloodshot.edu.Mobject.line(slope.a, slope.b).stroked(bloodshot.edu.INK, 3.0).create(grow).draw(mut v, "slope")
-    let show = bloodshot.edu.anim(t, 1.6, 0.8)
-    bloodshot.edu.Mobject.angle(flat, slope, 48.0).stroked(bloodshot.edu.YELLOW, 4.0).create(show).draw(mut v, "angle")
-    bloodshot.edu.Mobject.angle(flat, slope, 30.0, -1.0, 1.0, true).stroked(bloodshot.edu.TEAL, 4.0).create(show).draw(mut v, "supplement")
-    let degrees = bloodshot.edu.angle_value(flat, slope) * 57.29578
-    let there = bloodshot.edu.angle_point(flat, slope, 48.0, 1.75)
-    bloodshot.edu.text_at(mut v, mut stage, "theta", "θ", there, 26.0, bloodshot.edu.YELLOW, show, ui.FACE_REGULAR, 1.0)
-    bloodshot.edu.label(mut v, mut stage, "value", "θ = ${bloodshot.edu.decimal(degrees, 0)}°", bloodshot.TextSpec { x: 130.0, y: 120.0, size_pt: 28.0, face: ui.FACE_MONO, ink: bloodshot.edu.YELLOW }, show)
+    let slope = framewise.seg(framewise.polar(pivot, -60.0, swing), framewise.polar(pivot, 200.0, swing))
+    framewise.Mobject.line(flat.a, flat.b).stroked(framewise.INK, 3.0).create(grow).draw(mut v, "flat")
+    framewise.Mobject.line(slope.a, slope.b).stroked(framewise.INK, 3.0).create(grow).draw(mut v, "slope")
+    let show = framewise.anim(t, 1.6, 0.8)
+    framewise.Mobject.angle(flat, slope, 48.0).stroked(framewise.YELLOW, 4.0).create(show).draw(mut v, "angle")
+    framewise.Mobject.angle(flat, slope, 30.0, -1.0, 1.0, true).stroked(framewise.TEAL, 4.0).create(show).draw(mut v, "supplement")
+    let degrees = framewise.angle_value(flat, slope) * 57.29578
+    let there = framewise.angle_point(flat, slope, 48.0, 1.75)
+    framewise.text_at(mut v, mut stage, "theta", "θ", there, 26.0, framewise.YELLOW, show, ui.FACE_REGULAR, 1.0)
+    framewise.label(mut v, mut stage, "value", "θ = ${framewise.decimal(degrees, 0)}°", bloodshot.TextSpec { x: 130.0, y: 120.0, size_pt: 28.0, face: ui.FACE_MONO, ink: framewise.YELLOW }, show)
 
-    let base = bloodshot.edu.seg(at(580.0, 360.0), at(850.0, 360.0))
-    let upright = bloodshot.edu.seg(at(640.0, 400.0), at(640.0, 190.0))
-    bloodshot.edu.Mobject.line(base.a, base.b).stroked(bloodshot.edu.INK, 3.0).create(grow).draw(mut v, "base")
-    bloodshot.edu.Mobject.line(upright.a, upright.b).stroked(bloodshot.edu.INK, 3.0).create(grow).draw(mut v, "upright")
-    bloodshot.edu.Mobject.right_angle(base, upright, 34.0).stroked(bloodshot.edu.RED, 4.0).create(show).draw(mut v, "right")
-    bloodshot.edu.text_at(mut v, mut stage, "n1", "Angle", at(260.0, 446.0), 26.0, bloodshot.edu.INK, show)
-    bloodshot.edu.text_at(mut v, mut stage, "n2", "RightAngle", at(710.0, 446.0), 26.0, bloodshot.edu.INK, show)
+    let base = framewise.seg(at(580.0, 360.0), at(850.0, 360.0))
+    let upright = framewise.seg(at(640.0, 400.0), at(640.0, 190.0))
+    framewise.Mobject.line(base.a, base.b).stroked(framewise.INK, 3.0).create(grow).draw(mut v, "base")
+    framewise.Mobject.line(upright.a, upright.b).stroked(framewise.INK, 3.0).create(grow).draw(mut v, "upright")
+    framewise.Mobject.right_angle(base, upright, 34.0).stroked(framewise.RED, 4.0).create(show).draw(mut v, "right")
+    framewise.text_at(mut v, mut stage, "n1", "Angle", at(260.0, 446.0), 26.0, framewise.INK, show)
+    framewise.text_at(mut v, mut stage, "n2", "RightAngle", at(710.0, 446.0), 26.0, framewise.INK, show)
 }
 
 /// One arrow for each tip shape, and tips on a curve.
 priv fn tips(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
-    let shapes: [bloodshot.edu.Tip; 7] = [.Triangle, .TriangleFilled, .Circle, .CircleFilled, .Square, .SquareFilled, .Stealth]
+    let shapes: [framewise.Tip; 7] = [.Triangle, .TriangleFilled, .Circle, .CircleFilled, .Square, .SquareFilled, .Stealth]
     let names: [str; 7] = ["Triangle", "TriangleFilled", "Circle", "CircleFilled", "Square", "SquareFilled", "Stealth"]
     for i in 0..7u64 {
         let y = 130.0 + 52.0 * i.to_f32()
-        let p = bloodshot.edu.anim(t, 6.4 + 0.12 * i.to_f32(), 0.9)
-        let line = bloodshot.edu.Mobject.line(at(270.0, y), at(520.0, y)).stroked(bloodshot.edu.BLUE_B, 3.0)
+        let p = framewise.anim(t, 6.4 + 0.12 * i.to_f32(), 0.9)
+        let line = framewise.Mobject.line(at(270.0, y), at(520.0, y)).stroked(framewise.BLUE_B, 3.0)
         if p > 0.0 { line.create(p).tipped(shapes[i]).draw(mut v, "tip$i") }
-        bloodshot.edu.text_at(mut v, mut stage, "tipname$i", names[i], at(180.0, y), 22.0, bloodshot.edu.INK, p)
+        framewise.text_at(mut v, mut stage, "tipname$i", names[i], at(180.0, y), 22.0, framewise.INK, p)
     }
-    let arc = bloodshot.edu.Mobject.arc(at(730.0, 290.0), 130.0, 3.6, -4.1).stroked(bloodshot.edu.GOLD, 4.0)
-    let sweep = bloodshot.edu.anim(t, 7.4, 1.6)
+    let arc = framewise.Mobject.arc(at(730.0, 290.0), 130.0, 3.6, -4.1).stroked(framewise.GOLD, 4.0)
+    let sweep = framewise.anim(t, 7.4, 1.6)
     if sweep > 0.0 {
         // A tip at each end: the second goes on the shaft the first one left.
         let ends = arc.create(sweep).tipped(.TriangleFilled, 26.0)
         ends.get(0).tipped(.CircleFilled, 18.0, true).draw(mut v, "arc.a")
         ends.get(1).draw(mut v, "arc.b")
     }
-    bloodshot.edu.text_at(mut v, mut stage, "curve", "tips follow the curve", at(730.0, 446.0), 22.0, bloodshot.edu.INK, sweep)
+    framewise.text_at(mut v, mut stage, "curve", "tips follow the curve", at(730.0, 446.0), 22.0, framewise.INK, sweep)
 }
 
 /// Labels that sit on a line, an arrow and a shape.
 priv fn labelled(t: f32, mut v: ui.View<bloodshot.PreviewMsg>, mut stage: bloodshot.Stage) {
-    bloodshot.edu.labeled_line(mut v, mut stage, "len", at(90.0, 160.0), at(420.0, 230.0), "4.2 m", bloodshot.edu.linear(t, 11.0, 1.4), 0.5, bloodshot.edu.BLUE)
-    bloodshot.edu.labeled_arrow(mut v, mut stage, "force", at(90.0, 400.0), at(420.0, 300.0), "F = 9 N", bloodshot.edu.linear(t, 11.6, 1.4), 0.45, bloodshot.edu.YELLOW)
+    framewise.labeled_line(mut v, mut stage, "len", at(90.0, 160.0), at(420.0, 230.0), "4.2 m", framewise.linear(t, 11.0, 1.4), 0.5, framewise.BLUE)
+    framewise.labeled_arrow(mut v, mut stage, "force", at(90.0, 400.0), at(420.0, 300.0), "F = 9 N", framewise.linear(t, 11.6, 1.4), 0.45, framewise.YELLOW)
     // An L shape with a square hole: the label goes where there is most room.
     let outer: [ui.canvas.Pt; 6] = [at(540.0, 130.0), at(690.0, 130.0), at(690.0, 280.0), at(880.0, 280.0), at(880.0, 440.0), at(540.0, 440.0)]
     let hole: [ui.canvas.Pt; 4] = [at(570.0, 160.0), at(650.0, 160.0), at(650.0, 240.0), at(570.0, 240.0)]
-    let shape = bloodshot.edu.Mobject.polygon(outer).add(bloodshot.edu.Mobject.polygon(hole))
-    bloodshot.edu.labeled_shape(shape.stroked(bloodshot.edu.GREEN, 4.0).filled(bloodshot.edu.GREEN, 0.25), mut v, mut stage, "area", "Area", bloodshot.edu.linear(t, 12.2, 1.8))
+    let shape = framewise.Mobject.polygon(outer).add(framewise.Mobject.polygon(hole))
+    framewise.labeled_shape(shape.stroked(framewise.GREEN, 4.0).filled(framewise.GREEN, 0.25), mut v, mut stage, "area", "Area", framewise.linear(t, 12.2, 1.8))
 }
 
 impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             if t < 6.0 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 5.6, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "t1", "Marking angles", bloodshot.edu.linear(t, 0.1, 1.0))
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 5.6, 0.4))
+                framewise.title(mut v, mut stage, "t1", "Marking angles", framewise.linear(t, 0.1, 1.0))
                 angles(t, mut v, mut stage)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_end(v, mut stage)
             } else if t < 10.6 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 10.2, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "t2", "Arrow tips", bloodshot.edu.linear(t, 6.0, 1.0))
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 10.2, 0.4))
+                framewise.title(mut v, mut stage, "t2", "Arrow tips", framewise.linear(t, 6.0, 1.0))
                 tips(t, mut v, mut stage)
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_end(v, mut stage)
             } else {
-                bloodshot.edu.title(mut v, mut stage, "t3", "Labelled shapes", bloodshot.edu.linear(t, 10.6, 1.0))
+                framewise.title(mut v, mut stage, "t3", "Labelled shapes", framewise.linear(t, 10.6, 1.0))
                 labelled(t, mut v, mut stage)
             }
         }
@@ -90,7 +90,7 @@ impl bloodshot.Painter for Lesson {
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Angles, tips and labels", 16, Lesson { unused: 0u8 })?
+    framewise.film("Angles, tips and labels", 16, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

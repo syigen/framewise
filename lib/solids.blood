@@ -1,6 +1,6 @@
 /// Manim's Sphere, Cube, Cylinder, Cone and Torus, added to a `Scene3`. Faces turned away from
 /// `light` darken. `width` above 0 outlines the faces.
-namespace bloodshot.edu
+namespace framewise
 
 
 /// How a solid is painted.

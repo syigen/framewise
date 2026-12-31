@@ -1,5 +1,5 @@
 /// Vectors and matrices: square brackets and complex number text.
-namespace bloodshot.edu
+namespace framewise
 
 /// A pair of square brackets around the rectangle `(x, y, w, h)`, drawn on by `p`.
 pub fn brackets(mut sk: bloodshot.Sketch, x: f32, y: f32, w: f32, h: f32, p: f32, ink: ui.Color) {

@@ -42,7 +42,7 @@ priv struct App {
     lessons: Vec<str> = []
     name: str = ""
     editable: bool = false
-    design: bloodshot.edu.Design = bloodshot.edu.Design {}
+    design: framewise.Design = framewise.Design {}
     selected: u64 = 0
     t: f32 = 0.0
     playing: bool = false
@@ -113,7 +113,7 @@ priv fn fields(kind: str) -> Vec<(u64, str)> {
     }
 }
 
-priv fn number(s: bloodshot.edu.Step, field: u64) -> f32 {
+priv fn number(s: framewise.Step, field: u64) -> f32 {
     match field {
         1 => s.x
         2 => s.y
@@ -135,7 +135,7 @@ priv fn number(s: bloodshot.edu.Step, field: u64) -> f32 {
     }
 }
 
-priv fn set_number(mut s: bloodshot.edu.Step, field: u64, v: f32) {
+priv fn set_number(mut s: framewise.Step, field: u64, v: f32) {
     match field {
         1 => s.x = v
         2 => s.y = v
@@ -185,8 +185,8 @@ priv fn App.latest(a: App, kind: str) -> u64 {
 }
 
 /// A new step of a kind, placed to start when the last one has appeared.
-priv fn App.make(a: App, kind: str) -> bloodshot.edu.Step {
-    let s = bloodshot.edu.Step { id: a.next_id(), kind: kind.clone() }
+priv fn App.make(a: App, kind: str) -> framewise.Step {
+    let s = framewise.Step { id: a.next_id(), kind: kind.clone() }
     match kind {
         "text" => { s.text = "New text"; s.x = 70.0; s.y = 60.0; s.size = 34.0; s.dur = 0.8 }
         "axes" => { s.x = 80.0; s.y = 140.0; s.w = 800.0; s.h = 320.0; s.dur = 1.2 }
@@ -220,7 +220,7 @@ priv fn App.open(mut a: App, name: str) needs { std.sys.Fs } {
     a.name = name.clone()
     match load(a.root, name) {
         .Some(d) => { a.design = d; a.editable = true }
-        .None => { a.design = bloodshot.edu.Design {}; a.editable = false }
+        .None => { a.design = framewise.Design {}; a.editable = false }
     }
     a.selected = 0
     a.playing = false
@@ -244,7 +244,7 @@ priv fn App.create(mut a: App, graph: bool) needs { std.sys.Fs } {
     if taken(a.root, name) { a.status = "\"$name\" is already taken."; return }
     a.name = name.clone()
     a.editable = true
-    a.design = bloodshot.edu.Design { title: name.clone() }
+    a.design = framewise.Design { title: name.clone() }
     a.playing = false
     a.typing = 999
     if graph {
@@ -313,7 +313,7 @@ priv fn App.edit(mut a: App, field: u64, text: str) needs { std.sys.Fs } {
 // ---- pointer on the stage ----
 
 /// The draggable points of step `i`, in full-size stage coordinates.
-priv fn handles(d: bloodshot.edu.Design, i: u64) -> Vec<(f32, f32)> {
+priv fn handles(d: framewise.Design, i: u64) -> Vec<(f32, f32)> {
     if i >= d.steps.len() { return [] }
     match d.steps[i].kind {
         "text" => [(d.steps[i].x, d.steps[i].y)]
@@ -337,7 +337,7 @@ priv fn near(p: (f32, f32), x: f32, y: f32) -> bool {
 }
 
 /// The handle number (from 1) of step `i` under the pointer, or 0.
-priv fn handle_at(d: bloodshot.edu.Design, i: u64, x: f32, y: f32) -> u64 {
+priv fn handle_at(d: framewise.Design, i: u64, x: f32, y: f32) -> u64 {
     let hs = handles(d, i)
     for h in 0..hs.len() { if near(hs[h], x, y) { return h + 1 } }
     if i < d.steps.len() && d.steps[i].kind == "text" {
@@ -354,7 +354,7 @@ priv fn App.press(mut a: App, x: f32, y: f32) {
     if a.handle == 0 {
         for n in 0..a.design.steps.len() {
             let j = a.design.steps.len() - 1 - n
-            if bloodshot.edu.shown(a.design.steps[j], a.t) <= 0.0 { continue }
+            if framewise.shown(a.design.steps[j], a.t) <= 0.0 { continue }
             let h = handle_at(a.design, j, x, y)
             if h != 0 {
                 a.selected = a.design.steps[j].id
@@ -436,7 +436,7 @@ needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
             let n = a.design.steps.len()
             if i < n && ((down && i + 1 < n) || (!down && i > 0)) {
                 let j = if down { i + 1 } else { i - 1 }
-                let order: Vec<bloodshot.edu.Step> = []
+                let order: Vec<framewise.Step> = []
                 for k in 0..n {
                     let from = if k == i { j } else if k == j { i } else { k }
                     order.push(a.design.steps[from].clone())
@@ -458,7 +458,7 @@ needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
         .Delete => {
             let i = a.at()
             if i < a.design.steps.len() {
-                let rest: Vec<bloodshot.edu.Step> = []
+                let rest: Vec<framewise.Step> = []
                 for k in 0..a.design.steps.len() { if k != i { rest.push(a.design.steps[k].clone()) } }
                 a.design.steps = rest
                 a.selected = 0
@@ -578,7 +578,7 @@ needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
 // ---- drawing the window ----
 
 priv fn heading(mut v: ui.View<Msg>, key: str, text: str) {
-    v.text(key, text, v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(bloodshot.edu.AXIS) }))
+    v.text(key, text, v.style(ui.Style { font: ui.Font.sized(11.0, ui.FACE_SEMIBOLD), color: .Some(framewise.AXIS) }))
 }
 
 priv fn button(mut v: ui.View<Msg>, key: str, label: str, on: bool, move msg: Msg) {
@@ -638,7 +638,7 @@ priv fn sidebar(a: App, mut v: ui.View<Msg>) {
 }
 
 priv fn stage(a: App, mut v: ui.View<Msg>) {
-    let back = v.style(ui.Style { bg: .Some(bloodshot.edu.BG), clip_children: true })
+    let back = v.style(ui.Style { bg: .Some(framewise.BG), clip_children: true })
     let size = ui.Size { w: STAGE_W, h: STAGE_H }
     v.stack("stage", ui.Box { w: ui.Sizing.Fixed { pt: STAGE_W }, h: ui.Sizing.Fixed { pt: STAGE_H }, style: back }) { mut v =>
         for i in 0..a.design.steps.len() {
@@ -651,14 +651,14 @@ priv fn stage(a: App, mut v: ui.View<Msg>) {
         }
         for i in 0..a.design.steps.len() {
             if a.design.steps[i].kind != "text" { continue }
-            let p = bloodshot.edu.shown(a.design.steps[i], a.t)
+            let p = framewise.shown(a.design.steps[i], a.t)
             if p <= 0.0 || a.design.steps[i].text.is_empty() { continue }
             let size_pt = a.design.steps[i].size * K
             // The film's text rises into place; here it rises and fades.
             let left = std.f32.max(a.design.steps[i].x * K, 0.0)
             let top = std.f32.max((a.design.steps[i].y + (1.0 - p) * a.design.steps[i].size * 1.3) * K, 0.0)
             let face = if a.design.steps[i].bold { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
-            let st = v.style(ui.Style { font: ui.Font.sized(size_pt, face), color: .Some(bloodshot.edu.color(a.design.steps[i].color)), opacity: p })
+            let st = v.style(ui.Style { font: ui.Font.sized(size_pt, face), color: .Some(framewise.color(a.design.steps[i].color)), opacity: p })
             v.col_at("words", i, ui.Box { h: ui.Sizing.Fill, pad: ui.Insets { left, top, right: 0.0, bottom: 0.0 } }) { mut v =>
                 v.text("t", a.design.steps[i].text, st)
             }
@@ -667,8 +667,8 @@ priv fn stage(a: App, mut v: ui.View<Msg>) {
             let sk = bloodshot.Sketch.new()
             let hs = handles(a.design, a.at())
             for h in 0..hs.len() {
-                bloodshot.edu.dot(mut sk, ui.canvas.Pt.new(hs[h].0 * K, hs[h].1 * K), 6.0, bloodshot.edu.INK)
-                bloodshot.edu.dot(mut sk, ui.canvas.Pt.new(hs[h].0 * K, hs[h].1 * K), 3.0, bloodshot.edu.BG)
+                framewise.dot(mut sk, ui.canvas.Pt.new(hs[h].0 * K, hs[h].1 * K), 6.0, framewise.INK)
+                framewise.dot(mut sk, ui.canvas.Pt.new(hs[h].0 * K, hs[h].1 * K), 3.0, framewise.BG)
             }
             v.canvas("handles", size, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })
         }
@@ -697,12 +697,12 @@ priv fn timeline(a: App, mut v: ui.View<Msg>) {
         let end = if a.design.steps[i].until > 0.0 { a.design.steps[i].until } else { total }
         let picked = a.design.steps[i].id == a.selected
         let wide = row * 0.7
-        sk.line(ui.canvas.Pt.new(along(start, total), y), ui.canvas.Pt.new(along(end, total), y), ui.canvas.StrokeStyle { width: wide, ink: bloodshot.edu.GRID })
+        sk.line(ui.canvas.Pt.new(along(start, total), y), ui.canvas.Pt.new(along(end, total), y), ui.canvas.StrokeStyle { width: wide, ink: framewise.GRID })
         sk.line(ui.canvas.Pt.new(along(start, total), y), ui.canvas.Pt.new(along(start + a.design.steps[i].dur, total), y),
-            ui.canvas.StrokeStyle { width: wide, ink: if picked { bloodshot.edu.INK } else { bloodshot.edu.BLUE } })
+            ui.canvas.StrokeStyle { width: wide, ink: if picked { framewise.INK } else { framewise.BLUE } })
     }
     let at = std.f32.min(a.t / total, 1.0) * STAGE_W
-    sk.line(ui.canvas.Pt.new(at, 0.0), ui.canvas.Pt.new(at, 110.0), ui.canvas.StrokeStyle { width: 1.0, ink: bloodshot.edu.YELLOW })
+    sk.line(ui.canvas.Pt.new(at, 0.0), ui.canvas.Pt.new(at, 110.0), ui.canvas.StrokeStyle { width: 1.0, ink: framewise.YELLOW })
     v.canvas("timeline", ui.Size { w: STAGE_W, h: 112.0 }, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })
 }
 
@@ -800,7 +800,7 @@ priv fn inspector(a: App, mut v: ui.View<Msg>) {
             }
         }
         v.scroll("log", ui.Box { h: ui.Sizing.Fixed { pt: 170.0 } }) { mut v =>
-            v.text("text", a.log, v.style(ui.Style { font: ui.Font.sized(10.0, ui.FACE_REGULAR), color: .Some(bloodshot.edu.AXIS) }))
+            v.text("text", a.log, v.style(ui.Style { font: ui.Font.sized(10.0, ui.FACE_REGULAR), color: .Some(framewise.AXIS) }))
         }
     }
 }

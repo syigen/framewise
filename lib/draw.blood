@@ -1,5 +1,5 @@
 /// Stage-level marks: background, sketch flush, dots and labels.
-namespace bloodshot.edu
+namespace framewise
 
 /// Fill the frame with the theme background. Call first.
 pub fn background(mut v: ui.View<bloodshot.PreviewMsg>) {

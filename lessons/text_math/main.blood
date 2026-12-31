@@ -8,41 +8,41 @@ impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             if t < 6.0 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 5.6, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "t1", "The quadratic formula", bloodshot.edu.linear(t, 0.2, 1.0))
-                bloodshot.edu.tex(mut v, mut stage, "eq", "ax^2 + bx + c = 0", bloodshot.edu.pt(480.0, 190.0), 40.0, bloodshot.edu.linear(t, 1.0, 1.2))
-                bloodshot.edu.tex(mut v, mut stage, "root", "x = \\frac{-b \\pm \\sqrt{\\color{yellow}{b^2 - 4ac}}}{2a}", bloodshot.edu.pt(480.0, 320.0), 52.0, bloodshot.edu.linear(t, 2.6, 2.0))
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 5.6, 0.4))
+                framewise.title(mut v, mut stage, "t1", "The quadratic formula", framewise.linear(t, 0.2, 1.0))
+                framewise.tex(mut v, mut stage, "eq", "ax^2 + bx + c = 0", framewise.pt(480.0, 190.0), 40.0, framewise.linear(t, 1.0, 1.2))
+                framewise.tex(mut v, mut stage, "root", "x = \\frac{-b \\pm \\sqrt{\\color{yellow}{b^2 - 4ac}}}{2a}", framewise.pt(480.0, 320.0), 52.0, framewise.linear(t, 2.6, 2.0))
+                framewise.fade_end(v, mut stage)
             } else if t < 12.0 {
-                bloodshot.edu.fade_begin(v, mut stage, 1.0 - bloodshot.edu.anim(t, 11.6, 0.4))
-                bloodshot.edu.title(mut v, mut stage, "t2", "Sums, limits and brackets", bloodshot.edu.linear(t, 6.0, 1.0))
-                bloodshot.edu.tex(mut v, mut stage, "basel", "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}", bloodshot.edu.pt(480.0, 180.0), 38.0, bloodshot.edu.linear(t, 6.8, 1.4))
-                bloodshot.edu.tex(mut v, mut stage, "e", "e = \\lim_{n \\to \\infty} \\left( 1 + \\frac{1}{n} \\right)^n", bloodshot.edu.pt(480.0, 310.0), 38.0, bloodshot.edu.linear(t, 8.4, 1.4))
-                bloodshot.edu.tex(mut v, mut stage, "nest", "\\sqrt[3]{1 + \\sqrt{1 + \\frac{a_{ij}}{\\sqrt{2}}}}", bloodshot.edu.pt(480.0, 440.0), 34.0, bloodshot.edu.linear(t, 10.0, 1.4))
-                bloodshot.edu.fade_end(v, mut stage)
+                framewise.fade_begin(v, mut stage, 1.0 - framewise.anim(t, 11.6, 0.4))
+                framewise.title(mut v, mut stage, "t2", "Sums, limits and brackets", framewise.linear(t, 6.0, 1.0))
+                framewise.tex(mut v, mut stage, "basel", "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}", framewise.pt(480.0, 180.0), 38.0, framewise.linear(t, 6.8, 1.4))
+                framewise.tex(mut v, mut stage, "e", "e = \\lim_{n \\to \\infty} \\left( 1 + \\frac{1}{n} \\right)^n", framewise.pt(480.0, 310.0), 38.0, framewise.linear(t, 8.4, 1.4))
+                framewise.tex(mut v, mut stage, "nest", "\\sqrt[3]{1 + \\sqrt{1 + \\frac{a_{ij}}{\\sqrt{2}}}}", framewise.pt(480.0, 440.0), 34.0, framewise.linear(t, 10.0, 1.4))
+                framewise.fade_end(v, mut stage)
             } else {
-                bloodshot.edu.title(mut v, mut stage, "t3", "An integral is an area", bloodshot.edu.linear(t, 12.0, 1.0))
-                let ax = bloodshot.edu.Axes { x: 90.0, y: 130.0, w: 400.0, h: 340.0, x_min: 0.0, x_max: 3.0, y_min: 0.0, y_max: 9.0 }
-                let drawn = bloodshot.edu.run(t, 12.4, 0.8)
+                framewise.title(mut v, mut stage, "t3", "An integral is an area", framewise.linear(t, 12.0, 1.0))
+                let ax = framewise.Axes { x: 90.0, y: 130.0, w: 400.0, h: 340.0, x_min: 0.0, x_max: 3.0, y_min: 0.0, y_max: 9.0 }
+                let drawn = framewise.run(t, 12.4, 0.8)
                 ax.cross().create(drawn).draw(mut v, "axes")
                 ax.number_ticks(1.0, 3.0).create(drawn).draw(mut v, "ticks")
                 ax.numbers(mut v, mut stage, "num", 1.0, 3.0, drawn)
-                let b = 3.0 * bloodshot.edu.run(t, 14.6, 2.6)
+                let b = 3.0 * framewise.run(t, 14.6, 2.6)
                 if b > 0.01 { ax.area({ x => x * x }, 0.0, b).draw(mut v, "area") }
-                ax.graph({ x => x * x }, 0.0, 3.0).stroked(bloodshot.edu.YELLOW, 3.0).create(bloodshot.edu.run(t, 13.0, 1.4)).draw(mut v, "curve")
-                bloodshot.edu.tex(mut v, mut stage, "int", "\\int_0^b x^2 \\, dx = \\frac{b^3}{3}", bloodshot.edu.pt(720.0, 220.0), 38.0, bloodshot.edu.linear(t, 13.4, 1.4))
-                let seen = bloodshot.edu.anim(t, 14.4, 0.4)
-                bloodshot.edu.text_at(mut v, mut stage, "b", "b = ${bloodshot.edu.decimal(b)}", bloodshot.edu.pt(720.0, 340.0), 32.0, bloodshot.edu.INK, seen, ui.FACE_MONO, 1.0)
-                bloodshot.edu.text_at(mut v, mut stage, "area_v", "area = ${bloodshot.edu.decimal(b * b * b / 3.0)}", bloodshot.edu.pt(720.0, 390.0), 32.0, bloodshot.edu.BLUE, seen, ui.FACE_MONO, 1.0)
+                ax.graph({ x => x * x }, 0.0, 3.0).stroked(framewise.YELLOW, 3.0).create(framewise.run(t, 13.0, 1.4)).draw(mut v, "curve")
+                framewise.tex(mut v, mut stage, "int", "\\int_0^b x^2 \\, dx = \\frac{b^3}{3}", framewise.pt(720.0, 220.0), 38.0, framewise.linear(t, 13.4, 1.4))
+                let seen = framewise.anim(t, 14.4, 0.4)
+                framewise.text_at(mut v, mut stage, "b", "b = ${framewise.decimal(b)}", framewise.pt(720.0, 340.0), 32.0, framewise.INK, seen, ui.FACE_MONO, 1.0)
+                framewise.text_at(mut v, mut stage, "area_v", "area = ${framewise.decimal(b * b * b / 3.0)}", framewise.pt(720.0, 390.0), 32.0, framewise.BLUE, seen, ui.FACE_MONO, 1.0)
             }
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Formulas without LaTeX", 18, Lesson { unused: 0u8 })?
+    framewise.film("Formulas without LaTeX", 18, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }

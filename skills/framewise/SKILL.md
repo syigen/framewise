@@ -53,22 +53,22 @@ pub struct Lesson { pub unused: u8 }
 impl bloodshot.Painter for Lesson {
     fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         let t = bloodshot.secs(sample.t_ns)
-        let ax = bloodshot.edu.Axes { x: 280.0, y: 130.0, w: 400.0, h: 340.0, x_min: -3.0, x_max: 3.0, y_min: -1.0, y_max: 9.0 }
+        let ax = framewise.Axes { x: 280.0, y: 130.0, w: 400.0, h: 340.0, x_min: -3.0, x_max: 3.0, y_min: -1.0, y_max: 9.0 }
         v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
-            bloodshot.edu.background(mut v)
+            framewise.background(mut v)
             let sk = bloodshot.Sketch.new()
-            ax.grid(mut sk, 1.0, 1.0, bloodshot.edu.anim(t, 0.3, 1.0))
-            ax.plot(mut sk, { x => x * x }, bloodshot.edu.linear(t, 1.5, 3.0), bloodshot.edu.YELLOW)
-            bloodshot.edu.strokes(mut v, "strokes", sk)
+            ax.grid(mut sk, 1.0, 1.0, framewise.anim(t, 0.3, 1.0))
+            ax.plot(mut sk, { x => x * x }, framewise.linear(t, 1.5, 3.0), framewise.YELLOW)
+            framewise.strokes(mut v, "strokes", sk)
 
-            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: bloodshot.edu.INK }
-            bloodshot.edu.label(mut v, mut stage, "title", "What does y = x² look like?", title, bloodshot.edu.anim(t, 0.0, 0.8))
+            let title = bloodshot.TextSpec { x: 70.0, y: 56.0, size_pt: 34.0, face: ui.FACE_SEMIBOLD, ink: framewise.INK }
+            framewise.label(mut v, mut stage, "title", "What does y = x² look like?", title, framewise.anim(t, 0.0, 0.8))
         }
     }
 }
 
 priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
-    bloodshot.edu.film("Parabola", 6, Lesson { unused: 0u8 })?
+    framewise.film("Parabola", 6, Lesson { unused: 0u8 })?
 }
 
 priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
@@ -86,7 +86,7 @@ pub fn main() -> u8 {
 
 ## Library
 
-Everything is in `lib/` under `bloodshot.edu`. Read the file before using something not listed here.
+Everything is in `lib/` under `framewise`. Read the file before using something not listed here.
 
 | Need | Use | File |
 |---|---|---|
