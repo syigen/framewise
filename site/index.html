@@ -5,157 +5,430 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Framewise: maths and science lessons as code</title>
 <meta name="description" content="Write a small program that says what the screen shows, and Framewise turns it into an MP4.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=STIX+Two+Text:ital@1&display=swap">
 <style>
-  /* Colours from lib/theme.blood */
-  :root { --bg:#0e1116; --panel:#161b23; --line:#262d38; --muted:#8b94a3; --ink:#f0f2f5; --blue:#58c4dd; --yellow:#ffd65a; }
+  :root { --bg:#0C0C0C; --panel:#161514; --raised:#272422; --wine:#3D1218; --red:#CB3842; --link:#EB5F69; --ink:#F4F1EF; --muted:#A19C99; --line:#35312F; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--ink); font:16px/1.6 system-ui, sans-serif; }
-  main, header, footer { max-width:1120px; margin:0 auto; padding:0 20px; }
-  header { padding-top:56px; }
-  h1 { font-size:clamp(36px, 7vw, 60px); line-height:1.1; }
-  h2 { font-size:24px; margin:56px 0 16px; border-bottom:1px solid var(--line); padding-bottom:8px; }
-  h3 { font-size:16px; }
-  .code { position:relative; }
-  .code pre { padding-right:80px; }
-  .copy { position:absolute; top:8px; right:8px; background:var(--line); color:var(--ink); border:0; border-radius:6px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer; }
-  .built { margin-bottom:20px; }
-  #ai h3 { margin:24px 0 6px; }
-  #ai pre { margin-bottom:16px; }
-  a { color:var(--blue); }
-  .lead { color:var(--muted); font-size:19px; max-width:40em; margin:12px 0 20px; }
-  .button { display:inline-block; background:var(--yellow); color:var(--bg); padding:8px 18px; border-radius:6px; text-decoration:none; font-weight:600; }
-  video { display:block; width:100%; aspect-ratio:16/9; background:#000; }
-  .hero { margin-top:32px; border:1px solid var(--line); border-radius:10px; }
-  pre { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; overflow-x:auto; font-size:14px; }
-  blockquote { border-left:3px solid var(--yellow); padding-left:14px; margin:0 0 16px; font-size:19px; }
-  section > p, .note { color:var(--muted); margin-bottom:16px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap:20px; }
-  figure { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-  figcaption { padding:12px 16px 16px; }
-  figcaption p { color:var(--muted); font-size:14px; margin:4px 0; }
-  figcaption a { font-size:14px; }
-  nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:56px; }
-  nav button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font:inherit; font-size:14px; cursor:pointer; }
-  nav button span { color:var(--muted); margin-left:4px; }
-  nav button[aria-pressed="true"] { background:var(--yellow); color:var(--bg); border-color:var(--yellow); }
-  nav button[aria-pressed="true"] span { color:var(--bg); }
-  .group h2 { margin-top:36px; }
-  footer { color:var(--muted); font-size:14px; padding-top:56px; padding-bottom:40px; }
+  [hidden] { display:none !important; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--bg) radial-gradient(1000px 760px at 24% 0, #260C11, var(--bg)) no-repeat; color:var(--ink);
+         font:17px/1.5 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; letter-spacing:-.012em; overflow-x:hidden; }
+  a { color:var(--link); }
+  a:hover { color:#FF9AA1; }
+  button, input { font:inherit; }
+  button { cursor:pointer; border:0; }
+  :focus-visible { outline:3px solid var(--ink); outline-offset:3px; }
+  pre, code { font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:0; }
+  pre { font-size:15px; line-height:1.7; overflow-x:auto; text-align:left; scrollbar-width:thin; scrollbar-color:#57524F transparent; }
+
+  nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 32px; max-width:1080px; margin:0 auto; padding:8px 24px; font-size:14px; }
+  nav a, nav a:hover { color:var(--ink); text-decoration:none; padding:12px 0; }
+  nav .brand { font-weight:600; font-size:17px; }
+  nav div { display:flex; flex-wrap:wrap; gap:0 28px; }
+
+  header { padding:40px 24px 0; text-align:center; }
+  .letters { display:flex; gap:clamp(3px, .6vw, 8px); max-width:860px; margin:0 auto; padding:clamp(28px,4vw,56px) 0 clamp(44px,5vw,72px); font-size:clamp(20px,4.4vw,58px); line-height:1; font-weight:600; }
+  .letters span { flex:1 1 0; min-width:0; aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:50%; background:var(--red); color:#fff; }
+  .letters span:nth-child(3n+2) { border-radius:22%; background:var(--raised); color:var(--ink); }
+  .letters span:nth-child(3n) { border-radius:50% 50% 12% 12%; background:var(--wine); color:var(--ink); }
+  h1 { margin:0 auto; max-width:900px; font-size:clamp(42px,6.2vw,84px); line-height:1.05; font-weight:600; letter-spacing:-.045em; text-wrap:balance; }
+  .lead { margin:24px auto 32px; max-width:600px; font-size:clamp(19px,1.8vw,24px); line-height:1.4; color:var(--muted); text-wrap:balance; }
+  .actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+  .actions a { text-decoration:none; font-weight:500; padding:12px 26px; border-radius:99px; }
+  .actions .primary { background:var(--red); color:#fff; }
+
+  .stage { max-width:1200px; margin:64px auto 0; background:var(--panel); border-radius:clamp(20px,2.6vw,36px); padding:clamp(16px,3.4vw,48px); }
+  .stage svg { display:block; width:100%; height:auto; }
+  .player { display:flex; align-items:center; gap:20px; max-width:640px; margin:24px auto 0; }
+  .player button { flex:none; width:48px; height:48px; border-radius:50%; background:var(--raised); color:var(--ink); display:flex; align-items:center; justify-content:center; }
+  .player input { flex:1; min-width:0; height:44px; accent-color:var(--red); cursor:pointer; }
+  .player output { flex:none; width:48px; text-align:right; font-size:15px; font-variant-numeric:tabular-nums; }
+
+  section { max-width:1128px; margin:0 auto; padding:152px 24px 0; text-align:center; }
+  #lessons { max-width:1248px; padding-top:136px; }
+  h2 { font-size:clamp(34px,4vw,56px); line-height:1.08; font-weight:600; letter-spacing:-.04em; text-wrap:balance; }
+  .sub { margin:16px auto 40px; max-width:620px; font-size:21px; color:var(--muted); }
+  .pill { height:48px; padding:0 26px; border-radius:99px; font-weight:600; background:var(--ink); color:var(--bg); }
+  .pill.primary { background:var(--red); color:#fff; }
+  #pick { margin:14px 0 26px; min-height:30px; font-size:20px; font-weight:600; }
+
+  .cards { display:flex; flex-wrap:wrap; gap:20px; text-align:left; }
+  .card { flex:1 1 215px; min-width:0; max-width:100%; padding:28px; text-decoration:none; border-radius:32px; background:var(--panel); color:var(--ink); --main:var(--red); --soft:var(--wine); --edge:var(--panel); }
+  .card:hover { color:var(--ink); transform:rotate(-1.5deg) scale(1.02); }
+  .card.wine { background:var(--wine); --main:var(--link); --soft:var(--red); --edge:var(--wine); }
+  .card.red, .card.red:hover { background:var(--red); color:#fff; --main:var(--bg); --soft:#8F2730; --edge:var(--red); }
+  .card.wide { flex:2 1 400px; }
+  .card svg { display:block; width:100%; height:190px; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .card b { display:block; margin-top:20px; font-size:24px; line-height:1.2; font-weight:600; letter-spacing:-.03em; }
+  .card span { display:block; margin-top:6px; font-size:16px; }
+  @media (prefers-reduced-motion:no-preference) { .card { transition:transform .2s; } }
+
+  .all { max-width:1032px; margin:0 auto; padding-top:48px; text-align:left; }
+  .all-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px 32px; }
+  .all h3 { font-size:28px; font-weight:600; letter-spacing:-.03em; }
+  .all input { width:280px; max-width:100%; height:44px; padding:0 18px; color:var(--ink); background:var(--panel); border:0; border-radius:12px; }
+  .list { margin-top:20px; background:var(--panel); border-radius:24px; padding:0 28px; }
+  details + details { border-top:1px solid var(--line); }
+  summary { min-height:64px; display:flex; align-items:center; gap:14px; cursor:pointer; list-style:none; font-weight:500; font-size:19px; }
+  summary::-webkit-details-marker { display:none; }
+  summary span { margin-left:auto; color:var(--muted); font-weight:400; }
+  summary::after { content:""; width:8px; height:8px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); }
+  details[open] summary::after { transform:rotate(-135deg); }
+  .items { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,230px), 1fr)); gap:4px 24px; padding-bottom:24px; }
+  .items a { padding:8px 0; text-decoration:none; }
+  #no-match { padding:20px 0; }
+
+  dialog { margin:auto; width:min(960px, calc(100% - 32px)); background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:24px; padding:20px; }
+  dialog::backdrop { background:rgba(0,0,0,.8); }
+  dialog video { display:block; width:100%; aspect-ratio:16/9; background:#000; border-radius:12px; }
+  dialog h3 { margin-top:14px; font-size:24px; }
+  dialog p { color:var(--muted); }
+  dialog .row { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:14px; }
+
+  .moments { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,280px), 1fr)); gap:24px; }
+  .moments svg { display:block; width:100%; height:auto; border-radius:32px; background:var(--wine); }
+  .moments div:nth-child(2) svg { background:var(--panel); }
+  .moments div:nth-child(3) svg { background:var(--red); }
+  .moments b { display:block; margin-top:18px; font-size:21px; font-weight:600; }
+  .moments span { color:var(--muted); }
+  .sample { margin:40px auto 0; max-width:720px; background:var(--panel); border-radius:24px; padding:32px; }
+  .sample i { font-style:normal; color:var(--muted); }
+  .sample em { font-style:normal; color:var(--link); }
+
+  .bubbles { display:flex; flex-direction:column; gap:14px; max-width:860px; margin:0 auto 56px; text-align:left; }
+  .bubble { align-self:flex-start; max-width:620px; display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:20px 24px; background:var(--raised); border-radius:36px 36px 36px 6px; }
+  .bubble:nth-child(2) { align-self:flex-end; background:var(--red); border-radius:36px 36px 6px 36px; }
+  .bubble span { flex:1 1 260px; font-size:20px; line-height:1.35; font-weight:500; }
+  .bubble button { flex:none; height:44px; padding:0 20px; border-radius:99px; background:var(--ink); color:var(--bg); font-weight:500; }
+
+  .tools { background:var(--panel); border-radius:24px; padding:clamp(20px,3vw,36px); }
+  .tabs { display:flex; flex-wrap:wrap; gap:4px; width:fit-content; max-width:100%; margin:0 auto 24px; background:var(--raised); border-radius:14px; padding:4px; }
+  .tabs button { flex:1 1 auto; height:44px; padding:0 20px; border-radius:10px; font-size:15px; font-weight:500; white-space:nowrap; color:var(--ink); background:transparent; }
+  .tabs button[aria-selected="true"] { background:var(--red); color:#fff; }
+  .panel > p { margin:16px auto; max-width:680px; color:var(--muted); }
+  .code { position:relative; margin-top:12px; }
+  .code pre { background:var(--bg); border-radius:16px; padding:24px 24px 24px; padding-right:100px; }
+  .code button { position:absolute; top:12px; right:12px; padding:6px 14px; border-radius:99px; background:var(--ink); color:var(--bg); font-size:14px; font-weight:500; }
+
+  ol { display:flex; flex-wrap:wrap; align-items:flex-end; gap:0 12px; margin-top:48px; list-style:none; text-align:left; }
+  li { flex:1 1 230px; min-width:0; min-height:230px; padding:26px; background:var(--wine); border-radius:32px 32px 0 0; overflow-wrap:anywhere; }
+  li:nth-child(2) { min-height:294px; background:var(--red); color:#fff; }
+  li:nth-child(3) { min-height:358px; }
+  li:nth-child(4) { min-height:422px; background:var(--red); color:#fff; }
+  li b { display:block; font-size:48px; line-height:1; font-weight:600; letter-spacing:-.04em; }
+  li strong { display:block; margin:14px 0 6px; font-size:19px; line-height:1.3; font-weight:600; }
+  li code { font-size:15px; line-height:1.55; }
+
+  footer { background:var(--panel); font-size:14px; }
+  footer div { max-width:1080px; margin:0 auto; padding:28px 24px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 40px; }
+  footer a, footer a:hover { color:var(--ink); }
+  @media (max-width:700px) { section, #lessons { padding-top:96px; } li, li:nth-child(n) { min-height:0; border-radius:24px; margin-bottom:12px; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Framewise</h1>
-  <p class="lead">Maths and science lessons, written as code and rendered as video. You write a small program that says what the screen shows, and Framewise turns it into an MP4.</p>
-  <p class="built">Built with the <a href="https://blood-lang.org">Blood</a> programming language and the <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a> film engine.</p>
-  <a class="button" href="#examples">See the examples</a> &nbsp; <a href="#ai">Use it with AI</a> &nbsp; <a href="{{REPO}}">View on GitHub</a>
-  <video class="hero" autoplay muted loop playsinline controls poster="posters/{{HERO}}.jpg" src="videos/{{HERO}}.mp4" aria-label="A sine curve traced from the unit circle"></video>
+<nav aria-label="Main">
+  <a class="brand" href="#top">Framewise</a>
+  <div>
+    <a href="#lessons">Lessons</a>
+    <a href="#how">How it works</a>
+    <a href="#ai">AI</a>
+    <a href="#start">Setup</a>
+    <a href="{{REPO}}">GitHub</a>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="letters" aria-hidden="true"><span>F</span><span>r</span><span>a</span><span>m</span><span>e</span><span>w</span><span>i</span><span>s</span><span>e</span></div>
+  <h1>Lessons that move. Written as code.</h1>
+  <p class="lead">Write a small program that says what the screen shows. Framewise turns it into a maths or science video.</p>
+  <div class="actions"><a class="primary" href="#start">Get started</a><a href="#lessons">See the lessons</a></div>
+  <div class="stage">
+    <svg viewBox="0 0 1200 420" role="img" aria-label="A point moves round a circle and its height draws a sine wave">
+      <g stroke="#F4F1EF" stroke-width="3" fill="none">
+        <path class="axis" d="M60 205H1150" pathLength="1" stroke-dasharray="1 1"></path>
+        <path class="axis" d="M210 360V50" pathLength="1" stroke-dasharray="1 1"></path>
+      </g>
+      <circle id="ring" cx="210" cy="205" r="120" fill="none" stroke="#A19C99" stroke-width="5" pathLength="1" stroke-dasharray="1 1"></circle>
+      <g id="ticks" fill="#F4F1EF" font-family="'STIX Two Text', serif" font-style="italic" font-size="32" text-anchor="middle">
+        <text x="578" y="188">π</text><text x="772" y="244">2π</text><text x="957" y="188">3π</text><text x="1136" y="244">4π</text>
+      </g>
+      <path id="curve" fill="none" stroke="#CB3842" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+      <g id="dot">
+        <line id="radius" x1="210" y1="205" stroke="#F4F1EF" stroke-width="5"></line>
+        <line id="guide" stroke="#CB3842" stroke-width="2" stroke-dasharray="6 7"></line>
+        <circle id="point" r="11" fill="#CB3842"></circle>
+        <circle id="tip" r="8" fill="#F4F1EF"></circle>
+      </g>
+    </svg>
+    <div class="player">
+      <button type="button" id="play" aria-label="Play"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><path id="play-icon" d="M4 2l12 7L4 16z"></path></svg></button>
+      <input type="range" id="time" min="0" max="8" step="0.05" value="8" aria-label="Time in seconds">
+      <output id="time-text">8.0 s</output>
+    </div>
+  </div>
 </header>
+
 <main>
-<section>
-  <h2>The idea</h2>
-  <blockquote>What should the screen look like at time <code>t</code>?</blockquote>
-  <p>Your answer is a function. Give it a time and it draws that moment, so any frame can be drawn on its own and the same code always gives the same picture.</p>
-  <pre><code>let t = bloodshot.secs(sample.t_ns)                        // seconds since the film began
+<section id="lessons">
+  <h2>Pick one to play with.</h2>
+  <p class="sub">{{COUNT}} videos, each rendered from Blood code, with its source.</p>
+  <button type="button" class="pill primary" id="surprise">Choose for me</button>
+  <p id="pick" aria-live="polite"></p>
+  <div class="cards">
+{{CARDS}}
+  </div>
+  <div class="all">
+    <div class="all-head">
+      <h3>All lessons</h3>
+      <input type="search" id="find" aria-label="Find a lesson" placeholder="Search">
+    </div>
+    <div class="list">
+{{LISTS}}
+      <p id="no-match" hidden>No lesson has that name. Try a shorter word, or clear the search.</p>
+    </div>
+  </div>
+</section>
 
-ax.grid(mut sk, 1.0, 1.0, framewise.anim(t, 0.3, 1.0))  // grid appears, 0.3 s to 1.3 s
-ax.plot(mut sk, { x => x * x }, framewise.linear(t, 1.5, 3.0), framewise.YELLOW)
-                                                           // curve draws itself, 1.5 s to 4.5 s</code></pre>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <video controls playsinline></video>
+  <h3 id="viewer-title"></h3>
+  <p></p>
+  <div class="row"><a>Source</a><form method="dialog"><button class="pill">Close</button></form></div>
+</dialog>
+
+<section id="how">
+  <h2>Pick a moment. See the frame.</h2>
+  <p class="sub">A lesson is a function of time. The same code always gives the same picture.</p>
+  <div class="moments">
+    <div><svg viewBox="0 0 300 160" aria-hidden="true"><path d="M30 0V160M90 0V160M150 0V160M210 0V160M270 0V160M0 20H300M0 60H300M0 100H300M0 140H300" stroke="#A19C99" stroke-width="1.5" opacity=".3"></path></svg><b>0.8 seconds</b><span>The grid is half visible.</span></div>
+    <div><svg viewBox="0 0 300 160" aria-hidden="true"><path d="M30 0V160M90 0V160M150 0V160M210 0V160M270 0V160M0 20H300M0 60H300M0 100H300M0 140H300" stroke="#A19C99" stroke-width="1.5" opacity=".6"></path><path d="M30 12Q150 268 270 12" fill="none" stroke="#CB3842" stroke-width="7" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset=".67"></path></svg><b>2.5 seconds</b><span>A third of the curve is drawn.</span></div>
+    <div><svg viewBox="0 0 300 160" aria-hidden="true"><path d="M30 0V160M90 0V160M150 0V160M210 0V160M270 0V160M0 20H300M0 60H300M0 100H300M0 140H300" stroke="#0C0C0C" stroke-width="1.5" opacity=".6"></path><path d="M30 12Q150 268 270 12" fill="none" stroke="#FFFFFF" stroke-width="7"></path></svg><b>4.5 seconds</b><span>The curve is complete.</span></div>
+  </div>
+  <pre class="sample" tabindex="0"><i>// seconds since the film began</i>
+let t = bloodshot.secs(sample.t_ns)
+
+<i>// grid appears, 0.3 s to 1.3 s</i>
+ax.grid(mut sk, 1.0, 1.0,
+  framewise.anim(t, 0.3, 1.0))
+
+<i>// curve draws itself, 1.5 s to 4.5 s</i>
+ax.plot(mut sk, { x =&gt; x * x },
+  framewise.linear(t, 1.5, 3.0),
+  <em>framewise.YELLOW</em>)</pre>
 </section>
-<section>
-  <h2>Quick start</h2>
-  <p>Needs a Mac with Apple Silicon (macOS 15 or later), the Xcode Command Line Tools and <code>ffmpeg</code>.</p>
-  <pre><code>git clone {{REPO}}.git &amp;&amp; cd framewise
-./anim setup               # once: fetches and prepares the engine
-./anim list                # see the available lessons
-./anim render sine_wave    # make out/sine_wave.mp4</code></pre>
-</section>
-<section id="blood">
-  <h2>Built with Blood</h2>
-  <p>Framewise is written in <a href="https://github.com/anomalyco/blood">Blood</a>, a general-purpose language that compiles to native code, and it renders with <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>, a code-first film studio written in Blood. The lessons, the shared library and Lesson Studio are all Blood code, so the examples below also show what you can build with the language.</p>
-  <p>Blood and Bloodshot are early and change quickly. Framewise uses the Blood version that Bloodshot pins, and <code>./anim setup</code> fetches it for you.</p>
-</section>
+
 <section id="ai">
-  <h2>Make lessons with AI</h2>
-  <p>You don't have to write the code yourself. The <a href="{{REPO}}/blob/main/skills/framewise/SKILL.md">Framewise skill</a> teaches an AI tool how to plan, write, check and render a lesson. Copy a block below to get started.</p>
-
-  <h3>Install the skill</h3>
-  <p>You only need the skill file. The first time you ask for a lesson, the AI downloads and sets up Framewise in <code>~/framewise</code> for you.</p>
-  <p>Claude Code:</p>
-  <pre><code>mkdir -p ~/.claude/skills/framewise
+  <h2>Or just describe it.</h2>
+  <p class="sub">Add the Framewise skill to your AI tool. It plans, writes, checks and renders the lesson for you.</p>
+  <div class="bubbles">
+    <div class="bubble"><span>Make a 20 second lesson for 14 year olds that shows why the area of a circle is πr².</span></div>
+    <div class="bubble"><span>Make a 30 second animation of how a sine wave comes from a circle.</span></div>
+    <div class="bubble"><span>Animate a ball thrown at 45 degrees and show its horizontal and vertical velocity.</span></div>
+  </div>
+  <div class="tools">
+    <div class="tabs" aria-label="Ways to use an AI tool">
+      <button type="button" id="tab-install" aria-controls="panel-install">Install the skill</button>
+      <button type="button" id="tab-nothing" aria-controls="panel-nothing">Install nothing</button>
+      <button type="button" id="tab-folder" aria-controls="panel-folder">In the project folder</button>
+      <button type="button" id="tab-chat" aria-controls="panel-chat">Chat assistant</button>
+    </div>
+    <div class="panel" id="panel-install" aria-labelledby="tab-install">
+      <p>You only need the skill file. The first time you ask for a lesson, the AI downloads and sets up Framewise in <code>~/framewise</code> for you.</p>
+      <p>Claude Code:</p>
+      <pre><code>mkdir -p ~/.claude/skills/framewise
 curl -fsSL https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md \
   -o ~/.claude/skills/framewise/SKILL.md</code></pre>
-  <p>Codex:</p>
-  <pre><code>mkdir -p ~/.agents/skills/framewise
+      <p>Codex:</p>
+      <pre><code>mkdir -p ~/.agents/skills/framewise
 curl -fsSL https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md \
   -o ~/.agents/skills/framewise/SKILL.md</code></pre>
-  <p>Then start <code>claude</code> or <code>codex</code> in any folder and ask:</p>
-  <pre><code>Use the framewise skill to make a lesson about how a sine wave comes from a circle.</code></pre>
-
-  <h3>Or install nothing</h3>
-  <p>Paste this into an AI tool that can run commands:</p>
-  <pre><code>Read https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md
+      <p>Then start <code>claude</code> or <code>codex</code> in any folder and ask:</p>
+      <pre><code>Use the framewise skill to make a lesson about how a sine wave comes from a circle.</code></pre>
+    </div>
+    <div class="panel" id="panel-nothing" aria-labelledby="tab-nothing">
+      <p>Paste this into an AI tool that can run commands:</p>
+      <pre><code>Read https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md
 and follow it to make me a lesson. Ask me what the lesson should explain.</code></pre>
-
-  <h3>Already have the project folder?</h3>
-  <p>Start your tool inside it. Nothing to install.</p>
-
-  <h3>Claude Code</h3>
-  <p>Start it in the project folder. It loads the skill by itself.</p>
-  <pre><code>cd framewise
-claude</code></pre>
-
-  <h3>Codex</h3>
-  <p>Start it in the project folder. Codex reads <code>AGENTS.md</code>, which points it to the skill.</p>
-  <pre><code>cd framewise
-codex</code></pre>
-
-  <h3>Other coding tools</h3>
-  <p>If the tool can edit files and run commands, open the project folder and begin with:</p>
-  <pre><code>Read skills/framewise/SKILL.md and follow it.</code></pre>
-
-  <h3>Chat assistants</h3>
-  <p>If it can only chat, give it the <a href="https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md">skill file</a> and ask for a complete <code>main.blood</code>. Run <code>./anim new my_lesson</code>, paste the code into <code>lessons/my_lesson/main.blood</code>, then run <code>./anim check my_lesson</code>. Send any errors back until it prints <code>CLEAN</code>.</p>
-
-  <h3>What to ask</h3>
-  <p>Ask one question per lesson, and say how long it should be and who it is for.</p>
-  <pre><code>Make a 20 second lesson for 14 year olds that shows why the area of a circle is πr².
-Make a 30 second animation of how a sine wave comes from a circle.
-Animate a ball thrown at 45 degrees and show its horizontal and vertical velocity.</code></pre>
-  <p>Ask for changes in the same way: "slow down the second step" or "make the labels bigger". Watch the result and check the maths before you teach with it.</p>
+    </div>
+    <div class="panel" id="panel-folder" aria-labelledby="tab-folder">
+      <p>Start your tool inside the project folder. There is nothing to install: Claude Code loads the skill by itself, and Codex reads <code>AGENTS.md</code>, which points it to the skill.</p>
+      <pre><code>cd framewise
+claude        # or: codex</code></pre>
+      <p>With another tool that can edit files and run commands, open the folder and begin with:</p>
+      <pre><code>Read skills/framewise/SKILL.md and follow it.</code></pre>
+    </div>
+    <div class="panel" id="panel-chat" aria-labelledby="tab-chat">
+      <p>If it can only chat, give it the <a href="https://raw.githubusercontent.com/syigen/framewise/main/skills/framewise/SKILL.md">skill file</a> and ask for a complete <code>main.blood</code>. Paste it into <code>lessons/my_lesson/main.blood</code>, then check it. Send any errors back until it prints <code>CLEAN</code>.</p>
+      <pre><code>./anim new my_lesson
+./anim check my_lesson</code></pre>
+    </div>
+  </div>
+  <p class="sub">Ask one question per lesson, and say how long it should be and who it is for. Watch the result and check the maths before you teach with it.</p>
 </section>
-<nav id="examples" aria-label="Example categories">
-{{FILTERS}}
-</nav>
-{{GALLERY}}
+
+<section id="start">
+  <h2>Set up in four commands.</h2>
+  <p class="sub">For a Mac with Apple Silicon (macOS 15 or later), Linux, or Windows x64 (experimental). See the <a href="{{REPO}}#quick-start">setup steps for your system</a> first.</p>
+  <button type="button" class="pill" id="copy-steps">Copy all four commands</button>
+  <ol>
+    <li><b>1</b><strong>Get the project</strong><code>git clone {{REPO}}.git &amp;&amp; cd framewise</code></li>
+    <li><b>2</b><strong>Set up the engine, once</strong><code>./anim setup</code></li>
+    <li><b>3</b><strong>See the lessons</strong><code>./anim list</code></li>
+    <li><b>4</b><strong>Make out/sine_wave.mp4</strong><code>./anim render sine_wave</code></li>
+  </ol>
+</section>
 </main>
-<footer>
-  <p>Built with <a href="https://blood-lang.org">Blood</a> and <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>. Apache License 2.0. The Manim ports are based on <a href="https://github.com/ManimCommunity/manim">Manim Community</a> (MIT); see <a href="{{REPO}}/blob/main/THIRD_PARTY_NOTICES.md">third party notices</a>.</p>
-</footer>
+
+<footer><div>
+  <span>Built with <a href="https://blood-lang.org">Blood</a> and <a href="https://github.com/anomalyco/bloodshot">Bloodshot</a>. Apache License 2.0. Manim ports based on <a href="https://github.com/ManimCommunity/manim">Manim Community</a> (MIT); see <a href="{{REPO}}/blob/main/THIRD_PARTY_NOTICES.md">third party notices</a>.</span>
+  <a href="{{REPO}}">View on GitHub</a>
+</div></footer>
+
 <script>
-  for (const pre of document.querySelectorAll('pre')) {
-    const box = document.createElement('div');
-    box.className = 'code';
-    pre.replaceWith(box);
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'copy';
-    copy.textContent = 'Copy';
-    copy.addEventListener('click', () => navigator.clipboard.writeText(pre.textContent).then(() => {
-      copy.textContent = 'Copied';
-      setTimeout(() => copy.textContent = 'Copy', 1500);
-    }, () => copy.textContent = 'Select and copy'));
-    box.append(pre, copy);
-  }
-  const buttons = document.querySelectorAll('nav button');
-  for (const button of buttons) button.addEventListener('click', () => {
-    const group = button.dataset.group;
-    for (const b of buttons) b.setAttribute('aria-pressed', b === button);
-    for (const s of document.querySelectorAll('.group')) {
-      s.hidden = group !== 'all' && s.id !== group;
-      if (s.hidden) for (const v of s.querySelectorAll('video')) v.pause();
+  const $ = id => document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // The hero: everything on screen is a function of t, from 0 to 8 seconds.
+  const clamp = n => Math.max(0, Math.min(1, n));
+  const letters = document.querySelectorAll('.letters span');
+  let t = 8, frame = 0;
+  function draw() {
+    const u = clamp((t - 2) / 6), angle = u * 4 * Math.PI;
+    const px = 210 + 120 * Math.cos(angle), py = 205 - 120 * Math.sin(angle), tipX = 370 + 740 * u;
+    const set = (id, values) => { for (const k in values) $(id).setAttribute(k, values[k]); };
+    for (const a of document.querySelectorAll('.axis')) a.setAttribute('stroke-dashoffset', 1 - clamp(t));
+    set('ring', { 'stroke-dashoffset': 1 - clamp(t - 1) });
+    set('ticks', { opacity: clamp(t) });
+    set('dot', { opacity: t >= 2 ? 1 : 0 });
+    set('radius', { x2: px, y2: py });
+    set('guide', { x1: px, y1: py, x2: tipX, y2: py });
+    set('point', { cx: px, cy: py });
+    set('tip', { cx: tipX, cy: py });
+    let d = '';
+    for (let i = 0, n = Math.ceil(160 * u); u > 0 && i <= n; i++) {
+      const k = i / n;
+      d += (i ? 'L' : 'M') + (370 + 740 * u * k).toFixed(1) + ' ' + (205 - 120 * Math.sin(angle * k)).toFixed(1);
     }
+    set('curve', { d });
+    letters.forEach((letter, i) => {
+      const wave = Math.sin(angle * 1.5 - i * 0.75);
+      letter.style.transform = `translateY(${(wave * 30).toFixed(1)}%) rotate(${(wave * 7).toFixed(1)}deg)`;
+    });
+    $('time').value = t;
+    $('time-text').textContent = t.toFixed(1) + ' s';
+  }
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    $('play').setAttribute('aria-label', 'Play');
+    $('play-icon').setAttribute('d', 'M4 2l12 7L4 16z');
+  }
+  // Plays once, then rests on the finished picture.
+  function play(from) {
+    stop();
+    const start = performance.now() - from * 1000;
+    $('play').setAttribute('aria-label', 'Pause');
+    $('play-icon').setAttribute('d', 'M4 2h4v14H4zM11 2h4v14h-4z');
+    const tick = now => {
+      t = Math.max(0, Math.min(8, (now - start) / 1000));
+      draw();
+      if (t < 8) frame = requestAnimationFrame(tick); else stop();
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  $('play').addEventListener('click', () => frame ? stop() : play(t >= 8 ? 0 : t));
+  $('time').addEventListener('input', () => { stop(); t = Number($('time').value); draw(); });
+  calm.addEventListener('change', () => { if (calm.matches) stop(); });
+  draw();
+  if (!calm.matches) play(0);
+
+  // Videos open in a viewer. Without JavaScript the links open the MP4 itself.
+  const viewer = $('viewer'), video = viewer.querySelector('video');
+  function watch(link) {
+    video.src = link.href;
+    video.poster = `posters/${link.dataset.name}.jpg`;
+    $('viewer-title').textContent = link.dataset.title;
+    viewer.querySelector('p').textContent = link.dataset.text;
+    viewer.querySelector('a').href = link.dataset.source;
+    viewer.showModal();
+    video.play().catch(() => {});
+  }
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a[data-name]');
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    watch(link);
   });
+  viewer.addEventListener('close', () => video.pause());
+
+  const lessons = [...document.querySelectorAll('.items a')];
+  $('surprise').addEventListener('click', () => {
+    const link = lessons[Math.floor(Math.random() * lessons.length)].cloneNode(true);
+    link.textContent = `Watch "${link.dataset.title}"`;
+    $('pick').replaceChildren(link);
+  });
+  const groups = [...document.querySelectorAll('.list details')];
+  $('find').addEventListener('input', () => {
+    const word = $('find').value.trim().toLowerCase();
+    let any = false;
+    for (const group of groups) {
+      let found = false;
+      for (const a of group.querySelectorAll('a')) {
+        a.hidden = !`${a.textContent} ${group.dataset.heading}`.toLowerCase().includes(word);
+        if (!a.hidden) found = any = true;
+      }
+      group.hidden = !found;
+      group.open = word ? found : group === groups[0];
+    }
+    $('no-match').hidden = any;
+  });
+
+  function copyOn(button, text) {
+    const normal = button.textContent;
+    const say = word => { button.textContent = word; setTimeout(() => button.textContent = normal, 1800); };
+    button.addEventListener('click', () => navigator.clipboard.writeText(text).then(() => say('Copied'), () => say('Not copied')));
+  }
+  for (const pre of document.querySelectorAll('.panel pre')) {
+    const box = document.createElement('div'), button = document.createElement('button');
+    box.className = 'code';
+    button.type = 'button';
+    button.textContent = 'Copy';
+    pre.replaceWith(box);
+    box.append(pre, button);
+    copyOn(button, pre.textContent);
+  }
+  for (const bubble of document.querySelectorAll('.bubble')) {
+    const button = document.createElement('button'), text = bubble.textContent.trim();
+    button.type = 'button';
+    button.textContent = 'Copy';
+    bubble.append(button);
+    copyOn(button, text);
+  }
+  copyOn($('copy-steps'), [...document.querySelectorAll('li code')].map(c => c.textContent).join('\n'));
+
+  // Without JavaScript every panel stays visible; the tab roles are added only when it runs.
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  function select(tab) {
+    for (const other of tabs) {
+      other.setAttribute('aria-selected', other === tab);
+      other.tabIndex = other === tab ? 0 : -1;
+      $(other.getAttribute('aria-controls')).hidden = other !== tab;
+    }
+  }
+  document.querySelector('.tabs').setAttribute('role', 'tablist');
+  tabs.forEach((tab, i) => {
+    tab.setAttribute('role', 'tab');
+    $(tab.getAttribute('aria-controls')).setAttribute('role', 'tabpanel');
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      select(next);
+      next.focus();
+    });
+  });
+  select(tabs[0]);
 </script>
 </body>
 </html>

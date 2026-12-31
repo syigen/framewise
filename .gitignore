@@ -6,3 +6,7 @@ _site/
 /lessons/linear_regression_2_formula/
 /lessons/linear_regression_3_learning/
 /lessons/linear_regression_4_real_world/
+
+# API keys and voice recordings stay on this computer
+/.env
+/voice/
