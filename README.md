@@ -101,11 +101,24 @@ The first build takes a few minutes.
                               # 2. edit lessons/pendulum/main.blood
 ./anim check pendulum         # 3. look for problems in every frame, until it says CLEAN
 ./anim still pendulum 240     # 4. look at one frame (240 = 4 seconds) -> out/
-./anim render pendulum        # 5. make the video (1080p, 60 fps) -> out/
+./anim preview pendulum       # 5. scrub through the film in a window (macOS only)
+./anim render pendulum        # 6. make the video (1080p, 60 fps) -> out/
 ```
 
 A good lesson answers **one question** in a few steps. For example, *Where does a sine wave come
 from?* shows a circle, moves a point round it, and traces the point's height into a wave.
+
+## Look before you render
+
+A full render takes the longest, so look at the lesson first:
+
+| Command | What you get |
+|---|---|
+| `./anim preview <name>` | A window where you scrub through the film (macOS only) |
+| `./anim still <name> <frame>` | One frame as a picture in `out/` |
+| `./anim strip <name>` | A sheet of frames from across the whole film, in `out/` |
+
+The preview does not reload when you edit a lesson. Close the window and run the command again.
 
 ## Use it with AI tools
 
