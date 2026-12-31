@@ -1,0 +1,18 @@
+namespace framewise
+
+test "table: rows, size and cell centres" {
+    let cells: [str; 4] = ["a", "b", "c", "d"]
+    let t = Table.of(cells, 2, pt(480.0, 270.0))
+    assert t.rows() == 2
+    assert about(t.height(), 91.2)
+    assert about(t.cell_center(0, 0).x + t.cell_center(0, 1).x, 960.0, 0.05)
+    assert about(t.cell_center(0, 0).y + t.cell_center(1, 0).y, 540.0, 0.05)
+    assert about(t.row_box(0).bounds().w, t.width(), 0.05)
+    assert about(t.col_box(1).bounds().h, t.height(), 0.05)
+    assert about(t.cell_box(1, 1).bounds().h, t.row_h, 0.05)
+}
+
+test "table: a short last row still counts" {
+    let cells: [str; 3] = ["a", "b", "c"]
+    assert Table.of(cells, 2, pt(0.0, 0.0)).rows() == 2
+}

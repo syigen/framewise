@@ -1,0 +1,19 @@
+namespace framewise
+
+test "tidy_svg: drops what editors write" {
+    assert tidy_svg(r#"<?xml version="1.0"?><!-- c --><svg><title>t</title></svg>"#) == "<svg></svg>"
+}
+
+test "svg_shapes: one item a shape, at the height asked for" {
+    let src = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="0" y="0" width="10" height="10"/><circle cx="5" cy="5" r="2"/></svg>"#
+    let g = try { svg_shapes(src, pt(100.0, 100.0), 60.0)? } catch { _ => { assert false; return } }
+    assert g.len() == 2
+    assert about(g.bounds().h, 60.0, 0.1)
+    assert at_point(g.center(), 100.0, 100.0, 0.1)
+}
+
+test "svg_shapes: text is refused" {
+    let src = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text>hi</text></svg>"#
+    let refused = try { let _ = svg_shapes(src, pt(0.0, 0.0), 60.0)?; false } catch { _ => true }
+    assert refused
+}

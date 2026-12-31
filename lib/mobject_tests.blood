@@ -1,0 +1,56 @@
+namespace framewise
+
+priv fn line() -> Mobject { Mobject.line(pt(0.0, 0.0), pt(100.0, 0.0)) }
+
+test "points: polar turns anticlockwise on screen" {
+    assert at_point(polar(pt(10.0, 10.0), 10.0, 0.0), 20.0, 10.0)
+    assert at_point(polar(pt(10.0, 10.0), 10.0, 1.5707964), 10.0, 0.0)
+}
+
+test "shapes: bounds and contours" {
+    assert about(Mobject.circle(pt(0.0, 0.0), 10.0).bounds().w, 20.0, 0.1)
+    assert about(Mobject.rectangle(pt(0.0, 0.0), 40.0, 10.0).bounds().h, 10.0)
+    assert Mobject.triangle(pt(0.0, 0.0), 10.0).path.contours[0].closed
+    assert Mobject.star(pt(0.0, 0.0), 10.0, 5.0).path.contours.len() == 1
+    assert Mobject.annulus(pt(0.0, 0.0), 5.0, 10.0).path.contours.len() == 2
+    assert Mobject.arrow(pt(0.0, 0.0), pt(100.0, 0.0)).path.contours.len() == 2
+    assert Mobject.double_arrow(pt(0.0, 0.0), pt(100.0, 0.0)).path.contours.len() == 4
+    assert Mobject.dashed_line(pt(0.0, 0.0), pt(100.0, 0.0), 10.0).path.contours.len() == 5
+    assert about(Mobject.brace(pt(0.0, 0.0), pt(100.0, 0.0), 18.0).bounds().w, 100.0, 0.1)
+}
+
+test "style: faded multiplies and clamps" {
+    assert line().faded(0.5).faded(0.5).opacity == 0.25
+    assert line().faded(2.0).opacity == 1.0
+    assert line().faded(-1.0).opacity == 0.0
+    assert line().colored(RED).fill == RED
+}
+
+test "geometry: move, scale, rotate and place" {
+    assert at_point(line().shift(5.0, 5.0).center(), 55.0, 5.0)
+    assert at_point(line().move_to(pt(0.0, 0.0)).center(), 0.0, 0.0)
+    assert about(line().scale(2.0).bounds().w, 200.0)
+    assert about(line().rotate(1.5707964).bounds().h, 100.0, 0.05)
+    assert at_point(line().point_at(0.5), 50.0, 0.0)
+    let below = line().next_to(line(), 0.0, 1.0, 10.0)
+    assert at_point(below.center(), 50.0, 10.0)
+    assert line().add(line()).path.contours.len() == 2
+}
+
+test "animations: ends of each progress" {
+    assert about(line().create(0.5).bounds().w, 50.0, 0.5)
+    assert about(line().create(1.0).bounds().w, 100.0)
+    assert line().fade_in(0.0).opacity == 0.0
+    assert line().grow(0.0).opacity == 0.0
+    assert about(line().grow(1.0).bounds().w, 100.0)
+    assert about(line().indicate(0.0).bounds().w, 100.0)
+    assert about(line().indicate(0.5).bounds().w, 120.0, 0.5)
+    assert about(line().wave(1.0).bounds().h, 0.0)
+}
+
+test "morph: from one outline to the other" {
+    let to = Mobject.line(pt(0.0, 100.0), pt(100.0, 100.0))
+    assert about(line().morph(to, 0.0).center().y, 0.0)
+    assert about(line().morph(to, 0.5).center().y, 50.0, 0.1)
+    assert about(line().morph(to, 1.0).center().y, 100.0)
+}

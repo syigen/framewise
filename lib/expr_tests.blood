@@ -1,0 +1,39 @@
+namespace framewise
+
+priv fn value(source: str, x: f32) -> f32 {
+    let e = Expr.parse(source) catch { BadExpr { .. } => return -12345.0 }
+    e.eval(x)
+}
+
+priv fn rejects(source: str) -> bool {
+    let _ = Expr.parse(source) catch { BadExpr { .. } => return true }
+    false
+}
+
+test "expr: precedence, powers and implied multiplication" {
+    assert value("2x + 1", 3.0) == 7.0
+    assert value("(1 + 2) * 3", 0.0) == 9.0
+    assert value("10 - 4 - 3", 0.0) == 3.0
+    assert value("-x^2", 3.0) == -9.0
+    assert value("2^3^2", 0.0) == 512.0
+    assert value("3(x + 1)", 1.0) == 6.0
+}
+
+test "expr: functions and constants" {
+    assert about(value("sin(pi)", 0.0), 0.0)
+    assert about(value("sqrt(x)", 16.0), 4.0)
+    assert about(value("abs(x)", -2.5), 2.5)
+    assert about(value("ln(e)", 0.0), 1.0)
+    assert about(value("exp(0) + cos(0) + tan(0)", 0.0), 2.0)
+}
+
+test "expr: bad input is rejected" {
+    assert rejects("")
+    assert rejects("1 +")
+    assert rejects("(x")
+    assert rejects("x)")
+    assert rejects("foo(x)")
+    assert rejects("sin x")
+    assert rejects("1.2.3")
+    assert rejects("----------------------------------------------x")
+}

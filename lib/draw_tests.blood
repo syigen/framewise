@@ -1,0 +1,10 @@
+namespace framewise
+
+test "dot: a radius of zero records nothing" {
+    let sk = bloodshot.Sketch.new()
+    dot(mut sk, pt(10.0, 10.0), 0.0, INK)
+    assert sk.n == 0
+    dot(mut sk, pt(10.0, 10.0), 5.0, INK)
+    assert sk.n > 0
+    assert sk.dropped == 0u32
+}

@@ -1,0 +1,29 @@
+namespace framewise
+
+test "number line, grid lines and axes" {
+    assert Mobject.number_line(pt(0.0, 0.0), 100.0, 0.0, 5.0, 1.0).path.contours.len() == 7
+    assert unit_axes().lines(5.0, 5.0).path.contours.len() == 6
+    assert unit_axes().cross().path.contours.len() == 2
+    assert unit_axes().number_ticks(5.0, 5.0).path.contours.len() == 4
+}
+
+test "graph: held inside the y range" {
+    let g = unit_axes().graph({ x => x * 100.0 }, 0.0, 10.0)
+    assert g.bounds().y >= -0.05
+    assert about(g.bounds().w, 100.0, 0.05)
+}
+
+test "riemann and bar" {
+    assert unit_axes().riemann({ x => x }, 0.0, 10.0, 2.0).path.contours.len() == 5
+    let bar = unit_axes().bar(0, 5.0, BLUE)
+    assert about(bar.bounds().w, 7.0, 0.05)
+    assert about(bar.bounds().h, 50.0, 0.05)
+}
+
+test "area, parametric and field" {
+    assert unit_axes().area({ x => x }, 0.0, 10.0).fill_opacity > 0.0
+    assert about(unit_axes().parametric({ s => (s, s) }, 0.0, 10.0).bounds().w, 100.0, 0.05)
+    assert unit_axes().field({ _, _ => (0.0, 0.0) }, 5.0, 5.0).path.contours.len() == 0
+    // Nine arrows, each a shaft and a head.
+    assert unit_axes().field({ _, _ => (1.0, 0.0) }, 5.0, 5.0).path.contours.len() == 18
+}

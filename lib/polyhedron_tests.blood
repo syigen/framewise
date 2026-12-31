@@ -1,0 +1,34 @@
+namespace framewise
+
+priv fn counts(s: Polyhedron, vertices: u64, faces: u64) -> bool {
+    s.vertices.len() == vertices && s.sizes.len() == faces
+}
+
+test "platonic solids: corners and faces" {
+    assert counts(Polyhedron.tetrahedron(), 4, 4)
+    assert counts(Polyhedron.cube(), 8, 6)
+    assert counts(Polyhedron.octahedron(), 6, 8)
+    assert counts(Polyhedron.icosahedron(), 12, 20)
+    assert counts(Polyhedron.dodecahedron(), 20, 12)
+}
+
+test "platonic solids: corners sit at the radius" {
+    let s = Polyhedron.dodecahedron(2.0)
+    for i in 0..s.vertices.len() {
+        let v = s.vertices[i]
+        assert about(std.f32.sqrt(v.x * v.x + v.y * v.y + v.z * v.z), 2.0, 0.001)
+    }
+}
+
+test "hull: a point inside adds no face" {
+    let pts: Vec<P3> = []
+    for i in 0..8u64 {
+        pts.push(p3(
+            if i % 2 == 0 { 1.0 } else { -1.0 }, if (i / 2) % 2 == 0 { 1.0 } else { -1.0 },
+            if i < 4 { 1.0 } else { -1.0 }))
+    }
+    pts.push(p3(0.0, 0.0, 0.0))
+    let h = Polyhedron.hull(pts.view_of())
+    assert h.sizes.len() == 6
+    assert h.corners.len() == 24
+}

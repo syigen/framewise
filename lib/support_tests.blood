@@ -1,0 +1,12 @@
+/// Helpers shared by the library tests.
+namespace framewise
+
+pub fn about(got: f32, want: f32, within: f32 = 0.01) -> bool { std.f32.abs(got - want) <= within }
+
+pub fn at_point(got: ui.canvas.Pt, x: f32, y: f32, within: f32 = 0.05) -> bool {
+    about(got.x, x, within) && about(got.y, y, within)
+}
+
+pub fn unit_axes() -> Axes {
+    Axes { x: 0.0, y: 0.0, w: 100.0, h: 100.0, x_min: 0.0, x_max: 10.0, y_min: 0.0, y_max: 10.0 }
+}

@@ -1,0 +1,7 @@
+namespace framewise
+
+test "design film: unreadable JSON still makes a film that says so" {
+    let scene = try { design_scene("not json")? } catch { _ => { assert false; return } }
+    assert scene.title == "Unreadable lesson.json"
+    assert scene.duration_ns == bloodshot.ms(9000)
+}

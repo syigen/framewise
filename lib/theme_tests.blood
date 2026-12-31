@@ -1,0 +1,10 @@
+namespace framewise
+
+test "theme: the lesson palette matches Manim's C shades" {
+    assert BLUE == BLUE_C
+    assert GREEN == GREEN_C
+    assert RED == RED_C
+    assert TEAL == TEAL_C
+    assert PURPLE == PURPLE_C
+    assert BG != INK
+}

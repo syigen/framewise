@@ -1,0 +1,15 @@
+namespace framewise
+
+test "piece: fraction and operator" {
+    assert Piece.frac("a", "b").under == "b"
+    assert Piece.operator("∑", "i", "n").limits
+    assert !Piece.of("x").limits
+}
+
+test "formula_left: the row is centred" {
+    let pieces: [Piece; 2] = [Piece.of("x"), Piece.of("x")]
+    let w = pieces[0].width(20.0)
+    assert w > 0.0
+    assert about(formula_left(pieces, 0, 100.0, 20.0), 100.0 - w)
+    assert about(formula_left(pieces, 1, 100.0, 20.0), 100.0)
+}

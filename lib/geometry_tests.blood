@@ -1,0 +1,33 @@
+namespace framewise
+
+priv fn east() -> Segment { seg(pt(0.0, 0.0), pt(100.0, 0.0)) }
+priv fn north() -> Segment { seg(pt(0.0, 0.0), pt(0.0, -100.0)) }
+
+test "angle: value, the other way round, and parallel lines" {
+    assert about(angle_value(east(), north()), 1.5707964, 0.001)
+    assert about(angle_value(east(), north(), 1.0, 1.0, true), -4.712389, 0.001)
+    assert angle_value(east(), east()) == 0.0
+    assert Mobject.angle(east(), east()).path.segments.len() == 0
+    assert Mobject.right_angle(east(), east()).path.segments.len() == 0
+    assert Mobject.right_angle(east(), north()).path.segments.len() == 2
+}
+
+test "angle_point: sits on the bisector" {
+    let p = angle_point(east(), north(), 20.0, 1.0)
+    assert about(p.x, -p.y, 0.05)
+    assert about(std.f32.sqrt(p.x * p.x + p.y * p.y), 20.0, 0.05)
+}
+
+test "tips: filled shapes are solid and a tipped line is shortened" {
+    assert Mobject.tip(.Triangle, pt(0.0, 0.0), 0.0).fill_opacity == 0.0
+    assert Mobject.tip(.TriangleFilled, pt(0.0, 0.0), 0.0).fill_opacity == 1.0
+    let tipped = Mobject.line(pt(0.0, 0.0), pt(100.0, 0.0)).tipped(.TriangleFilled, 20.0)
+    assert tipped.len() == 2
+    assert about(tipped.get(0).bounds().w, 80.0, 0.5)
+}
+
+test "pole: the middle of a square" {
+    let pole = Mobject.square(pt(50.0, 50.0), 100.0).pole()
+    assert at_point(pole.at, 50.0, 50.0, 2.0)
+    assert about(pole.radius, 50.0, 2.0)
+}

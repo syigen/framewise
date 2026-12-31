@@ -1,0 +1,20 @@
+namespace framewise
+
+test "linear: clamped and constant speed" {
+    assert linear(0.0, 1.0, 2.0) == 0.0
+    assert linear(2.0, 1.0, 2.0) == 0.5
+    assert linear(9.0, 1.0, 2.0) == 1.0
+}
+
+test "anim: eased, with the same ends and middle" {
+    assert anim(1.0, 1.0, 2.0) == 0.0
+    assert anim(2.0, 1.0, 2.0) == 0.5
+    assert anim(3.0, 1.0, 2.0) == 1.0
+    assert anim(1.5, 1.0, 2.0) < linear(1.5, 1.0, 2.0)
+}
+
+test "lerp: from a to b" {
+    assert lerp(2.0, 4.0, 0.0) == 2.0
+    assert lerp(2.0, 4.0, 0.5) == 3.0
+    assert lerp(2.0, 4.0, 1.0) == 4.0
+}

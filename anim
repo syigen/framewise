@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
-#   ./anim setup | list | new NAME | check NAME | still NAME FRAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
+#   ./anim setup | list | new NAME | check NAME | test [MODULE] | still NAME FRAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
 # Runs on macOS and Linux, and on Windows through anim.cmd (Git Bash).
 set -euo pipefail
 
@@ -116,6 +116,17 @@ case "$cmd" in
   check)
     need "${1:-}"; sync_sources
     engine verify "$1"
+    ;;
+  test)
+    sync_sources
+    # All files together: they share the helpers in support_tests.blood. A module name filters.
+    files=()
+    for file in "$ROOT"/lib/*_tests.blood; do files+=("src/examples/studies/edu/$(basename "$file")"); done
+    if [[ -n "${1:-}" ]]; then
+      [[ -f "$ROOT/lib/$1_tests.blood" ]] || die "no tests for '$1' in lib/"
+      files=("src/examples/studies/edu/$1_tests.blood")
+    fi
+    engine test "${files[@]}"
     ;;
   still)
     need "${1:-}"; sync_sources; mkdir -p "$OUT"

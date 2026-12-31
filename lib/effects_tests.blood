@@ -1,0 +1,39 @@
+namespace framewise
+
+test "passing flash: nothing is left at either end" {
+    let line = Mobject.line(pt(0.0, 0.0), pt(100.0, 0.0))
+    assert line.passing_flash(0.0).path.segments.len() == 0
+    assert line.passing_flash(1.0).path.segments.len() == 0
+    assert about(line.passing_flash(0.5, 0.2).bounds().w, 20.0, 0.5)
+}
+
+test "flash, circumscribe and focus_on" {
+    assert VGroup.flash(pt(0.0, 0.0), 0.5, INK).len() == 12
+    let area = ui.Rect.new(0.0, 0.0, 40.0, 20.0)
+    assert Mobject.circumscribe(area, 0.0).path.segments.len() == 0
+    assert Mobject.circumscribe(area, 0.5).path.segments.len() > 0
+    assert Mobject.focus_on(pt(0.0, 0.0), 1.0).path.segments.len() == 0
+    assert about(Mobject.focus_on(pt(0.0, 0.0), 0.5).bounds().w, 750.0, 1.0)
+}
+
+test "morph_matching: shared shapes travel and new ones fade in" {
+    let from = VGroup.new()
+    from.push(Mobject.circle(pt(100.0, 100.0), 10.0))
+    let to = VGroup.new()
+    to.push(Mobject.circle(pt(300.0, 100.0), 10.0))
+    to.push(Mobject.square(pt(50.0, 50.0), 10.0))
+    let end = from.morph_matching(to, 1.0)
+    assert end.len() == 2
+    assert at_point(end.get(0).center(), 300.0, 100.0, 0.5)
+    assert about(end.get(1).opacity, 1.0)
+    assert about(from.morph_matching(to, 0.0).get(1).opacity, 0.0)
+}
+
+test "homotopies: cut into curves, then bent" {
+    let line = Mobject.line(pt(0.0, 0.0), pt(100.0, 0.0))
+    assert line.subdivided().path.segments.len() > 1
+    assert about(line.subdivided().bounds().w, 100.0, 0.05)
+    assert about(line.homotopy({ q, p => pt(q.x, q.y + 10.0 * p) }, 1.0).center().y, 10.0, 0.05)
+    assert at_point(line.complex_homotopy({ re, im, _ => (re, im) }, 1.0).center(), 50.0, 0.0, 0.1)
+    assert at_point(line.phase_flow({ x, y => (x, y) }, 0.0).center(), 50.0, 0.0, 0.1)
+}

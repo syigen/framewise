@@ -1,0 +1,8 @@
+namespace framewise
+
+test "skin: the default look" {
+    let look = Skin {}
+    assert look.ink == BLUE
+    assert look.opacity == 1.0
+    assert look.width == 0.0
+}

@@ -1,0 +1,15 @@
+namespace framewise
+
+test "orbit: looking down the z axis keeps x right and y up" {
+    let o = Orbit { phi: 0.0, theta: -1.5707964 }
+    assert at_point(o.project(p3(0.0, 0.0, 0.0)).0, 480.0, 270.0)
+    assert at_point(o.project(p3(1.0, 0.0, 0.0)).0, 547.5, 270.0)
+    assert at_point(o.project(p3(0.0, 1.0, 0.0)).0, 480.0, 202.5)
+}
+
+test "orbit: nearer points are larger" {
+    let o = Orbit { phi: 0.0, theta: -1.5707964 }
+    let near = o.project(p3(1.0, 0.0, 2.0))
+    assert near.1 > o.project(p3(1.0, 0.0, 0.0)).1
+    assert near.0.x > 547.5
+}

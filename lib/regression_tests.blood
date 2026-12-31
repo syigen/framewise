@@ -1,0 +1,61 @@
+namespace framewise
+
+test "regression: the line and its loss" {
+    assert guess_marks(2.0, 3.0, 4.0) == 11.0
+    assert about(loss_of(0.0, 0.0), 3689.2, 0.01)
+    assert loss_of(4.5, 47.0) < loss_of(0.0, 0.0)
+}
+
+test "scene_at: the last scene holds to the end" {
+    let starts: [f32; 4] = [0.0, 10.0, 20.0, 30.0]
+    assert scene_at(5.0, starts) == 0
+    assert scene_at(15.0, starts) == 1
+    assert scene_at(99.0, starts) == 2
+}
+
+test "clock: cues are counted from the scene's start" {
+    let subs: [Subtitle; 3] = [
+        Subtitle { scene: 0, start: 1.0, end: 2.0, text: "a" }
+        Subtitle { scene: 0, start: 3.0, end: 4.0, text: "b" }
+        Subtitle { scene: 1, start: 11.0, end: 12.0, text: "c" }
+    ]
+    let starts: [f32; 3] = [0.0, 10.0, 20.0]
+    let first = clock(subs, starts, 0, 2.0)
+    assert first.at(0) == 1.0 && first.at(1) == 3.0
+    assert first.link_at == 3.0
+    assert first.on(0) == 1.0
+    assert first.leave() == 1.0
+    let last = clock(subs, starts, 1, 5.0)
+    assert about(last.at(0), 1.0)
+    assert last.leave() == 1.0
+}
+
+test "moving shapes and places" {
+    assert at_point(glide(pt(0.0, 0.0), pt(10.0, 20.0), 0.5), 5.0, 10.0)
+    let mid = Block.glide(Block { x: 0.0, y: 0.0, w: 10.0, h: 10.0 }, Block { x: 10.0, y: 10.0, w: 30.0, h: 10.0 }, 0.5)
+    assert mid.x == 5.0 && mid.w == 20.0
+    assert at_point(table_mark_at(1), 490.0, 218.0)
+    assert loss_block(10.0, 100.0).x == 690.0
+}
+
+test "marks graph: zoom, make room and what is inside" {
+    let a = marks_graph()
+    let b = a.close_up(2.0, 4.0, 50.0, 70.0)
+    assert about(a.zoom_to(b, 0.0).x_max, 7.0)
+    assert about(a.zoom_to(b, 1.0).x_min, 2.0)
+    assert about(a.zoom_to(b, 1.0).y_max, 70.0)
+    assert a.inside(3.0, 60.0) == 1.0
+    assert a.inside(30.0, 60.0) == 0.0
+    assert a.make_room().x == 140.0 && a.make_room().w == 280.0
+    assert a.window() == ui.Rect.new(184.0, 145.0, 410.0, 220.0)
+}
+
+test "equations: placed by name and scaled by letter size" {
+    let sources: [EquationSource; 1] = [
+        EquationSource { name: "box", svg: r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="0" y="0" width="10" height="10"/></svg>"# }
+    ]
+    let book = try { load_equations(sources)? } catch { _ => { assert false; return } }
+    assert about(book.place("box", 100.0, 100.0, 10.0).bounds().h, 60.0, 0.1)
+    assert about(book.place("box", 100.0, 100.0, 20.0).bounds().h, 120.0, 0.1)
+    assert at_point(book.place("box", 100.0, 100.0, 10.0).center(), 100.0, 100.0, 0.1)
+}

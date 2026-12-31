@@ -1,0 +1,37 @@
+namespace framewise
+
+priv fn squares(n: u64) -> VGroup {
+    let g = VGroup.new()
+    for i in 0..n { g.push(Mobject.square(pt(100.0 * i.to_f32(), 0.0), 10.0)) }
+    g
+}
+
+test "group: bounds and centre" {
+    assert VGroup.new().len() == 0
+    assert VGroup.new().bounds().w == 0.0
+    assert about(squares(2).bounds().w, 110.0, 0.05)
+    assert at_point(squares(2).center(), 50.0, 0.0)
+    assert at_point(squares(2).move_to(pt(0.0, 20.0)).center(), 0.0, 20.0)
+}
+
+test "group: arrange keeps the home and sets the gap" {
+    let row = squares(2).arrange(1.0, 0.0, 10.0)
+    assert at_point(row.get(0).center(), 40.0, 0.0)
+    assert at_point(row.get(1).center(), 60.0, 0.0)
+    let grid = squares(4).arrange_in_grid(2, 0.0)
+    assert about(grid.bounds().w, 20.0, 0.05)
+    assert about(grid.bounds().h, 20.0, 0.05)
+}
+
+test "group: morph pairs items and shares the last" {
+    assert squares(2).morph(squares(3), 0.5).len() == 3
+    assert squares(0).morph(squares(3), 0.5).len() == 0
+}
+
+test "group: style and animation apply to every item" {
+    let shaded = squares(3).shaded(RED, BLUE)
+    assert shaded.get(0).stroke == RED
+    assert about(shaded.get(2).stroke.r, BLUE.r, 0.001) && about(shaded.get(2).stroke.g, BLUE.g, 0.001)
+    assert squares(2).faded(0.5).get(1).opacity == 0.5
+    assert squares(2).create(0.0).get(1).path.length() == 0.0
+}

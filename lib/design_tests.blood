@@ -1,0 +1,47 @@
+namespace framewise
+
+priv fn one(move s: Step) -> Design {
+    let steps: Vec<Step> = []
+    steps.push(move s)
+    Design { steps: move steps }
+}
+
+test "design: colour names, unknown ones are ink" {
+    assert color("blue") == BLUE
+    assert color("grey") == AXIS
+    assert color("nonsense") == INK
+}
+
+test "design: a step appears, stays and leaves" {
+    assert shown(Step { start: 1.0, dur: 1.0 }, 0.5) == 0.0
+    assert shown(Step { start: 1.0, dur: 1.0 }, 3.0) == 1.0
+    assert about(shown(Step { start: 1.0, dur: 1.0, until: 4.0 }, 3.6), 1.0)
+    assert about(shown(Step { start: 1.0, dur: 1.0, until: 4.0 }, 4.0), 0.0)
+}
+
+test "design: find and axes_for" {
+    let d = one(Step { id: 7, kind: "axes", x: 0.0, y: 0.0, w: 100.0, h: 100.0 })
+    assert d.find(7) == 0
+    assert d.find(8) == 1
+    assert at_point(d.axes_for(Step { over: 7 }).at(0.0, 0.0), 50.0, 50.0)
+    // With no axes step, positions are stage points.
+    assert at_point(d.axes_for(Step {}).at(100.0, 50.0), 100.0, 50.0)
+}
+
+test "design: paint records a line only after it starts" {
+    let d = one(Step { kind: "line", start: 1.0, x2: 50.0 })
+    let sk = bloodshot.Sketch.new()
+    d.paint(0, 0.0, 1.0, mut sk)
+    assert sk.n == 0
+    d.paint(0, 3.0, 1.0, mut sk)
+    assert sk.n == 1
+}
+
+test "design: problems are reported in words" {
+    assert Design {}.problems().is_empty()
+    assert Design { seconds: 0 }.problems().len() == 1
+    assert one(Step { kind: "text", dur: 0.0 }).problems().len() == 1
+    assert one(Step { kind: "plot", text: "x" }).problems().len() == 1
+    assert one(Step { kind: "tracer" }).problems().len() == 1
+    assert one(Step { kind: "axes", x_min: 2.0, x_max: 1.0 }).problems().len() == 1
+}

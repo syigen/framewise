@@ -1,0 +1,33 @@
+namespace framewise
+
+test "rate: progressive curves start at 0 and end at 1" {
+    let rates: Vec<Rate> = [
+        .Linear, .Smooth, .SmoothStep, .SmootherStep, .SmootherErStep, .RushInto, .RushFrom, .SlowInto, .DoubleSmooth
+        .RunningStart, .Lingering, .ExponentialDecay
+        .EaseInSine, .EaseOutSine, .EaseInOutSine, .EaseInQuad, .EaseOutQuad, .EaseInOutQuad
+        .EaseInCubic, .EaseOutCubic, .EaseInOutCubic, .EaseInQuart, .EaseOutQuart, .EaseInOutQuart
+        .EaseInQuint, .EaseOutQuint, .EaseInOutQuint, .EaseInExpo, .EaseOutExpo, .EaseInOutExpo
+        .EaseInCirc, .EaseOutCirc, .EaseInOutCirc, .EaseInBack, .EaseOutBack, .EaseInOutBack
+        .EaseInElastic, .EaseOutElastic, .EaseInOutElastic, .EaseInBounce, .EaseOutBounce, .EaseInOutBounce
+    ]
+    for i in 0..rates.len() {
+        assert about(rates[i].at(0.0), 0.0, 0.001)
+        assert about(rates[i].at(1.0), 1.0, 0.001)
+        assert rates[i].at(-1.0) == rates[i].at(0.0)
+        assert rates[i].at(2.0) == rates[i].at(1.0)
+    }
+}
+
+test "rate: there-and-back curves return to 0" {
+    assert about(Rate.ThereAndBack.at(0.5), 1.0, 0.001)
+    assert about(Rate.ThereAndBack.at(1.0), 0.0, 0.001)
+    assert about(Rate.ThereAndBackWithPause.at(0.5), 1.0, 0.001)
+    assert about(Rate.ThereAndBackWithPause.at(1.0), 0.0, 0.001)
+    assert about(Rate.Wiggle.at(1.0), 0.0, 0.001)
+}
+
+test "run: progress over a window" {
+    assert run(0.0, 1.0, 2.0) == 0.0
+    assert about(run(2.0, 1.0, 2.0, Rate.Linear), 0.5)
+    assert about(run(9.0, 1.0, 2.0), 1.0, 0.001)
+}

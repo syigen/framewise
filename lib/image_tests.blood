@@ -1,0 +1,10 @@
+namespace framewise
+
+test "asset: a lesson's own file" {
+    assert asset("demo", "a.png") == "src/examples/studies/demo/a.png"
+}
+
+test "picture: the box keeps the picture's shape" {
+    let box = Picture { slot: 1u32, width: 200u32, height: 100u32 }.rect(pt(100.0, 100.0), 50.0)
+    assert box == ui.Rect.new(50.0, 75.0, 100.0, 50.0)
+}

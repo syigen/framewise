@@ -1,0 +1,49 @@
+namespace framewise
+
+priv fn path_graph(directed: bool = false) -> Graph {
+    let edges: [Edge; 3] = [edge(0, 1), edge(1, 2), edge(0, 9)]
+    Graph.new(4, edges, directed)
+}
+
+test "graph: bad edges are dropped and vertices start on a circle" {
+    let g = path_graph()
+    assert g.len() == 4
+    assert g.edges.len() == 2
+    assert at_point(g.at[0], 480.0, 90.0, 0.1)
+    assert at_point(g.at[1], 660.0, 270.0, 0.1)
+}
+
+test "graph: depths, with out of reach as len" {
+    let d = path_graph().depths(0)
+    assert d[0] == 0 && d[1] == 1 && d[2] == 2 && d[3] == 4
+}
+
+test "graph: tree puts the root on top" {
+    let t = path_graph().tree(0, pt(480.0, 270.0), 400.0, 300.0)
+    assert t.at[0].y < t.at[1].y
+    assert t.at[1].y < t.at[2].y
+}
+
+test "graph: spring fills its box and is the same every time" {
+    let a = path_graph().spring(pt(480.0, 270.0), 400.0, 300.0)
+    let b = path_graph().spring(pt(480.0, 270.0), 400.0, 300.0)
+    for i in 0..a.len() {
+        assert a.at[i].x == b.at[i].x && a.at[i].y == b.at[i].y
+        assert a.at[i].x >= 279.9 && a.at[i].x <= 680.1
+        assert a.at[i].y >= 119.9 && a.at[i].y <= 420.1
+    }
+}
+
+test "graph: partite, between and edges" {
+    let parts: [u64; 4] = [0, 1, 0, 1]
+    let p = path_graph().partite(parts, pt(480.0, 270.0), 200.0, 200.0)
+    assert about(p.at[0].x, 380.0) && about(p.at[1].x, 580.0)
+    let places: [ui.canvas.Pt; 4] = [pt(0.0, 0.0), pt(100.0, 0.0), pt(100.0, 100.0), pt(0.0, 100.0)]
+    let g = path_graph().placed(places)
+    assert at_point(g.between(path_graph(), 0.0).at[0], 0.0, 0.0)
+    assert about(g.edge_line(0, 18.0).bounds().w, 64.0, 0.05)
+    assert g.edge_line(0, 60.0).path.segments.len() == 0
+    assert g.edge_shape(0, 0.0).len() == 0
+    assert g.edge_shape(0, 1.0).len() == 1
+    assert path_graph(true).edge_shape(0, 1.0).len() == 2
+}

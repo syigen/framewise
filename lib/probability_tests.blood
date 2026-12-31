@@ -1,0 +1,20 @@
+namespace framewise
+
+test "sample space: centred, and divided into shares with the remainder" {
+    let s = SampleSpace.new(pt(150.0, 150.0))
+    assert s.x == 0.0 && s.y == 0.0
+    assert at_point(s.center(), 150.0, 150.0)
+    let wanted: [f32; 1] = [0.25]
+    let across = s.divide_vertically(wanted)
+    assert across.len() == 2
+    assert about(across[0].w, 75.0) && about(across[1].w, 225.0)
+    let down = s.divide_horizontally(wanted)
+    assert about(down[1].y, 75.0) && about(down[1].h, 225.0)
+}
+
+test "sample space: shares never add up past the whole" {
+    let wanted: [f32; 2] = [0.8, 0.8]
+    let parts = SampleSpace.new(pt(150.0, 150.0)).divide_vertically(wanted)
+    assert parts.len() == 2
+    assert about(parts[0].w + parts[1].w, 300.0)
+}

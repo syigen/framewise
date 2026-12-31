@@ -1,0 +1,28 @@
+namespace framewise
+
+test "tex: width grows with content" {
+    assert tex_width("", 30.0) == 0.0
+    assert tex_width("x", 30.0) > 0.0
+    assert tex_width("xx", 30.0) > tex_width("x", 30.0)
+    assert tex_width(r"\frac{1}{2}", 30.0) > tex_width("1", 30.0)
+    assert tex_width(r"\sqrt{x}", 30.0) > tex_width("x", 30.0)
+    // An operator between two letters takes space on both sides.
+    assert tex_width("a+b", 30.0) > tex_width("ab", 30.0) + tex_width("+", 30.0)
+}
+
+test "tex: braces and colour take no room" {
+    assert about(tex_width("{x}", 30.0), tex_width("x", 30.0))
+    assert about(tex_width(r"\color{red}{x}", 30.0), tex_width("x", 30.0))
+}
+
+test "tex: unknown and unfinished input does not trap" {
+    assert tex_width(r"\nope", 30.0) > 0.0
+    assert tex_width(r"\frac{1}{", 30.0) > 0.0
+    assert tex_width(r"\left( x", 30.0) > 0.0
+}
+
+// TexParser.atom returns without consuming input past depth 12, so TexParser.row loops forever.
+@skip("hangs: braces nested more than 12 deep")
+test "tex: very deep nesting finishes" {
+    assert tex_width("{{{{{{{{{{{{{x", 30.0) >= 0.0
+}

@@ -1,0 +1,64 @@
+/// The drawing functions need a view, so each group here is painted through the engine's verifier.
+/// These prove the drawing runs on every frame without trapping; they do not judge how it looks.
+namespace framewise
+
+priv struct DrawRig { part: u64 }
+
+impl bloodshot.Painter for DrawRig {
+    fn draw(r: DrawRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            background(mut v)
+            if r.part == 0 {
+                title(mut v, mut stage, "title", "Title", 1.0)
+                let pieces: [Piece; 2] = [Piece.of("y ="), Piece.frac("a", "b")]
+                formula(mut v, mut stage, "formula", pieces, pt(200.0, 160.0), 30.0)
+                tex(mut v, mut stage, "tex", r"\int_0^1 \frac{x}{2} + \sqrt{y} = \sum_{i}^{n} \left( i \right)", pt(480.0, 260.0), 28.0)
+                let items: [str; 2] = ["one", "two"]
+                bullets(mut v, mut stage, "list", items, 120.0, 340.0, 22.0, 1.0)
+                let source: [str; 2] = ["fn f(x):", "    return x + 1  # add"]
+                code(mut v, mut stage, "code", source, 480.0, 340.0, 18.0)
+            } else if r.part == 1 {
+                let cells: [str; 4] = ["a", "b", "c", "d"]
+                Table.of(cells, 2, pt(200.0, 150.0)).draw(mut v, mut stage, "table", 1.0)
+                let numbers: [str; 4] = ["1", "2", "3", "4"]
+                Matrix.of(numbers, 2, pt(600.0, 150.0)).draw(mut v, mut stage, "matrix", 1.0)
+                unit_axes().numbers(mut v, mut stage, "numbers", 5.0, 5.0)
+                let edges: [Edge; 2] = [edge(0, 1), edge(1, 2)]
+                Graph.new(3, edges, true).draw(mut v, mut stage, "graph")
+                Plane.manim().coordinates(mut v, mut stage, "coords", 2.0, 1.0, 1.0)
+                labeled_arrow(mut v, mut stage, "arrow", pt(40.0, 500.0), pt(300.0, 500.0), "label")
+            } else {
+                // Solids that pass through each other, so that faces are cut and ordered (depth.blood).
+                let o = Orbit { phi: 1.2, theta: -0.8 }
+                let s = Scene3.new()
+                s.axes(o)
+                s.cube(o, p3(0.0, 0.0, 0.0), 2.0, Skin { width: 1.0 })
+                s.sphere(o, p3(1.0, 0.0, 0.0), 1.0, Skin { ink: RED }, 8, 6)
+                s.cylinder(o, p3(-2.0, 0.0, 0.0), 0.5, 2.0, Skin {}, p3(0.0, 0.0, 1.0), true, 8, 1)
+                s.cone(o, p3(2.0, 1.0, 0.0), 0.5, 1.0, Skin {}, p3(0.0, 0.0, 1.0), true, 8, 1)
+                s.torus(o, p3(0.0, 0.0, 1.0), 1.5, 0.2, Skin {}, p3(0.0, 0.0, 1.0), 12, 6)
+                s.polyhedron(o, Polyhedron.octahedron(), p3(0.0, -2.0, 0.0))
+                s.draw(mut v, "solids")
+                Space {}.numbers(mut v, mut stage, "space", o)
+            }
+        }
+    }
+}
+
+priv fn painted(part: u64) -> bool needs { std.sys.Fs, std.sys.Clock, bloodshot.TextHost } {
+    let scene = try { film("render", 1, DrawRig { part })? } catch { _ => return false }
+    let report = try { bloodshot.verify(scene, bloodshot.SfText {}, bloodshot.VerifyConfig.default())? } catch { _ => return false }
+    report.frames_checked == 60
+}
+
+test "render: text, formulas, lists and code" {
+    provide { std.sys.SystemFs, std.sys.Clock.Live, bloodshot.TextHost } { assert painted(0) }
+}
+
+test "render: tables, matrices, graphs and labels" {
+    provide { std.sys.SystemFs, std.sys.Clock.Live, bloodshot.TextHost } { assert painted(1) }
+}
+
+test "render: 3D solids, cut and painted in depth order" {
+    provide { std.sys.SystemFs, std.sys.Clock.Live, bloodshot.TextHost } { assert painted(2) }
+}

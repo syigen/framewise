@@ -1,0 +1,12 @@
+namespace framewise
+
+test "add_sound: numbered in order, never before the start" {
+    let sounds: Vec<bloodshot.AudioClip> = []
+    add_sound(mut sounds, "a.wav", 1.5)
+    add_sound(mut sounds, "b.wav", -2.0, -6.0)
+    assert sounds.len() == 2
+    assert sounds[0].start_ns == bloodshot.ms(1500)
+    assert sounds[1].start_ns == 0
+    assert sounds[1].id.raw == 1u32
+    assert sounds[1].gain_db == -6.0
+}

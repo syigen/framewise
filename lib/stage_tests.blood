@@ -1,0 +1,20 @@
+namespace framewise
+
+test "mp: Manim units onto the stage" {
+    assert at_point(mp(0.0, 0.0), 480.0, 270.0)
+    assert at_point(mp(1.0, 1.0), 547.5, 202.5)
+    assert at_point(Mobject.dot(1.0, 0.0).center(), 547.5, 270.0)
+}
+
+test "camera: home changes nothing, zoom magnifies about its target" {
+    assert at_point(Camera.home().project(pt(12.0, 34.0)), 12.0, 34.0)
+    let c = Camera { at: pt(100.0, 100.0), zoom: 2.0 }
+    assert at_point(c.project(pt(110.0, 100.0)), 500.0, 270.0)
+    assert Mobject.line(pt(0.0, 0.0), pt(1.0, 0.0)).seen(c).width == 6.0
+}
+
+test "vector: a shaft with a solid tip" {
+    let v = Mobject.vector(pt(0.0, 0.0), pt(100.0, 0.0))
+    assert v.fill_opacity == 1.0
+    assert about(v.bounds().w, 100.0, 0.1)
+}

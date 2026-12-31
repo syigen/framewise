@@ -1,0 +1,28 @@
+namespace framewise
+
+test "fixed2: two decimals and no minus zero" {
+    assert fixed2(1.5) == "1.50"
+    assert fixed2(-2.25) == "−2.25"
+    assert fixed2(-0.001) == "0.00"
+}
+
+test "complex: parts that round to zero are dropped" {
+    assert complex(1.0, 0.0) == "1.00"
+    assert complex(0.0, 2.0) == "2.00i"
+    assert complex(1.0, -2.0) == "1.00 − 2.00i"
+    assert complex(1.0, 2.0) == "1.00 + 2.00i"
+}
+
+test "brackets and matrix" {
+    let sk = bloodshot.Sketch.new()
+    brackets(mut sk, 0.0, 0.0, 50.0, 50.0, 0.0, INK)
+    assert sk.n == 0
+    brackets(mut sk, 0.0, 0.0, 50.0, 50.0, 1.0, INK)
+    assert sk.n == 6
+    let cells: [str; 4] = ["1", "2", "3", "4"]
+    let m = Matrix.of(cells, 2, pt(480.0, 270.0))
+    assert m.brackets().path.contours.len() == 2
+    assert about(m.width(), m.grid.width() + 20.0)
+    assert m.entry(0, 0).x < m.entry(0, 1).x
+    assert m.entry(0, 0).y < m.entry(1, 0).y
+}

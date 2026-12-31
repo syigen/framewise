@@ -1,0 +1,17 @@
+namespace framewise
+
+test "axes: maths y grows upward" {
+    assert at_point(unit_axes().at(0.0, 0.0), 0.0, 100.0)
+    assert at_point(unit_axes().at(10.0, 10.0), 100.0, 0.0)
+    assert at_point(unit_axes().at(5.0, 5.0), 50.0, 50.0)
+}
+
+test "axes: grid and plot record strokes only once progress starts" {
+    let sk = bloodshot.Sketch.new()
+    unit_axes().grid(mut sk, 5.0, 5.0, 0.0)
+    unit_axes().plot(mut sk, { x => x }, 0.0, INK)
+    assert sk.n == 0
+    unit_axes().grid(mut sk, 5.0, 5.0, 1.0)
+    // Three lines each way and the two axes.
+    assert sk.n == 8
+}
