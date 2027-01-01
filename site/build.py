@@ -21,6 +21,7 @@ GROUPS = [
     ("shapes", "Shapes and animation", ("shapes", "geometry_", "compose_")),
     ("graphs", "Graphs, fields and vectors", ("fields", "scenes_")),
     ("3d", "3D", ("space_",)),
+    ("themes", "Themes", ("themes_",)),
     ("media", "Drawings, pictures and sound", ("assets_",)),
     ("manim", "Manim gallery ports", ("manim_",)),
 ]
@@ -34,10 +35,18 @@ TITLES = {
     "space_solids": "Solids", "space_surfaces": "Surfaces",
     "text_math": "Formulas", "text_tables": "Code and tables", "text_writing": "Writing",
     "fields": "Fields and charts",
+    "themes_dark": "Dark theme", "themes_light": "Light theme", "themes_chalkboard": "Chalkboard theme",
+    "themes_neon": "Neon theme", "themes_blue_glow": "Blue glow theme",
 }
 
 
+def lesson_of(name):
+    """The lesson a video was made from: themes_light.mp4 is lessons/themes in another theme."""
+    return "themes" if name.startswith("themes_") else name
+
+
 def doc_comment(name):
+    name = lesson_of(name)
     source = ROOT / "lessons" / name / "main.blood"
     lines = []
     if source.exists():
@@ -150,7 +159,7 @@ def link(name, body, classes=""):
     attrs = f' class="{classes}"' if classes else ""
     return (f'<a{attrs} href="videos/{name}.mp4" data-name="{name}" data-title="{html.escape(title)}" '
             f'data-text="{html.escape(text)}" '
-            f'data-source="{REPO}/blob/main/lessons/{name}/main.blood">{body}</a>')
+            f'data-source="{REPO}/blob/main/lessons/{lesson_of(name)}/main.blood">{body}</a>')
 
 
 def card(name, classes, layers):

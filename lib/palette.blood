@@ -1,0 +1,25 @@
+/// The colours a theme sets. This is the dark theme, the default; each file in themes/ replaces
+/// this one and must define the same names.
+namespace framewise
+
+pub const BG: ui.Color = ui.Color.srgb(14u8, 17u8, 22u8, 1.0)
+pub const GRID: ui.Color = ui.Color.srgb(38u8, 45u8, 56u8, 1.0)
+pub const AXIS: ui.Color = ui.Color.srgb(139u8, 148u8, 163u8, 1.0)
+pub const INK: ui.Color = ui.Color.srgb(240u8, 242u8, 245u8, 1.0)
+pub const BLUE: ui.Color = ui.Color.srgb(88u8, 196u8, 221u8, 1.0)
+pub const YELLOW: ui.Color = ui.Color.srgb(255u8, 214u8, 90u8, 1.0)
+pub const GREEN: ui.Color = ui.Color.srgb(131u8, 193u8, 103u8, 1.0)
+pub const RED: ui.Color = ui.Color.srgb(252u8, 98u8, 85u8, 1.0)
+pub const PURPLE: ui.Color = ui.Color.srgb(154u8, 114u8, 172u8, 1.0)
+pub const ORANGE: ui.Color = ui.Color.srgb(255u8, 134u8, 47u8, 1.0)
+pub const PINK: ui.Color = ui.Color.srgb(209u8, 71u8, 189u8, 1.0)
+pub const TEAL: ui.Color = ui.Color.srgb(92u8, 208u8, 179u8, 1.0)
+pub const MAROON: ui.Color = ui.Color.srgb(197u8, 95u8, 115u8, 1.0)
+pub const GOLD: ui.Color = ui.Color.srgb(240u8, 172u8, 95u8, 1.0)
+pub const GRAPH_GRID: ui.Color = ui.Color.srgb(74u8, 85u8, 102u8, 1.0)
+pub const CODE_MUTED: ui.Color = ui.Color.srgb(170u8, 179u8, 194u8, 1.0)
+pub const CODE_KEYWORD: ui.Color = ui.Color.srgb(244u8, 135u8, 228u8, 1.0)
+
+/// How strongly bright ink glows (0 = not at all), and how far the glow reaches in 1080p pixels.
+pub const GLOW: f32 = 0.0
+pub const GLOW_RADIUS: f32 = 24.0

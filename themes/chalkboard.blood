@@ -1,0 +1,24 @@
+/// Chalkboard theme: pale chalk on green slate.
+namespace framewise
+
+pub const BG: ui.Color = ui.Color.srgb(31u8, 58u8, 46u8, 1.0)
+pub const GRID: ui.Color = ui.Color.srgb(47u8, 79u8, 64u8, 1.0)
+pub const AXIS: ui.Color = ui.Color.srgb(169u8, 187u8, 176u8, 1.0)
+pub const INK: ui.Color = ui.Color.srgb(241u8, 240u8, 230u8, 1.0)
+pub const BLUE: ui.Color = ui.Color.srgb(143u8, 208u8, 232u8, 1.0)
+pub const YELLOW: ui.Color = ui.Color.srgb(247u8, 226u8, 122u8, 1.0)
+pub const GREEN: ui.Color = ui.Color.srgb(168u8, 224u8, 138u8, 1.0)
+pub const RED: ui.Color = ui.Color.srgb(255u8, 156u8, 143u8, 1.0)
+pub const PURPLE: ui.Color = ui.Color.srgb(201u8, 168u8, 232u8, 1.0)
+pub const ORANGE: ui.Color = ui.Color.srgb(255u8, 178u8, 105u8, 1.0)
+pub const PINK: ui.Color = ui.Color.srgb(245u8, 163u8, 208u8, 1.0)
+pub const TEAL: ui.Color = ui.Color.srgb(131u8, 224u8, 198u8, 1.0)
+pub const MAROON: ui.Color = ui.Color.srgb(232u8, 160u8, 180u8, 1.0)
+pub const GOLD: ui.Color = ui.Color.srgb(239u8, 194u8, 125u8, 1.0)
+pub const GRAPH_GRID: ui.Color = ui.Color.srgb(76u8, 109u8, 93u8, 1.0)
+pub const CODE_MUTED: ui.Color = ui.Color.srgb(188u8, 203u8, 193u8, 1.0)
+pub const CODE_KEYWORD: ui.Color = ui.Color.srgb(245u8, 163u8, 208u8, 1.0)
+
+/// How strongly bright ink glows (0 = not at all), and how far the glow reaches in 1080p pixels.
+pub const GLOW: f32 = 0.0
+pub const GLOW_RADIUS: f32 = 24.0

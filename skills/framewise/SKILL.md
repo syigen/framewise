@@ -123,9 +123,18 @@ Everything is in `lib/` under `framewise`. Read the file before using something 
 | Sound and sections | `add_sound`, `Section`, then `film_with(..., Media { ... })` | `sound`, `film` |
 | A lesson's own files | `asset("<lesson>", "file")`, kept in `lessons/<lesson>/` | `image` |
 | Path-traced 3D | `film_3d`, or `film_3d_with` for sound and sections (see `lessons/qubit`) | `film` |
-| Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `theme` |
+| Colours | `BG INK AXIS GRID BLUE YELLOW GREEN RED PURPLE ORANGE PINK TEAL MAROON GOLD`, shades `BLUE_A`..`BLUE_E` etc. | `palette`, `theme` |
 
 Working examples to copy from: `lessons/sine_wave`, `shapes`, `integral`, `fields`, `text_*`, `compose_groups`, `compose_tracker`, `scenes_*`, `space_*`, `assets_*` and `manim_*`.
+
+## Themes
+
+`dark` (default), `light`, `chalkboard`, `neon` and `blue_glow`; `./anim themes` lists them. `THEME=light ./anim still NAME 240`
+tries one; a `lessons/<name>/theme` file holding the name sets it for good. Use the named colours
+(`INK`, `BG`, `BLUE`, ...) so a lesson follows its theme. `WHITE`, `BLACK`, the greys, the shades and
+your own `ui.Color` values stay the same in every theme. A new theme is a copy of `lib/palette.blood`
+in `themes/`. Call `framewise.glow(mut stage)` once in `draw` so that themes with `GLOW` can glow.
+Check a lesson again after changing its theme.
 
 ## Rules and limits
 

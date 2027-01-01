@@ -9,9 +9,6 @@ pub const ERROR_COLOR: ui.Color = RED
 pub const B_COLOR: ui.Color = ORANGE
 pub const BEST_COLOR: ui.Color = GREEN
 
-/// The grid of every graph: brighter than the theme's grid, but dimmer than the axes.
-priv const GRAPH_GRID: ui.Color = ui.Color.srgb(74u8, 85u8, 102u8, 1.0)
-
 // ---- The five students, A to E -----------------------------------------------------------------
 
 pub const STUDENT_COUNT: u64 = 5

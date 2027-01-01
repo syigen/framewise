@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build and render lessons with the vendored Bloodshot.
-#   ./anim setup | list | new NAME | check NAME | test [MODULE] | still NAME FRAME | preview NAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
+#   ./anim setup | list | themes | new NAME | check NAME | test [MODULE] | still NAME FRAME | preview NAME | strip NAME | render NAME [--beat SECTION] [--gif] | ui
+# THEME=light before a command tries a theme; a lessons/NAME/theme file sets one for good.
 # Runs on macOS and Linux, and on Windows through anim.cmd (Git Bash).
 set -euo pipefail
 
@@ -8,6 +9,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 ENGINE="$ROOT/vendor/bloodshot"
 STUDIES="$ENGINE/src/examples/studies"
 OUT="$ROOT/out"
+SUFFIX="${THEME:+-$THEME}"
 
 die() { echo "anim: $*" >&2; exit 1; }
 
@@ -47,14 +49,28 @@ mirror() {
   find "$dest" -mindepth 1 -depth -type d -empty -delete
 }
 
-# Copy lib/ and lessons/ into the engine.
+# The theme of a lesson: THEME, else the name in lessons/<lesson>/theme, else dark.
+theme_of() {
+  local name="${THEME:-}"
+  [[ -n "$name" || -z "${1:-}" || ! -f "$ROOT/lessons/$1/theme" ]] || name="$(tr -d '[:space:]' < "$ROOT/lessons/$1/theme")"
+  echo "${name:-dark}"
+}
+
+# Copy lib/ and lessons/ into the engine, with the theme $1 (default dark).
 sync_sources() {
+  local theme="${1:-dark}"
+  [[ "$theme" == dark || -f "$ROOT/themes/$theme.blood" ]] || die "no theme '$theme' (./anim themes)"
   [[ -f "$ENGINE/scripts/bloodshot" ]] || die "engine missing; run: git submodule update --init"
   local exclude
   exclude="$(git -C "$ENGINE" rev-parse --absolute-git-dir)/info/exclude"
   grep -qx 'src/examples/studies/' "$exclude" 2>/dev/null || echo 'src/examples/studies/' >> "$exclude"
   local changed
-  changed="$(mirror "$ROOT/lib" "$STUDIES/edu")"
+  local staged
+  staged="$(mktemp -d)"
+  cp -R "$ROOT/lib/." "$staged/"
+  [[ "$theme" == dark ]] || cp "$ROOT/themes/$theme.blood" "$staged/palette.blood"
+  changed="$(mirror "$staged" "$STUDIES/edu")"
+  rm -rf "$staged"
   local dir name
   mirror "$ROOT/studio" "$STUDIES/studio" > /dev/null
   for dir in "$ROOT"/lessons/*/; do
@@ -102,6 +118,10 @@ case "$cmd" in
     fi
     engine setup --no-oidn
     ;;
+  themes)
+    echo dark
+    for file in "$ROOT"/themes/*.blood; do basename "$file" .blood; done
+    ;;
   list)
     for dir in "$ROOT"/lessons/*/; do basename "$dir"; done
     ;;
@@ -114,7 +134,7 @@ case "$cmd" in
     echo "created lessons/$name/main.blood (a copy of sine_wave)"
     ;;
   check)
-    need "${1:-}"; sync_sources
+    need "${1:-}"; sync_sources "$(theme_of "$1")"
     engine verify "$1"
     ;;
   test)
@@ -129,35 +149,35 @@ case "$cmd" in
     engine test "${files[@]}"
     ;;
   still)
-    need "${1:-}"; sync_sources; mkdir -p "$OUT"
+    need "${1:-}"; sync_sources "$(theme_of "$1")"; mkdir -p "$OUT"
     frame="${2:-0}"
     engine build "$1"
     use_runtime
-    (cd "$ENGINE" && "./target/$1" --still "$OUT/$1-f$frame.png" --at "f$frame")
+    (cd "$ENGINE" && "./target/$1" --still "$OUT/$1$SUFFIX-f$frame.png" --at "f$frame")
     ;;
   preview)
     [[ $OS == mac ]] || die "the preview window is macOS only; use ./anim strip NAME"
-    need "${1:-}"; sync_sources
+    need "${1:-}"; sync_sources "$(theme_of "$1")"
     name="$1"; shift
     engine build "$name"
     use_runtime
     cd "$ENGINE" && exec "./target/$name" --preview "$@"
     ;;
   strip)
-    need "${1:-}"; sync_sources; mkdir -p "$OUT"
-    engine strip "$1" "$OUT/$1-strip.png"
+    need "${1:-}"; sync_sources "$(theme_of "$1")"; mkdir -p "$OUT"
+    engine strip "$1" "$OUT/$1$SUFFIX-strip.png"
     ;;
   render)
-    need "${1:-}"; sync_sources; mkdir -p "$OUT"
+    need "${1:-}"; sync_sources "$(theme_of "$1")"; mkdir -p "$OUT"
     name="$1"; shift
     # A single section (--beat NAME) gets its own file, so it does not replace the whole film.
-    out="$name"
+    out="$name$SUFFIX"
     prev=""
     gif=""
     args=()
     for arg in "$@"; do
       if [[ "$arg" == --gif ]]; then gif=1; continue; fi
-      [[ "$prev" != --beat ]] || out="$name-$arg"
+      [[ "$prev" != --beat ]] || out="$name$SUFFIX-$arg"
       prev="$arg"
       args+=("$arg")
     done
@@ -165,6 +185,6 @@ case "$cmd" in
     [[ -z "$gif" ]] || to_gif "$OUT/$out.mp4" "$OUT/$out.gif"
     ;;
   *)
-    sed -n '2,4s/^# //p' "$0"
+    sed -n '2,5s/^# //p' "$0"
     ;;
 esac

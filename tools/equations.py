@@ -11,10 +11,10 @@ LaTeX decides where every symbol goes (the DVI file). The outline of each symbol
 Type 1 font files. Every symbol becomes its own shape, so a lesson can write or move it.
 The digits of one number share a shape, so that 46.9 always moves as one piece.
 """
-import re, struct, subprocess, sys, tempfile
+import os, re, struct, subprocess, sys, tempfile
 from pathlib import Path
 
-# The colours of the lessons, for \color{...} in an equation. See lib/theme.blood.
+# The colours of the lessons, for \color{...} in an equation. See lib/theme.blood and lib/palette.blood.
 COLORS = {}
 DIGITS = "zero one two three four five six seven eight nine period".split()
 INK = None
@@ -22,10 +22,16 @@ HEIGHT = 60  # Every drawing is this tall, in TeX points, so that all have the s
 AXIS = 2.5   # The height of the fraction line above the baseline.
 
 
-def theme_colors(root):
+def theme_colors(root, lesson):
+    """Colour names to RGB, in the theme ./anim would use for this lesson."""
+    chosen = lesson / "theme"
+    theme = os.environ.get("THEME") or (chosen.read_text().strip() if chosen.exists() else "dark")
+    files = [root / "lib/theme.blood", root / "lib/palette.blood"]
+    if theme != "dark": files.append(root / f"themes/{theme}.blood")
     names = {}
-    for name, r, g, b in re.findall(r"pub const (\w+): ui\.Color = ui\.Color\.srgb\((\d+)u8, (\d+)u8, (\d+)u8", (root / "lib/theme.blood").read_text()):
-        names[name.lower()] = (int(r), int(g), int(b))
+    for file in files:
+        for name, r, g, b in re.findall(r"pub const (\w+): ui\.Color = ui\.Color\.srgb\((\d+)u8, (\d+)u8, (\d+)u8", file.read_text()):
+            names[name.lower()] = (int(r), int(g), int(b))
     return names
 
 
@@ -239,7 +245,7 @@ def svg(shapes):
 def main():
     global INK
     lesson = Path(sys.argv[1]).resolve()
-    COLORS.update(theme_colors(lesson.parent.parent))
+    COLORS.update(theme_colors(lesson.parent.parent, lesson))
     INK = COLORS["ink"]
     lines = [l for l in (lesson / "equations.txt").read_text().splitlines() if l.strip() and not l.startswith("#")]
     equations = [tuple(part.strip() for part in l.split(":", 1)) for l in lines]

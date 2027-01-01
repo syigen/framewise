@@ -7,6 +7,15 @@ pub fn background(mut v: ui.View<bloodshot.PreviewMsg>) {
     let _ = bloodshot.draw_panel(mut v, "edu.bg", rect, bloodshot.PanelSpec { fill: BG })
 }
 
+/// Make bright ink glow in themes that ask for it (GLOW). Call once in a frame.
+pub fn glow(mut stage: bloodshot.Stage) {
+    if GLOW <= 0.0 { return }
+    stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+        pyramid_bloom: true, bloom_radius_px: GLOW_RADIUS, bloom_intensity: GLOW
+        ..bloodshot.gpu.CinemaGrade.none()
+    })
+}
+
 /// Paint every stroke recorded in `sk` over the 960x540 stage.
 pub fn strokes(mut v: ui.View<bloodshot.PreviewMsg>, key: str, sk: bloodshot.Sketch) {
     v.canvas(key, ui.Size { w: 960.0, h: 540.0 }, { mut c, _ => let _ = bloodshot.paint_sketch(sk, mut c) })

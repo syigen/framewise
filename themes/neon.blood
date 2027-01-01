@@ -1,0 +1,24 @@
+/// Neon theme: saturated tubes of colour glowing on near black.
+namespace framewise
+
+pub const BG: ui.Color = ui.Color.srgb(8u8, 5u8, 15u8, 1.0)
+pub const GRID: ui.Color = ui.Color.srgb(36u8, 26u8, 61u8, 1.0)
+pub const AXIS: ui.Color = ui.Color.srgb(143u8, 123u8, 214u8, 1.0)
+pub const INK: ui.Color = ui.Color.srgb(245u8, 240u8, 255u8, 1.0)
+pub const BLUE: ui.Color = ui.Color.srgb(0u8, 229u8, 255u8, 1.0)
+pub const YELLOW: ui.Color = ui.Color.srgb(255u8, 240u8, 31u8, 1.0)
+pub const GREEN: ui.Color = ui.Color.srgb(57u8, 255u8, 20u8, 1.0)
+pub const RED: ui.Color = ui.Color.srgb(255u8, 77u8, 109u8, 1.0)
+pub const PURPLE: ui.Color = ui.Color.srgb(182u8, 109u8, 255u8, 1.0)
+pub const ORANGE: ui.Color = ui.Color.srgb(255u8, 154u8, 31u8, 1.0)
+pub const PINK: ui.Color = ui.Color.srgb(255u8, 61u8, 219u8, 1.0)
+pub const TEAL: ui.Color = ui.Color.srgb(20u8, 255u8, 196u8, 1.0)
+pub const MAROON: ui.Color = ui.Color.srgb(255u8, 92u8, 157u8, 1.0)
+pub const GOLD: ui.Color = ui.Color.srgb(255u8, 197u8, 61u8, 1.0)
+pub const GRAPH_GRID: ui.Color = ui.Color.srgb(59u8, 42u8, 99u8, 1.0)
+pub const CODE_MUTED: ui.Color = ui.Color.srgb(169u8, 155u8, 214u8, 1.0)
+pub const CODE_KEYWORD: ui.Color = ui.Color.srgb(255u8, 61u8, 219u8, 1.0)
+
+/// How strongly bright ink glows (0 = not at all), and how far the glow reaches in 1080p pixels.
+pub const GLOW: f32 = 0.75
+pub const GLOW_RADIUS: f32 = 40.0

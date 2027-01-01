@@ -108,6 +108,27 @@ The first build takes a few minutes.
 A good lesson answers **one question** in a few steps. For example, *Where does a sine wave come
 from?* shows a circle, moves a point round it, and traces the point's height into a wave.
 
+## Themes
+
+A theme is the set of colours a lesson is drawn in: `dark` (the default), `light`, `chalkboard`, `neon` or `blue_glow`.
+`neon` and `blue_glow` also glow, in lessons that call `framewise.glow(mut stage)` once in `draw`.
+
+```sh
+THEME=light ./anim still pendulum 240        # try a theme -> out/pendulum-light-f240.png
+echo chalkboard > lessons/pendulum/theme     # keep it for this lesson
+./anim themes                                # list them
+```
+
+The same lesson in each theme:
+[dark](examples/themes_dark.mp4) ·
+[light](examples/themes_light.mp4) ·
+[chalkboard](examples/themes_chalkboard.mp4) ·
+[neon](examples/themes_neon.mp4) ·
+[blue glow](examples/themes_blue_glow.mp4)
+([its code](lessons/themes/main.blood)).
+
+To make your own, copy `lib/palette.blood` to `themes/<name>.blood` and change the colours.
+
 ## Look before you render
 
 A full render takes the longest, so look at the lesson first:

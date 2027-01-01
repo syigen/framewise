@@ -1,0 +1,24 @@
+/// Blue glow theme: shades of blue on a dark navy background, with a soft glow.
+namespace framewise
+
+pub const BG: ui.Color = ui.Color.srgb(6u8, 11u8, 24u8, 1.0)
+pub const GRID: ui.Color = ui.Color.srgb(20u8, 35u8, 63u8, 1.0)
+pub const AXIS: ui.Color = ui.Color.srgb(110u8, 143u8, 196u8, 1.0)
+pub const INK: ui.Color = ui.Color.srgb(228u8, 239u8, 255u8, 1.0)
+pub const BLUE: ui.Color = ui.Color.srgb(61u8, 155u8, 255u8, 1.0)
+pub const YELLOW: ui.Color = ui.Color.srgb(191u8, 224u8, 255u8, 1.0)
+pub const GREEN: ui.Color = ui.Color.srgb(127u8, 212u8, 255u8, 1.0)
+pub const RED: ui.Color = ui.Color.srgb(154u8, 165u8, 255u8, 1.0)
+pub const PURPLE: ui.Color = ui.Color.srgb(138u8, 140u8, 255u8, 1.0)
+pub const ORANGE: ui.Color = ui.Color.srgb(111u8, 184u8, 255u8, 1.0)
+pub const PINK: ui.Color = ui.Color.srgb(180u8, 168u8, 255u8, 1.0)
+pub const TEAL: ui.Color = ui.Color.srgb(82u8, 214u8, 242u8, 1.0)
+pub const MAROON: ui.Color = ui.Color.srgb(168u8, 184u8, 240u8, 1.0)
+pub const GOLD: ui.Color = ui.Color.srgb(210u8, 230u8, 255u8, 1.0)
+pub const GRAPH_GRID: ui.Color = ui.Color.srgb(34u8, 58u8, 99u8, 1.0)
+pub const CODE_MUTED: ui.Color = ui.Color.srgb(143u8, 166u8, 204u8, 1.0)
+pub const CODE_KEYWORD: ui.Color = ui.Color.srgb(127u8, 178u8, 255u8, 1.0)
+
+/// How strongly bright ink glows (0 = not at all), and how far the glow reaches in 1080p pixels.
+pub const GLOW: f32 = 0.35
+pub const GLOW_RADIUS: f32 = 28.0

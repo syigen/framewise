@@ -1,0 +1,61 @@
+/// Themes. One lesson drawn with the colours of whichever theme is chosen.
+namespace bloodshot.themes
+
+@derive(Copy)
+pub struct Lesson { pub unused: u8 }
+
+impl bloodshot.Painter for Lesson {
+    fn draw(r: Lesson, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = bloodshot.secs(sample.t_ns)
+        v.stack("root", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            framewise.background(mut v)
+            framewise.glow(mut stage)
+            framewise.title(mut v, mut stage, "title", "One lesson, many themes", framewise.linear(t, 0.0, 1.0))
+
+            // A graph: grid, axes, numbers and two curves.
+            let ax = framewise.Axes { x: 80.0, y: 110.0, w: 380.0, h: 230.0, x_min: 0.0, x_max: 6.0, y_min: -1.0, y_max: 1.0 }
+            let drawn = framewise.anim(t, 0.8, 1.0)
+            ax.lines(1.0, 0.5).create(drawn).draw(mut v, "grid")
+            ax.cross().create(drawn).draw(mut v, "axes")
+            ax.numbers(mut v, mut stage, "num", 1.0, 0.5, drawn)
+            ax.graph({ x => std.f32.sin(x) }, 0.0, 6.0).stroked(framewise.BLUE).create(framewise.anim(t, 1.8, 1.4)).draw(mut v, "sin")
+            ax.graph({ x => std.f32.cos(x) }, 0.0, 6.0).stroked(framewise.YELLOW).create(framewise.anim(t, 2.4, 1.4)).draw(mut v, "cos")
+
+            // Code and a formula.
+            let lines: [str; 4] = ["def wave(x):", "    # height at x", "    return sin(x)", "print(wave(1.57), \"peak\")"]
+            framewise.code(mut v, mut stage, "code", lines, 540.0, 110.0, 18.0, framewise.linear(t, 3.4, 2.4))
+            framewise.tex(mut v, mut stage, "eq", "\\color{blue}{\\sin^2 x} + \\color{yellow}{\\cos^2 x} = 1",
+                framewise.pt(710.0, 318.0), 32.0, framewise.linear(t, 5.6, 1.2))
+
+            // The named colours a theme sets.
+            let names: [str; 8] = ["BLUE", "TEAL", "GREEN", "YELLOW", "ORANGE", "RED", "PINK", "PURPLE"]
+            let inks: [ui.Color; 8] = [framewise.BLUE, framewise.TEAL, framewise.GREEN, framewise.YELLOW,
+                framewise.ORANGE, framewise.RED, framewise.PINK, framewise.PURPLE]
+            for i in 0..8u64 {
+                let x = 130.0 + 100.0 * i.to_f32()
+                let p = framewise.run(t, 6.4 + 0.12 * i.to_f32(), 0.7, framewise.Rate.EaseOutBack)
+                framewise.Mobject.circle(framewise.pt(x, 428.0), 30.0).stroked(inks[i], 3.0).filled(inks[i], 0.8)
+                    .grow(p).draw(mut v, "dot$i")
+                let w = bloodshot.text_w(names[i], 14.0, ui.FACE_REGULAR)
+                let spec = bloodshot.TextSpec { x: x - w / 2.0, y: 474.0, size_pt: 14.0, ink: framewise.INK }
+                framewise.label(mut v, mut stage, "name$i", names[i], spec, framewise.anim(t, 7.0 + 0.12 * i.to_f32(), 0.6))
+            }
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Lesson> fails { bloodshot.Error } {
+    framewise.film("Themes", 10, Lesson { unused: 0u8 })?
+}
+
+priv fn bind_controls(mut _p: bloodshot.FilmParams) -> Result<u8, bloodshot.Error> { .Ok(0u8) }
+
+priv fn build_film(_s: u8) -> Result<bloodshot.Scene<Lesson>, bloodshot.Error> {
+    try { .Ok(film()?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}
