@@ -85,6 +85,15 @@
   dialog p { color:var(--muted); }
   dialog .row { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:14px; }
 
+  .looks { background:var(--panel); border-radius:24px; padding:clamp(14px,2.4vw,28px); }
+  .looks video { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#000; border-radius:12px; }
+  .choices { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:20px; }
+  .choices button { display:flex; align-items:center; gap:10px; height:44px; padding:0 18px; border-radius:99px; font-size:15px; font-weight:500; color:var(--ink); background:var(--raised); }
+  .choices button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+  .choices i { width:18px; height:18px; border-radius:50%; border:4px solid var(--line-in); background:var(--fill); }
+  .looks pre { margin-top:20px; padding:20px 24px; background:var(--bg); border-radius:16px; }
+  .looks pre i { font-style:normal; color:var(--muted); }
+
   .moments { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%,280px), 1fr)); gap:24px; }
   .moments svg { display:block; width:100%; height:auto; border-radius:32px; background:var(--wine); }
   .moments div:nth-child(2) svg { background:var(--panel); }
@@ -130,6 +139,7 @@
   <a class="brand" href="#top">Framewise</a>
   <div>
     <a href="#lessons">Lessons</a>
+    <a href="#themes">Themes</a>
     <a href="#how">How it works</a>
     <a href="#ai">AI</a>
     <a href="#start">Setup</a>
@@ -195,6 +205,27 @@
   <p></p>
   <div class="row"><a>Source</a><form method="dialog"><button class="pill">Close</button></form></div>
 </dialog>
+
+<section id="themes">
+  <h2>One lesson, five looks.</h2>
+  <p class="sub">A theme sets the colours, and Neon and Blue glow add a glow. The lesson's code stays the same.</p>
+  <div class="looks">
+    <div class="choices" role="group" aria-label="Theme">
+      <button type="button" data-theme="dark" aria-pressed="true"><i style="--fill:#0E1116; --line-in:#58C4DD" aria-hidden="true"></i>Dark</button>
+      <button type="button" data-theme="light" aria-pressed="false"><i style="--fill:#FAF9F5; --line-in:#0A4270" aria-hidden="true"></i>Light</button>
+      <button type="button" data-theme="chalkboard" aria-pressed="false"><i style="--fill:#1F3A2E; --line-in:#F7E27A" aria-hidden="true"></i>Chalkboard</button>
+      <button type="button" data-theme="neon" aria-pressed="false"><i style="--fill:#08050F; --line-in:#FF3DDB" aria-hidden="true"></i>Neon</button>
+      <button type="button" data-theme="blue_glow" aria-pressed="false"><i style="--fill:#060B18; --line-in:#3D9BFF" aria-hidden="true"></i>Blue glow</button>
+    </div>
+    <video id="look" controls muted playsinline preload="none" src="videos/themes_dark.mp4" poster="posters/themes_dark.jpg" aria-label="The same lesson in the chosen theme"></video>
+    <pre tabindex="0"><i># try a theme on a lesson</i>
+THEME=<span id="look-name">dark</span> ./anim render themes
+
+<i># or keep it for that lesson</i>
+echo <span id="look-keep">dark</span> &gt; lessons/themes/theme</pre>
+  </div>
+  <p class="sub">To glow, a lesson calls <code>framewise.glow(mut stage)</code> once. <a href="{{REPO}}/tree/main/themes">See the theme files</a> to make your own.</p>
+</section>
 
 <section id="how">
   <h2>Pick a moment. See the frame.</h2>
@@ -360,6 +391,24 @@ claude        # or: codex</code></pre>
     watch(link);
   });
   viewer.addEventListener('close', () => video.pause());
+
+  // Changing the theme keeps the moment, so the two looks can be compared.
+  const look = $('look'), choices = [...document.querySelectorAll('.choices button')];
+  for (const choice of choices) {
+    choice.addEventListener('click', () => {
+      const name = choice.dataset.theme, at = look.currentTime, going = !look.paused;
+      for (const other of choices) other.setAttribute('aria-pressed', other === choice);
+      $('look-name').textContent = $('look-keep').textContent = name;
+      look.poster = `posters/themes_${name}.jpg`;
+      look.src = `videos/themes_${name}.mp4`;
+      if (!at && !going) return;
+      look.addEventListener('loadedmetadata', () => {
+        look.currentTime = at;
+        if (going) look.play().catch(() => {});
+      }, { once: true });
+      look.load();
+    });
+  }
 
   const lessons = [...document.querySelectorAll('.items a')];
   $('surprise').addEventListener('click', () => {
